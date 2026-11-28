@@ -33,8 +33,9 @@ jobs:
 
       - name: Prepare website files
         run: |
-          mkdir -p _site
-          cp -R backend/static/. _site/
+          mkdir -p _site/static
+          cp backend/static/index.html _site/index.html
+          cp backend/static/style.css backend/static/script.js _site/static/
 
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
