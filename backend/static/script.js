@@ -36,4 +36,38 @@ document.querySelectorAll(".palette-btn").forEach(btn=>btn.addEventListener("cli
 const palette=load("thursday.palette","cyan");document.documentElement.dataset.palette=palette;document.querySelectorAll(".palette-btn").forEach(b=>b.classList.toggle("active",b.dataset.palette===palette));
 $("runtimeValue").textContent=/Mac/.test(navigator.platform)?"MAC / BROWSER":navigator.platform.toUpperCase().slice(0,16)||"BROWSER";$("sessionValue").textContent="ACTIVE";$("coreSession").textContent="LOCAL SESSION READY";
 renderTasks();updateClock();setInterval(updateClock,1000);checkStatus();setInterval(checkStatus,60000);
+
+/* Futuristic deck telemetry and quick operations */
+function updateTelemetry(){
+ const now=new Date();
+ const clock=document.getElementById("telemetryClock");
+ const resolution=document.getElementById("telemetryResolution");
+ const cores=document.getElementById("telemetryCores");
+ const network=document.getElementById("telemetryNetwork");
+ if(clock)clock.textContent=now.toLocaleTimeString([],{hour12:false});
+ if(resolution)resolution.textContent=window.innerWidth+" × "+window.innerHeight;
+ if(cores)cores.textContent=navigator.hardwareConcurrency?String(navigator.hardwareConcurrency)+" LOGICAL":"NOT EXPOSED";
+ if(network)network.textContent=navigator.onLine?"BROWSER ONLINE":"OFFLINE";
+}
+window.addEventListener("resize",updateTelemetry,{passive:true});
+window.addEventListener("online",()=>{updateTelemetry();addLog("NET","Browser network connection restored.")});
+window.addEventListener("offline",()=>{updateTelemetry();addLog("NET","Browser reports offline status.")});
+document.querySelectorAll("[data-action]").forEach(button=>button.addEventListener("click",()=>{
+ const action=button.dataset.action;
+ const targets={command:"messageInput",notes:"workspaceNote",tasks:"taskInput"};
+ if(targets[action]){
+  const element=$(targets[action]);element?.focus();element?.scrollIntoView({behavior:"smooth",block:"center"});
+ }else if(action==="repository"){
+  window.open("https://github.com/muhamadroshan07-coder/THURSDAY","_blank","noopener,noreferrer");
+ }
+ addLog("OPS",action.toUpperCase()+" quick operation activated.");
+}));
+document.addEventListener("keydown",event=>{
+ if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==="k"){
+  event.preventDefault();$("messageInput")?.focus();addLog("KEY","Command channel focused.");
+ }
+ if(event.key==="Escape"&&document.activeElement===$("messageInput")){$("messageInput").blur()}
+});
+updateTelemetry();
+
 })();
