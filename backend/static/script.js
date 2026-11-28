@@ -70,4 +70,26 @@ document.addEventListener("keydown",event=>{
 });
 updateTelemetry();
 
+
+/* Adaptive THURSDAY mode controls — presentation and navigation only */
+const coreModes={
+ overview:{label:"ADAPTIVE OVERVIEW DISPLAY",readout:"CORE SYSTEMS NOMINAL · AWAITING INPUT",target:"comms-panel",greeting:"THURSDAY overview.",sub:"Your command deck is ready. Select a workspace or issue a command."},
+ diagnostics:{label:"SYSTEM DIAGNOSTICS DISPLAY",readout:"DEVICE TELEMETRY · CONNECTION STATUS · LOCAL CHECKS",target:"conditions-panel",greeting:"Diagnostics view.",sub:"Review browser-reported device details and backend connectivity."},
+ workshop:{label:"ENGINEERING WORKSPACE DISPLAY",readout:"NOTES · TASKS · PROJECT WORKSPACE",target:"workshop-panel",greeting:"Workshop view.",sub:"Your notes and reminders are ready for project work."},
+ research:{label:"INTELLIGENCE & RESEARCH DISPLAY",readout:"AI ROUTE REQUIRED · NO COMMAND SENT",target:"comms-panel",greeting:"Research channel ready.",sub:"Choose a configured provider, then describe the research you want."}
+};
+document.querySelectorAll("[data-core-mode]").forEach(button=>button.addEventListener("click",()=>{
+ const key=button.dataset.coreMode;
+ const mode=coreModes[key];
+ if(!mode)return;
+ document.querySelectorAll("[data-core-mode]").forEach(item=>item.classList.toggle("active",item===button));
+ $("modeDescription").textContent=mode.label;
+ $("modeReadout").textContent=mode.readout;
+ $("greetingText").textContent=mode.greeting;
+ $("greetingSub").textContent=mode.sub;
+ $(mode.target)?.scrollIntoView({behavior:"smooth",block:"center"});
+ if(key==="research")$("messageInput")?.focus({preventScroll:true});
+ addLog("MODE",key.toUpperCase()+" interface mode activated.");
+}));
+
 })();
