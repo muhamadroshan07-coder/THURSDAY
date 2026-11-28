@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>THURSDAY | AI Interface</title>
-<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="static/style.css">
 </head>
 <body>
 <div class="app">
 <header><div class="brand"><span class="mark">T</span><div><h1>THURSDAY</h1><small>PERSONAL AI SYSTEM</small></div></div><div class="status"><span id="statusDot"></span><span id="statusText">INITIALIZING</span></div></header>
 <main>
-<section class="hero"><div class="orb-wrap"><div class="orb"><div class="orb-core"></div></div><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div></div><div class="tagline">INTELLIGENCE AT YOUR COMMAND</div><div class="subtag">LOCAL INTERFACE · CONNECTED AI PROVIDERS</div></section>
+<section class="hero"><div class="orb-wrap"><div class="orb"><div class="orb-core"></div></div><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div></div><div class="tagline">INTELLIGENCE AT YOUR COMMAND</div><div class="subtag">CONNECTED AI PROVIDERS · PRIVATE API KEYS</div></section>
 <section class="chat-panel"><div class="panel-head"><div><span class="live-dot"></span> <span>CONVERSATION</span></div><button id="clearBtn" class="clear">CLEAR</button></div><div id="chat" class="chat"><div class="welcome"><strong>Systems online.</strong><p>Choose a provider and start a conversation.</p></div></div>
-<div class="controls"><label for="provider">PROVIDER</label><select id="provider"><option value="groq">GROQ</option><option value="openrouter">OPENROUTER</option><option value="nvidia">NVIDIA</option><option value="ollama">OLLAMA (LOCAL)</option></select><input id="model" placeholder="Model override (optional)" aria-label="Model override"></div>
-<form id="form"><textarea id="input" rows="1" placeholder="Message THURSDAY..." required></textarea><button id="send" type="submit" title="Send">➤</button></form><div class="footnote">Cloud providers process prompts remotely. No conversation history is stored by this starter.</div></section>
-</main><footer><span>THURSDAY // STARTER BUILD 0.1</span><span>LOCAL HOST · 127.0.0.1</span></footer></div>
-<script src="/static/script.js"></script>
+<div class="controls"><label for="provider">PROVIDER</label><select id="provider"><option value="groq">GROQ</option><option value="openrouter">OPENROUTER</option><option value="nvidia">NVIDIA</option><option value="ollama">OLLAMA (LOCAL MAC ONLY)</option></select><input id="model" placeholder="Model override (optional)" aria-label="Model override"></div>
+<form id="form"><textarea id="input" rows="1" placeholder="Message THURSDAY..." required></textarea><button id="send" type="submit" title="Send">➤</button></form><div class="footnote">Cloud providers process prompts remotely. This starter does not save chat history. Free hosting may sleep when idle.</div></section>
+</main><footer><span>THURSDAY // STARTER BUILD 0.2</span><span>SECURE SERVER-SIDE API KEYS</span></footer></div>
+<script src="static/script.js"></script>
 </body></html>
