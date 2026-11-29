@@ -895,17 +895,7 @@ async function toggleVoice(){
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(SpeechRecognition){
   recognition=new SpeechRecognition();recognition.lang=effectiveRecognitionLocale();recognition.interimResults=true;recognition.continuous=true;recognition.maxAlternatives=8;
-  // Phrase hints are an experimental API and may throw in supported browsers.
-  // They are optional; voice recognition must work without them.
-  try{
-    if("phrases" in recognition && typeof window.SpeechRecognitionPhrase==="function"){
-      recognition.phrases=["THURSDAY","Spotify","YouTube","my playlist","play music","pause music","resume music","open Spotify","open YouTube","search for a song","Tamil","Tanglish","calendar","Python","HTML","Boss"]
-        .map(phrase=>new window.SpeechRecognitionPhrase(phrase,8));
-    }
-  }catch(error){
-    console.debug("Optional speech phrase hints skipped:",error?.message||error);
-    try{recognition.phrases=[];}catch(_){}
-  }
+  // Experimental speech phrase hints intentionally disabled for browser compatibility.
   recognition.onstart=()=>{
     listening=true;$("micButton").classList.add("listening","session-active");
     $("micButton").setAttribute("aria-pressed","true");$("voiceState").textContent="LISTENING";
@@ -966,7 +956,6 @@ $("voiceStatus").addEventListener("click",toggleVoice);
 $("coreWrap").addEventListener("click",toggleVoice);
 $("coreWrap").addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();toggleVoice();}});
 initCsvAttachments();
-initSpotifyControls();
 $("commandForm").addEventListener("submit",event=>{event.preventDefault();const value=$("messageInput").value.trim();if(!value)return;$("messageInput").value="";sendMessage(value);});
 $("messageInput").addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();$("commandForm").requestSubmit();}});
 $("clearBtn").addEventListener("click",()=>{
