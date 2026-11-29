@@ -123,10 +123,10 @@ function speakText(text,force=false){
   if((!speakingEnabled&&!force)||!("speechSynthesis" in window))return;
   window.speechSynthesis.cancel();
   // Natural pauses help the built-in voice sound less like it is reading a data feed.
-  const spoken=String(text||"").replace(/THURSDAY_OPEN_WEBSITE:[\\s\\S]*/g,"").replace(/THURSDAY_CALENDAR_ACTION:[\\s\\S]*/g,"").replace(/`{3}[\\s\\S]*?`{3}/g," Code block omitted from speech. ").replace(/https?:\\/\\/\\S+/g," link ").replace(/\\*\\*/g,"").replace(/\\n\\s*[-•]\\s*/g,". ").replace(/\\n+/g,". ").replace(/\\s{2,}/g," ").trim();
+  const spoken=String(text||"").replace(/THURSDAY_OPEN_WEBSITE:[\s\S]*/g,"").replace(/THURSDAY_CALENDAR_ACTION:[\s\S]*/g,"").replace(/```[\s\S]*?```/g," Code block omitted from speech. ").replace(/https?:\/\/\S+/g," link ").replace(/\*\*/g,"").replace(/\n\s*[-•]\s*/g,". ").replace(/\n+/g,". ").replace(/\s{2,}/g," ").trim();
   const utterance=new SpeechSynthesisUtterance(spoken);
-  utterance.rate=0.96;
-  utterance.pitch=1.0;
+  utterance.rate=replyStyle==="tanglish"?0.94:0.97;
+  utterance.pitch=1.02;
   utterance.volume=1;
   utterance.lang=effectiveVoiceLocale(replyStyle);
   const voices=getAvailableSpeechVoices();
