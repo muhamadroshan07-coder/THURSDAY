@@ -854,17 +854,43 @@ function stopVoice(){
   if($("micHint"))$("micHint").textContent="VOICE SESSION ENDED";
   setState("idle","READY");
 }
-function toggleVoice(){
-  if(!recognition){$("micHint").textContent="VOICE INPUT IS NOT SUPPORTED IN THIS BROWSER.";return;}
+async function toggleVoice(){
+  if(!recognition){$("micHint").textContent="VOICE INPUT IS NOT SUPPORTED IN THIS BROWSER. TRY THE LATEST CHROME OR EDGE.";return;}
   if(voiceSessionActive){stopVoice();return;}
+  if(!window.isSecureContext){$("micHint").textContent="MICROPHONE NEEDS A SECURE HTTPS CONNECTION.";return;}
   voiceSessionActive=true;speakingEnabled=true;
   $("speakToggle").classList.add("active");$("speakToggle").setAttribute("aria-pressed","true");
   $("micButton").classList.add("session-active");$("micButton").setAttribute("aria-pressed","true");
   $("micButton").querySelector(".mic-label").textContent="END VOICE SESSION";
-  $("voiceState").textContent="STARTING MICROPHONE";
-  $("micHint").textContent="MICROPHONE REQUEST · SPEAK WHEN THE GLOBE SHOWS LISTENING";
+  $("voiceState").textContent="REQUESTING MICROPHONE";
+  $("micHint").textContent="ALLOW MICROPHONE ACCESS IN THE BROWSER PROMPT.";
   if("speechSynthesis" in window)window.speechSynthesis.cancel();
-  try{recognition.start();}catch(error){voiceSessionActive=false;$("micHint").textContent="MICROPHONE IS ALREADY ACTIVE · TRY AGAIN";}
+  try{
+    // Request microphone permission directly from the user's click, then release
+    // the temporary stream; SpeechRecognition opens its own audio capture.
+    if(navigator.mediaDevices?.getUserMedia){
+      const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      stream.getTracks().forEach(track=>track.stop());
+    }
+    if(!voiceSessionActive)return;
+    $("micHint").textContent="MICROPHONE READY · STARTING VOICE RECOGNITION…";
+    recognition.start();
+  }catch(error){
+    voiceSessionActive=false;
+    $("micButton").classList.remove("session-active","listening");
+    $("micButton").setAttribute("aria-pressed","false");
+    $("micButton").querySelector(".mic-label").textContent="START VOICE SESSION";
+    $("voiceState").textContent="VOICE STANDBY";
+    const name=error?.name||"";
+    $("micHint").textContent=name==="NotAllowedError"||name==="SecurityError"
+      ?"MICROPHONE ACCESS BLOCKED · ALLOW IT IN THE ADDRESS-BAR SITE SETTINGS."
+      :name==="NotFoundError"||name==="DevicesNotFoundError"
+      ?"NO MICROPHONE FOUND · CONNECT OR SELECT AN INPUT DEVICE."
+      :name==="NotReadableError"||name==="TrackStartError"
+      ?"MICROPHONE IS BUSY · CLOSE OTHER APPS USING IT AND TRY AGAIN."
+      :error?.message||"COULD NOT START THE MICROPHONE · CHECK BROWSER PERMISSIONS.";
+    setState("idle","READY");
+  }
 }
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(SpeechRecognition){
@@ -890,14 +916,27 @@ if(SpeechRecognition){
     }
   };
   recognition.onerror=event=>{
-    if(event.error==="not-allowed"||event.error==="service-not-allowed"){
-      voiceSessionActive=false;$("voiceState").textContent="VOICE STANDBY";
-      $("micHint").textContent="MICROPHONE PERMISSION DENIED · ALLOW ACCESS IN YOUR BROWSER";
+    const fatal=["not-allowed","service-not-allowed","audio-capture","language-not-supported","network"];
+    if(fatal.includes(event.error)){
+      voiceSessionActive=false;
+      $("micButton").classList.remove("session-active","listening");
+      $("micButton").setAttribute("aria-pressed","false");
+      $("micButton").querySelector(".mic-label").textContent="START VOICE SESSION";
+      $("voiceState").textContent="VOICE STANDBY";
+      const messages={
+        "not-allowed":"MICROPHONE BLOCKED · ALLOW ACCESS IN CHROME SITE SETTINGS, THEN RELOAD.",
+        "service-not-allowed":"BROWSER SPEECH SERVICE BLOCKED · TRY LATEST CHROME OR EDGE.",
+        "audio-capture":"MICROPHONE UNAVAILABLE · CHECK YOUR INPUT DEVICE AND CLOSE OTHER APPS USING IT.",
+        "language-not-supported":"THIS SPEECH LANGUAGE IS NOT AVAILABLE IN YOUR BROWSER.",
+        "network":"SPEECH SERVICE NETWORK ERROR · CHECK INTERNET AND TRY AGAIN."
+      };
+      $("micHint").textContent=messages[event.error]||"VOICE INPUT STOPPED · TRY AGAIN.";
       setState("idle","READY");
-    }else if(event.error==="no-speech")$("micHint").textContent="I DIDN'T CATCH THAT · MOVE CLOSER TO THE MIC AND TRY AGAIN";
-    else if(event.error==="audio-capture")$("micHint").textContent="MICROPHONE NOT FOUND · CHECK YOUR INPUT DEVICE";
-    else if(event.error==="network")$("micHint").textContent="VOICE NETWORK ISSUE · CHECK YOUR CONNECTION";
-    else if(event.error!=="aborted")$("micHint").textContent="VOICE INPUT ERROR · "+String(event.error||"TRY AGAIN").toUpperCase();
+    }else if(event.error==="no-speech"){
+      $("micHint").textContent="I DIDN'T HEAR SPEECH · SPEAK AFTER THE LISTENING INDICATOR APPEARS.";
+    }else if(event.error!=="aborted"){
+      $("micHint").textContent="VOICE INPUT ERROR · "+String(event.error||"TRY AGAIN").toUpperCase();
+    }
   };
   recognition.onend=()=>{
     listening=false;$("micButton").classList.remove("listening");$("voiceWave").classList.remove("active");
