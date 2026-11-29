@@ -49,35 +49,20 @@ THURSDAY_CALENDAR_ACTION: {"type":"create_event","title":"...","startAt":"YYYY-M
 Use local wall-clock times in the supplied timeZone. Allowed categories: personal, study, work, project, block. Allowed reminderMinutes: 0, 5, 15, 30, 60, 1440. For a multi-date block use allDay true and startAt/endAt at local midnight. Do not create an event if the user is merely discussing plans, the date is ambiguous, or a conflict exists. Ask one focused clarification when required. Never emit this action for deletion or modification. `;
 
 const PROVIDERS = {
-  grok: {
-    env: "XAI_API_KEY",
-    url: "https://api.x.ai/v1/chat/completions",
-    model: "grok-4.7",
+  aimlapi: {
+    env: "AIML_API_KEY",
+    url: "https://api.aimlapi.com/v1/chat/completions",
+    model: "google/gemma-3-4b-it",
   },
-  groq: {
-    env: "GROQ_API_KEY",
-    url: "https://api.groq.com/openai/v1/chat/completions",
-    model: "openai/gpt-oss-120b",
+  requesty: {
+    env: "REQUESTY_API_KEY",
+    url: "https://router.requesty.ai/v1/chat/completions",
+    model: "openai/gpt-4o",
   },
-  openrouter: {
-    env: "OPENROUTER_API_KEY",
-    url: "https://openrouter.ai/api/v1/chat/completions",
-    model: "meta-llama/llama-3.3-70b-instruct",
-  },
-  nvidia: {
-    env: "NVIDIA_API_KEY",
-    url: "https://integrate.api.nvidia.com/v1/chat/completions",
-    model: "deepseek-ai/deepseek-v4-flash",
-  },
-  zai: {
-    env: "ZAI_API_KEY",
-    url: "https://api.z.ai/api/paas/v4/chat/completions",
-    model: "glm-5.2",
-  },
-  cohere: {
-    env: "COHERE_API_KEY",
-    url: "https://api.cohere.com/v2/chat",
-    model: "command-a-plus-05-2026",
+  vercel: {
+    env: "VERCEL_AI_GATEWAY_API_KEY",
+    url: "https://ai-gateway.vercel.sh/v1/chat/completions",
+    model: "anthropic/claude-sonnet-4.6",
   },
 };
 
@@ -142,26 +127,14 @@ function rateLimit(userId: string): boolean {
 
 function providerStatus() {
   return {
-    grok: { configured: Boolean(Deno.env.get("XAI_API_KEY")), model: PROVIDERS.grok.model },
-    groq: { configured: Boolean(Deno.env.get("GROQ_API_KEY")), model: PROVIDERS.groq.model },
-    openrouter: { configured: Boolean(Deno.env.get("OPENROUTER_API_KEY")), model: PROVIDERS.openrouter.model },
-    nvidia: { configured: Boolean(Deno.env.get("NVIDIA_API_KEY")), model: PROVIDERS.nvidia.model },
-    zai: { configured: Boolean(Deno.env.get("ZAI_API_KEY")), model: PROVIDERS.zai.model },
-    cohere: { configured: Boolean(Deno.env.get("COHERE_API_KEY")), model: PROVIDERS.cohere.model },
+    aimlapi: { configured: Boolean(Deno.env.get("AIML_API_KEY")), model: PROVIDERS.aimlapi.model },
+    requesty: { configured: Boolean(Deno.env.get("REQUESTY_API_KEY")), model: PROVIDERS.requesty.model },
+    vercel: { configured: Boolean(Deno.env.get("VERCEL_AI_GATEWAY_API_KEY")), model: PROVIDERS.vercel.model },
     ollama: { configured: false, localOnly: true, model: "Local Ollama requires a private local bridge." },
   };
 }
 
-function providerReply(provider: string, result: Record<string, any>): unknown {
-  if (provider === "cohere") {
-    const content = result?.message?.content;
-    return Array.isArray(content)
-      ? content
-        .filter((item: unknown) => Boolean(item && typeof item === "object" && (item as Record<string, unknown>).type === "text"))
-        .map((item: unknown) => String((item as Record<string, unknown>).text || ""))
-        .join("")
-      : content;
-  }
+function providerReply(_provider: string, result: Record<string, any>): unknown {
   return result?.choices?.[0]?.message?.content;
 }
 
@@ -188,10 +161,6 @@ function providerRequestBody(provider: string, model: string, messages: unknown[
     temperature: test ? 0.2 : 0.7,
     max_tokens: test ? 128 : 4096,
   };
-  if (provider === "cohere") base.stream = false;
-  // NVIDIA documents this option for DeepSeek V4; disable long reasoning in
-  // the connection probe so the test is small and fast.
-  if (provider === "nvidia" && test) base.reasoning_effort = "none";
   return base;
 }
 
@@ -616,11 +585,10 @@ Deno.serve(async (request: Request) => {
     const timer = setTimeout(() => controller.abort(), 20_000);
     try {
       const headers = new Headers({ "Authorization": "Bearer " + apiKey, "Content-Type": "application/json", "Accept": "application/json" });
-      if (provider === "openrouter") {
+      if (provider === "requesty") {
         headers.set("HTTP-Referer", "https://muhamadroshan07-coder.github.io/THURSDAY/");
         headers.set("X-Title", "THURSDAY");
       }
-      if (provider === "cohere") headers.set("X-Client-Name", "THURSDAY");
       const response = await fetch(config.url, {
         method: "POST",
         headers,
@@ -746,11 +714,10 @@ Deno.serve(async (request: Request) => {
     "Authorization": "Bearer " + apiKey,
     "Content-Type": "application/json",
   });
-  if (provider === "openrouter") {
+  if (provider === "requesty") {
     upstreamHeaders.set("HTTP-Referer", "https://muhamadroshan07-coder.github.io/THURSDAY/");
     upstreamHeaders.set("X-Title", "THURSDAY");
   }
-  if (provider === "cohere") upstreamHeaders.set("X-Client-Name", "THURSDAY");
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 60_000);
