@@ -7,7 +7,7 @@
   <title>THURSDAY — Personal Intelligence</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="static/style.css"><link rel="stylesheet" href="static/thursday-interface.css"><link rel="stylesheet" href="static/thursday-premium.css"><link rel="stylesheet" href="static/premium-controls.css"><link rel="stylesheet" href="static/signature-experience.css"><link rel="stylesheet" href="static/calendar.css?v=4">
+  <link rel="stylesheet" href="static/style.css"><link rel="stylesheet" href="static/thursday-interface.css"><link rel="stylesheet" href="static/thursday-premium.css"><link rel="stylesheet" href="static/premium-controls.css"><link rel="stylesheet" href="static/signature-experience.css"><link rel="stylesheet" href="static/calendar.css?v=5"><link rel="stylesheet" href="static/sonar-interface.css?v=1">
 </head>
 <body>
 <div class="app-shell">
@@ -16,12 +16,10 @@
     <div class="rail-section"><span class="rail-section-title">YOUR SPACE <i>01</i></span>
       <button class="rail-link active" data-view="home"><i>⌂</i><span><b>Overview</b><small>Personal command</small></span></button>
       <button class="rail-link" data-view="conversation"><i>◌</i><span><b>Conversation</b><small>Voice and messages</small></span></button>
-      <button class="rail-link" data-view="workspace"><i>▤</i><span><b>Workspace</b><small>Notes and reminders</small></span></button>
       <button class="rail-link" data-view="calendar"><i>▦</i><span><b>Calendar</b><small>Events and time blocks</small></span></button>
     </div>
     <div class="rail-section"><span class="rail-section-title">INTELLIGENCE <i>02</i></span>
       <button class="rail-link" data-view="systems"><i>⌘</i><span><b>Systems</b><small>Providers and status</small></span></button>
-      <button class="rail-link" data-view="memory"><i>⌁</i><span><b>Memory</b><small>Personal recall</small></span></button>
       <a class="rail-link" href="data-lab.html" style="text-decoration:none"><i>∑</i><span><b>Data Laboratory</b><small>Browser Python</small></span></a>
     </div>
     <div class="rail-spacer"></div>
@@ -44,21 +42,16 @@
       <div class="hero-copy"><span class="overline"><span class="tiny-pulse"></span> PERSONAL INTELLIGENCE / ONLINE</span><h1 id="greetingText">Good evening.</h1><p id="greetingSub">I'm here. What would you like to work on?</p></div>
       <div class="core-wrap" id="coreWrap" role="button" tabindex="0" title="Start or end a voice session" aria-label="Start or end a voice session">
         <div class="field-heading"><span>THURSDAY / SIGNAL ENVIRONMENT</span><span class="field-heading-right"><i></i> INTERACTIVE FIELD</span></div>
-        <div class="signal-stage">
-          <div class="signal-grid"></div><div class="signal-rings"><i class="ring ring-a"></i><i class="ring ring-b"></i><i class="ring ring-c"></i></div>
-          <svg class="signal-mesh" viewBox="0 0 720 390" preserveAspectRatio="none" aria-hidden="true">
-            <defs><linearGradient id="traceA" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#5ee2cf" stop-opacity="0"/><stop offset=".48" stop-color="#89fff0" stop-opacity=".95"/><stop offset="1" stop-color="#85a8ff" stop-opacity="0"/></linearGradient><linearGradient id="traceB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#83a9ff" stop-opacity="0"/><stop offset=".5" stop-color="#72e9dc" stop-opacity=".75"/><stop offset="1" stop-color="#83a9ff" stop-opacity="0"/></linearGradient></defs>
-            <path class="trace trace-one" d="M0 215 C90 205 112 95 205 118 S335 300 430 214 555 62 720 120"/><path class="trace trace-two" d="M0 265 C100 280 140 320 226 260 S340 90 438 156 575 280 720 235"/><path class="trace trace-three" d="M60 38 C180 120 180 260 300 330 S515 360 650 80"/><path class="trace trace-four" d="M55 340 C180 255 220 40 360 75 S530 300 675 340"/><path class="trace trace-five" d="M0 175 L110 175 138 156 162 196 190 175 260 175 282 145 302 202 326 175 430 175 455 150 480 198 508 175 720 175"/>
-            <circle cx="205" cy="118" r="4"/><circle cx="430" cy="214" r="4"/><circle cx="438" cy="156" r="3"/><circle cx="300" cy="330" r="3"/><circle cx="360" cy="75" r="3"/>
-          </svg>
-          <div class="signal-spine"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-          <div class="signal-aperture"><div class="aperture-back"></div><div class="aperture-frame"></div><div class="aperture-inner"></div><div class="aperture-lines"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="aperture-copy"><span>THURSDAY</span><small>INTELLIGENCE FIELD</small></div></div>
-          <div class="field-marker marker-left"><span>01 / INPUT</span><b>VOICE CHANNEL</b><small>EN-IN RECOGNITION</small></div>
-          <div class="field-marker marker-right"><span>02 / RESPONSE</span><b>CONVERSATIONAL AI</b><small>TEXT + SPOKEN OUTPUT</small></div>
-          <div class="field-marker marker-bottom"><span>03 / CONTEXT</span><b>SESSION AWARENESS</b></div>
-          <div class="field-coordinates">FIELD / 13.0 · 08.4 · 21.6</div>
-          <div class="voice-wave" id="voiceWave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        </div>
+        <div class="orb-stage" aria-label="THURSDAY interactive three-dimensional holographic globe">
+          <canvas id="thursdayGlobe" role="img" aria-label="A rotating three-dimensional holographic globe with voice-reactive sonar animations"></canvas>
+          <div class="orb-hud" aria-hidden="true">
+            <div class="orb-core-caption">THURSDAY / SPHERICAL INTELLIGENCE CORE</div>
+            <div class="orb-label orb-label-left"><span>01 / INPUT</span><strong>VOICE CHANNEL</strong><span>EN-IN RECOGNITION</span></div>
+            <div class="orb-label orb-label-right"><span>02 / RESPONSE</span><strong>AI PROCESSING</strong><span>TEXT + SPOKEN OUTPUT</span></div>
+            <div class="orb-label orb-label-bottom"><span>03 / CONTEXT · SESSION AWARENESS</span></div>
+            <div class="orb-state-chip"><i></i><span id="orbStateLabel">SYSTEM STANDING BY</span></div>
+          </div>
+        </div>  </div>
         <div class="field-footer"><span class="field-state"><i></i><b id="coreState">STANDING BY</b></span><span>SELECT THE FIELD OR START A VOICE SESSION</span></div>
       </div>
       <div class="quick-prompts" id="quickPrompts"><button data-prompt="Give me a concise briefing of what you can help me with.">Explore capabilities <span>↗</span></button><button data-prompt="Help me plan today's priorities.">Plan my day <span>↗</span></button><button data-prompt="Let's continue working on my project.">Continue a project <span>↗</span></button></div>
@@ -72,8 +65,15 @@
           <div class="composer-right"><button id="micButton" class="mic-button" type="button" aria-label="Start a continuous voice conversation" aria-pressed="false"><span class="mic-glyph" aria-hidden="true">◉</span><span class="mic-label">START VOICE SESSION</span></button><button id="speakToggle" class="toggle-button active" aria-pressed="true"><span class="toggle-dot"></span> SPOKEN REPLIES</button></div>
         </div>
         <form id="commandForm" class="command-form"><textarea id="messageInput" rows="1" maxlength="12000" placeholder="Talk to THURSDAY…" required aria-label="Message THURSDAY"></textarea><button id="sendButton" type="submit" aria-label="Send message">↑</button></form>
-        <details class="voice-advanced"><summary>OPTIONAL / REAL-TIME VOICE CONNECTION</summary><div class="voice-advanced-body"><input id="voiceAccessCode" class="voice-code" type="password" autocomplete="off" maxlength="80" placeholder="Private voice access code" aria-label="Private voice access code"><button id="voiceButton" class="voice-button" type="button" title="Connect real-time voice" aria-label="Connect real-time voice">CONNECT LIVE VOICE</button></div></details>
-        <div class="composer-foot"><span id="micHint">START VOICE SESSION FOR HANDS-FREE TURN-TAKING · MICROPHONE PERMISSION REQUIRED</span><span id="messageCounter">0 MESSAGES</span></div>
+        <span id="voiceWave" hidden aria-hidden="true"></span><div class="composer-foot"><span id="micHint">START VOICE SESSION FOR HANDS-FREE TURN-TAKING · MICROPHONE PERMISSION REQUIRED</span><span id="messageCounter">0 MESSAGES</span></div>
+      </div>
+    </section>
+    <section class="systems-view" id="systemsView" aria-labelledby="systemsTitle">
+      <div class="systems-heading"><div><span class="overline">THURSDAY / CONNECTION STATUS</span><h2 id="systemsTitle">System connections</h2><p>Connection checks show service status only. Private keys are never displayed here.</p></div><button id="refreshSystems" class="quiet-button" type="button">REFRESH STATUS</button></div>
+      <div class="system-grid">
+        <article class="system-card"><small>PYTHON AI BACKEND</small><strong id="apiStatus">CHECKING</strong><p id="apiDetail">Looking for a configured THURSDAY API endpoint.</p></article>
+        <article class="system-card"><small>SUPABASE CLOUD</small><strong id="supabaseStatus">CHECKING</strong><p id="supabaseDetail">Checking the THURSDAY project and workspace access.</p></article>
+        <article class="system-card"><small>AI PROVIDER KEYS</small><strong id="providerSummary">NOT VERIFIED</strong><div id="providerStatusList" class="provider-status-list"></div><p>Key present means configured on the Python backend; a live request is needed to verify provider authentication.</p></article>
       </div>
     </section>
     <section class="calendar-view" id="calendarView" hidden aria-labelledby="calendarTitle">
@@ -189,5 +189,5 @@
     </form>
   </section>
 </div>
-<script src="static/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0"></script><script src="static/script.js"></script><script src="static/workspace-enhancements.js"></script><script src="static/premium-controls.js"></script><script src="static/calendar.js?v=4"></script>
+<script src="static/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0"></script><script src="static/script.js?v=3"></script><script src="static/premium-controls.js"></script><script src="static/sonar-interface.js?v=1"></script><script src="static/calendar.js?v=5"></script>
 </body></html>

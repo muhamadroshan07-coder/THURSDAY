@@ -1,4 +1,1 @@
 project_id = "YOUR_THURSDAY_SUPABASE_PROJECT_REF"
-
-[functions.thursday-voice]
-verify_jwt = true

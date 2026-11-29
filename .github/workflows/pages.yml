@@ -23,6 +23,7 @@ jobs:
         run: |
           node --check backend/static/script.js
           node --check backend/static/calendar.js
+          node --check backend/static/sonar-interface.js
           python -m compileall -q backend
       - name: Check website Supabase secrets (names only)
         id: supabase_secrets
@@ -38,6 +39,11 @@ jobs:
           else
             echo "- `SUPABASE_URL`: **missing**" >> "$GITHUB_STEP_SUMMARY"
             missing=1
+          fi
+          if [[ -n "${THURSDAY_API_BASE_URL:-}" ]]; then
+            echo "- `THURSDAY_API_BASE_URL`: configured" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- `THURSDAY_API_BASE_URL`: **missing — AI chat will remain offline**" >> "$GITHUB_STEP_SUMMARY"
           fi
           if [[ -n "${SUPABASE_PUBLISHABLE_KEY:-}" ]]; then
             echo "- `SUPABASE_PUBLISHABLE_KEY`: configured" >> "$GITHUB_STEP_SUMMARY"
@@ -66,7 +72,7 @@ jobs:
           cp backend/static/index.html _site/index.html
           cp backend/static/calendar-view.html _site/calendar-view.html
           cp backend/static/data-lab.html _site/data-lab.html
-          cp backend/static/style.css backend/static/thursday-interface.css backend/static/thursday-premium.css backend/static/premium-controls.css backend/static/premium-controls.js backend/static/signature-experience.css backend/static/script.js backend/static/calendar.js backend/static/calendar.css backend/static/workspace-enhancements.js backend/static/thursday-icon.svg backend/static/thursday-brand.webp _site/static/
+          cp backend/static/style.css backend/static/thursday-interface.css backend/static/thursday-premium.css backend/static/premium-controls.css backend/static/premium-controls.js backend/static/signature-experience.css backend/static/script.js backend/static/calendar.js backend/static/calendar.css backend/static/sonar-interface.css backend/static/sonar-interface.js backend/static/thursday-icon.svg backend/static/thursday-brand.webp _site/static/
           python - <<'PY'
           import json, os
           supabase_url = os.environ.get("SUPABASE_URL", "").strip()

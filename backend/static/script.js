@@ -1,114 +1,253 @@
 (() => {
 "use strict";
-const $=id=>document.getElementById(id);
-const cfg=window.THURSDAY_CONFIG||{};
-const GITHUB_PAGES_ONLY=location.hostname.endsWith("github.io");
-const API_BASE=(cfg.apiBaseUrl||location.origin).replace(/\/$/,"");
-const providerNames={groq:"GROQ",openrouter:"OPENROUTER",nvidia:"NVIDIA",ollama:"OLLAMA"};
-let providerStatus={},messages=[],apiOnline=false,speakingEnabled=true,busy=false,recognition=null,listening=false,voiceSessionActive=false;
-let tasks=load("thursday.tasks",[]),greetingEnabled=load("thursday.greetingEnabled",false),focusStream=null,focusTimer=null,voicePc=null,voiceStream=null,voiceChannel=null,voiceAudio=null,voiceConnected=false,voiceConnecting=false,supabaseClient=null,supabaseUser=null,cloudReady=false,syncTimer=null;
-function load(k,f){try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch{return f}}
-function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}
-function setState(s,label){document.body.dataset.state=s;$("coreState").textContent=label||s.toUpperCase();$("assistantStatus").textContent=label||s.toUpperCase()}
-function clock(){const n=new Date();$("clockTime").textContent=n.toLocaleTimeString([],{hour12:false});$("localTime").textContent=n.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});$("timezoneValue").textContent=Intl.DateTimeFormat().resolvedOptions().timeZone||"LOCAL";const h=n.getHours();$("greetingText").textContent=h<12?"Good morning.":h<17?"Good afternoon.":"Good evening."}
-function addMessage(role,text,error=false,source="text"){
+const $ = id => document.getElementById(id);
+const cfg = window.THURSDAY_CONFIG || {};
+const onPages = location.hostname.endsWith("github.io");
+const API_BASE = String(cfg.apiBaseUrl || (onPages ? "" : location.origin)).trim().replace(/\/$/, "");
+const providerNames = {groq:"GROQ",openrouter:"OPENROUTER",nvidia:"NVIDIA",ollama:"OLLAMA"};
+let providerStatus = {}, messages = [], apiOnline = false, busy = false;
+let speakingEnabled = true, voiceSessionActive = false, recognition = null, listening = false;
+let supabaseClient = null;
+
+function setState(state,label){
+  document.body.dataset.state=state;
+  if($("coreState"))$("coreState").textContent=label||state.toUpperCase();
+  if($("orbStateLabel"))$("orbStateLabel").textContent=(label||state).toUpperCase();
+}
+function clock(){
+  const now=new Date();
+  if($("clockTime"))$("clockTime").textContent=now.toLocaleTimeString([],{hour12:false});
+  const hour=now.getHours();
+  if($("greetingText"))$("greetingText").textContent=hour<12?"Good morning.":hour<17?"Good afternoon.":"Good evening.";
+}
+function addMessage(role,text,error=false){
   const chat=$("chat"),welcome=chat.querySelector(".welcome-message");
   if(welcome)welcome.remove();
   const row=document.createElement("div");row.className="message-row "+role+(error?" error":"");
   const avatar=document.createElement("span");avatar.className="message-avatar "+(role==="assistant"?"assistant-avatar":"user-avatar");
-  if(role==="assistant"){const img=document.createElement("img");img.src="static/thursday-icon.svg";img.alt="THURSDAY";avatar.append(img)}
-  else{const label=document.createElement("span");label.textContent="YOU";avatar.append(label)}
-  const bubble=document.createElement("div");bubble.className="message-bubble";bubble.textContent=text;row.append(avatar,bubble);chat.append(row);
-  if(role==="assistant"&&!error){const tools=document.createElement("div");tools.className="message-tools";const speak=document.createElement("button");speak.type="button";speak.textContent="▶ PLAY";speak.addEventListener("click",()=>speakText(text));const copy=document.createElement("button");copy.type="button";copy.textContent="COPY";copy.addEventListener("click",()=>navigator.clipboard?.writeText(text));tools.append(speak,copy);chat.append(tools)}
-  chat.scrollTop=chat.scrollHeight;return row;
+  if(role==="assistant"){const img=document.createElement("img");img.src="static/thursday-icon.svg";img.alt="THURSDAY";avatar.append(img);}
+  else avatar.textContent="YOU";
+  const bubble=document.createElement("div");bubble.className="message-bubble";bubble.textContent=text;
+  row.append(avatar,bubble);chat.append(row);
+  if(role==="assistant"&&!error){
+    const tools=document.createElement("div");tools.className="message-tools";
+    const play=document.createElement("button");play.type="button";play.textContent="▶ PLAY";play.addEventListener("click",()=>speakText(text));
+    const copy=document.createElement("button");copy.type="button";copy.textContent="COPY";copy.addEventListener("click",()=>navigator.clipboard?.writeText(text));
+    tools.append(play,copy);chat.append(tools);
+  }
+  chat.scrollTop=chat.scrollHeight;
+  return row;
 }
-function refreshCount(){$("messageCounter").textContent=messages.length+" MESSAGES"}
-function resumeVoiceSession(){
-  if(!voiceSessionActive||busy||listening||!recognition)return;
-  if("speechSynthesis"in window&&window.speechSynthesis.speaking)return;
-  try{recognition.start()}catch(error){}
-}
+function refreshCount(){if($("messageCounter"))$("messageCounter").textContent=messages.length+" MESSAGES";}
 function speakText(text){
-  if(!speakingEnabled||!("speechSynthesis"in window)){if(voiceSessionActive)window.setTimeout(resumeVoiceSession,350);return}
+  if(!speakingEnabled||!("speechSynthesis" in window))return;
   window.speechSynthesis.cancel();
-  const utterance=new SpeechSynthesisUtterance(text);utterance.rate=.96;utterance.pitch=1;utterance.volume=1;
+  const utterance=new SpeechSynthesisUtterance(text);
+  utterance.rate=.96;utterance.pitch=1;utterance.volume=1;
   const voices=window.speechSynthesis.getVoices();
-  const voice=voices.find(v=>/^en-GB/i.test(v.lang)&&/sonia|daniel|kate|natural|premium|enhanced/i.test(v.name))||voices.find(v=>/^en-GB/i.test(v.lang))||voices.find(v=>/^en-IN/i.test(v.lang));
+  const voice=voices.find(v=>/^en-GB/i.test(v.lang)&&/sonia|daniel|kate|natural|premium|enhanced/i.test(v.name))||
+    voices.find(v=>/^en-GB/i.test(v.lang))||voices.find(v=>/^en-IN/i.test(v.lang));
   if(voice)utterance.voice=voice;
-  const settle=()=>{setState("idle","READY");$("stopSpeakingBtn").disabled=true;if(voiceSessionActive)window.setTimeout(resumeVoiceSession,450)};
-  utterance.onstart=()=>{setState("speaking","SPEAKING");$("stopSpeakingBtn").disabled=false};
-  utterance.onend=settle;utterance.onerror=settle;window.speechSynthesis.speak(utterance);
+  utterance.onstart=()=>{setState("speaking","SPEAKING");if($("voiceState"))$("voiceState").textContent="SPEAKING";if($("stopSpeakingBtn"))$("stopSpeakingBtn").disabled=false;};
+  const finish=()=>{if($("stopSpeakingBtn"))$("stopSpeakingBtn").disabled=true;if(voiceSessionActive){setState("listening","LISTENING");if($("voiceState"))$("voiceState").textContent="LISTENING";window.setTimeout(resumeVoice,450);}else{setState("idle","READY");if($("voiceState"))$("voiceState").textContent="VOICE STANDBY";}};
+  utterance.onend=finish;utterance.onerror=finish;window.speechSynthesis.speak(utterance);
 }
 function stopSpeech(){
-  if("speechSynthesis"in window)window.speechSynthesis.cancel();
-  if(voiceChannel&&voiceChannel.readyState==="open")voiceChannel.send(JSON.stringify({type:"response.cancel"}));
-  if(voiceAudio)voiceAudio.pause();
-  $("stopSpeakingBtn").disabled=true;setState(voiceConnected?"listening":"idle",voiceConnected?"LISTENING":"READY");
-  if(voiceSessionActive)window.setTimeout(resumeVoiceSession,350);
+  if("speechSynthesis" in window)window.speechSynthesis.cancel();
+  if($("stopSpeakingBtn"))$("stopSpeakingBtn").disabled=true;
+  setState(voiceSessionActive?"listening":"idle",voiceSessionActive?"LISTENING":"READY");
 }
-function renderTasks(){const list=$("taskList");list.replaceChildren();tasks.forEach(t=>{const row=document.createElement("label");row.className="task-item"+(t.done?" done":"");const cb=document.createElement("input");cb.type="checkbox";cb.checked=t.done;cb.addEventListener("change",()=>{t.done=cb.checked;t.updated_at=new Date().toISOString();save("thursday.tasks",tasks);renderTasks();syncRecord("task",String(t.id),t)});const span=document.createElement("span");span.textContent=t.text;const del=document.createElement("button");del.type="button";del.textContent="×";del.setAttribute("aria-label","Delete reminder");del.addEventListener("click",()=>{tasks=tasks.filter(x=>x.id!==t.id);save("thursday.tasks",tasks);renderTasks();deleteRecord("task",String(t.id))});row.append(cb,span,del);list.append(row)});$("taskSummary").textContent=tasks.filter(t=>!t.done).length+" open tasks"}
-function openDrawer(which){document.body.classList.add("drawer-open");$("workspaceDrawer").setAttribute("aria-hidden","false");const notes=which==="notes";$("drawerTitle").textContent=notes?"Quick notes":which==="memory"?"Cloud memory":"Reminders";$("tasksPane").hidden=notes||which==="memory";$("notesPane").hidden=!notes;if(notes)$("workspaceNote").focus();else if(which!=="memory")$("taskInput").focus()}
-function closeDrawer(){document.body.classList.remove("drawer-open");$("workspaceDrawer").setAttribute("aria-hidden","true")}
-$("taskForm").addEventListener("submit",e=>{e.preventDefault();const v=$("taskInput").value.trim();if(!v)return;const t={id:Date.now(),text:v,done:false};t.updated_at=new Date().toISOString();tasks.push(t);save("thursday.tasks",tasks);$("taskInput").value="";renderTasks();syncRecord("task",String(t.id),t)});
-$("workspaceNote").value=load("thursday.note","");$("noteCount").textContent=$("workspaceNote").value.length+" / 5000";$("workspaceNote").addEventListener("input",()=>{save("thursday.note",$("workspaceNote").value);$("noteCount").textContent=$("workspaceNote").value.length+" / 5000";clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncRecord("note","main",{text:$("workspaceNote").value}),1200)});
-document.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>openDrawer(b.dataset.open)));
-$("closeDrawer").addEventListener("click",closeDrawer);$("drawerBackdrop").addEventListener("click",closeDrawer);
-document.querySelectorAll(".rail-link").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".rail-link").forEach(x=>x.classList.toggle("active",x===b));const v=b.dataset.view;if(v==="workspace")openDrawer("notes");else if(v==="memory")openDrawer("memory");else if(v==="systems")document.querySelector(".context-rail").scrollIntoView({behavior:"smooth",block:"center"});else if(v==="conversation")$("messageInput").focus();else window.scrollTo({top:0,behavior:"smooth"})}));
-$("themeButton").addEventListener("click",()=>{const colors=["#75e6f2","#8da8ff","#f3b77a","#a9f0d1"];const current=getComputedStyle(document.documentElement).getPropertyValue("--accent").trim();document.documentElement.style.setProperty("--accent",colors[(colors.indexOf(current)+1+colors.length)%colors.length])});
-function renderProviders(){document.querySelectorAll(".provider-row").forEach(row=>{const n=row.dataset.provider;const ready=!!providerStatus[n]?.configured;row.classList.toggle("ready",ready);row.classList.toggle("selected",n===$("providerSelect").value);row.querySelector("small").textContent=n==="ollama"?(ready?"LOCAL READY":"LOCAL MAC ONLY"):ready?"READY":"NOT CONFIGURED"});const count=Object.values(providerStatus).filter(p=>p?.configured).length;$("apiStatus").textContent=apiOnline?count+" PROVIDER ROUTES AVAILABLE":"API NOT REACHABLE";$("connectionLabel").textContent=apiOnline?"SYSTEM CONNECTED":"LOCAL INTERFACE";$("networkValue").textContent=navigator.onLine?"ONLINE":"OFFLINE";$("assistantStatus").textContent=apiOnline?"READY":"LOCAL MODE"}
-async function checkStatus(){if(GITHUB_PAGES_ONLY){apiOnline=false;providerStatus={};$("greetingSub").textContent="GitHub Pages is running in website-only mode. Start the local Python API on your Mac for AI chat.";renderProviders();return}try{const r=await fetch(API_BASE+"/api/status",{headers:{Accept:"application/json"}});if(!r.ok)throw Error();const d=await r.json();providerStatus=d.providers||{};apiOnline=true;$("greetingSub").textContent="I'm connected. What would you like to work on?";}catch{apiOnline=false;providerStatus={};$("greetingSub").textContent="I'm here. Connect the assistant service to enable text conversations."}renderProviders()}
-async function sendMessage(content){if(!content||busy)return;if(!apiOnline){addMessage("assistant","Online AI chat is unavailable on GitHub Pages alone. Start THURSDAY's local Python API with ./run.sh to use the AI engine.",true);return}const route=$("providerSelect").value;if(!providerStatus[route]?.configured){addMessage("assistant",route==="ollama"?"Ollama runs on your Mac and isn't reachable from this hosted page yet.":"That provider isn't configured on the assistant server. Add its private key to the backend hosting environment.",true);return}busy=true;$("sendButton").disabled=true;messages.push({role:"user",content});addMessage("user",content);refreshCount();setState("thinking","THINKING");const wait=addMessage("assistant","One moment. I'm thinking…");try{const r=await fetch(API_BASE+"/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({provider:route,messages,model:null})});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.detail||"Request failed ("+r.status+")");wait.remove();const reply=String(d.reply||"I received an empty response.");messages.push({role:"assistant",content:reply});addMessage("assistant",reply);refreshCount();setState("idle","READY");if(speakingEnabled)speakText(reply);syncRecord("message",String(Date.now()),{role:"assistant",content:reply,created_at:new Date().toISOString()});syncRecord("message",String(Date.now()-1),{role:"user",content,created_at:new Date().toISOString()})}catch(err){wait.remove();messages.pop();addMessage("assistant","I couldn't complete that request: "+err.message,true);refreshCount();setState("idle","READY")}finally{busy=false;$("sendButton").disabled=false;if(voiceSessionActive&&!window.speechSynthesis?.speaking)window.setTimeout(resumeVoiceSession,400)}}
-$("commandForm").addEventListener("submit",e=>{e.preventDefault();const v=$("messageInput").value.trim();if(!v)return;$("messageInput").value="";sendMessage(v)});
-$("messageInput").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();$("commandForm").requestSubmit()}});
-$("clearBtn").addEventListener("click",()=>{messages=[];stopSpeech();$("chat").innerHTML='<div class="welcome-message"><span class="message-mark"><img src="static/thursday-icon.svg" alt="THURSDAY"></span><div><strong>New session.</strong><p>All clear. What shall we work on next?</p><small>YOUR CONVERSATION STAYS IN THIS BROWSER SESSION</small></div></div>';refreshCount()});
-$("speakToggle").addEventListener("click",()=>{speakingEnabled=!speakingEnabled;$("speakToggle").classList.toggle("active",speakingEnabled);$("speakToggle").setAttribute("aria-pressed",String(speakingEnabled));if(!speakingEnabled)stopSpeech()});
-$("stopSpeakingBtn").addEventListener("click",stopSpeech);
+function renderProviderStatus(){
+  const list=$("providerStatusList");
+  if(list){
+    list.replaceChildren();
+    Object.entries(providerStatus).forEach(([key,value])=>{
+      const pill=document.createElement("span");
+      pill.className="provider-pill "+(value?.configured?"ready":"missing");
+      pill.textContent=providerNames[key]||key.toUpperCase();
+      pill.title=value?.configured?"Key/configuration is present on the backend":"No key/configuration reported by the backend";
+      list.append(pill);
+    });
+  }
+  const ready=Object.values(providerStatus).filter(p=>p?.configured).length;
+  if($("providerSummary"))$("providerSummary").textContent=apiOnline?ready+" ROUTES CONFIGURED":"NOT REACHABLE";
+  if($("apiStatus"))$("apiStatus").textContent=apiOnline?"CONNECTED":"NOT CONNECTED";
+  if($("apiDetail")&&apiOnline)$("apiDetail").textContent="Python API responded successfully at "+API_BASE;
+  else if($("apiDetail")&&!API_BASE)$("apiDetail").textContent="Add THURSDAY_API_BASE_URL to the Pages build and deploy the Python backend separately.";
+  if($("connectionLabel"))$("connectionLabel").textContent=apiOnline?"SYSTEM CONNECTED":(API_BASE?"API OFFLINE":"WEBSITE ONLY");
+  if($("railConnectionText"))$("railConnectionText").textContent=apiOnline?"AI API ONLINE":"LOCAL SESSION";
+}
+async function checkStatus(){
+  if(!API_BASE){
+    apiOnline=false;providerStatus={};renderProviderStatus();
+    if($("greetingSub"))$("greetingSub").textContent="The website is online. Connect the separate THURSDAY AI backend to start conversations.";
+    return;
+  }
+  try{
+    const response=await fetch(API_BASE+"/api/status",{headers:{Accept:"application/json"},cache:"no-store"});
+    if(!response.ok)throw new Error("API returned HTTP "+response.status);
+    const data=await response.json();
+    providerStatus=data.providers||{};apiOnline=true;
+    if($("greetingSub"))$("greetingSub").textContent="I'm connected. What would you like to work on?";
+  }catch(error){
+    apiOnline=false;providerStatus={};
+    if($("greetingSub"))$("greetingSub").textContent="The website is open, but the AI backend is not responding.";
+    if($("apiDetail"))$("apiDetail").textContent=String(error.message||"Could not reach the backend.")+" · Check backend URL, CORS and hosting status.";
+  }
+  renderProviderStatus();
+}
+async function sendMessage(content){
+  if(!content||busy)return;
+  if(!apiOnline){addMessage("assistant","AI chat is not connected yet. The website is hosted, but the separate Python API is not reachable.",true);return;}
+  const provider=$("providerSelect").value;
+  if(!providerStatus[provider]?.configured){addMessage("assistant",provider==="ollama"?"Ollama is a local model route and is not available from this hosted site.":"This provider has no API key configured on the Python backend.",true);return;}
+  busy=true;$("sendButton").disabled=true;
+  messages.push({role:"user",content});addMessage("user",content);refreshCount();setState("thinking","THINKING");
+  const waiting=addMessage("assistant","Thinking…");
+  try{
+    const response=await fetch(API_BASE+"/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({provider,messages,model:null})});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.detail||"Request failed ("+response.status+")");
+    waiting.remove();
+    const reply=String(data.reply||"The provider returned an empty response.");
+    messages.push({role:"assistant",content:reply});addMessage("assistant",reply);refreshCount();
+    if(data.provider&&providerNames[data.provider]&&data.provider!==provider&&$("micHint"))$("micHint").textContent="RESPONSE ROUTED THROUGH "+providerNames[data.provider];
+    if(speakingEnabled)speakText(reply);else setState("idle","READY");
+  }catch(error){
+    waiting.remove();messages.pop();addMessage("assistant","I couldn't complete that request: "+error.message,true);refreshCount();setState("idle","READY");
+  }finally{
+    busy=false;$("sendButton").disabled=false;
+    if(voiceSessionActive&&!window.speechSynthesis?.speaking)window.setTimeout(resumeVoice,400);
+  }
+}
+function resumeVoice(){
+  if(!voiceSessionActive||busy||listening||!recognition)return;
+  if("speechSynthesis" in window&&window.speechSynthesis.speaking)return;
+  try{recognition.start();}catch(_){}
+}
+function stopVoice(){
+  voiceSessionActive=false;
+  if(listening){try{recognition.stop();}catch(_){}}
+  stopSpeech();
+  if($("micButton")){$("micButton").classList.remove("listening","session-active");$("micButton").setAttribute("aria-pressed","false");$("micButton").querySelector(".mic-label").textContent="START VOICE SESSION";}
+  if($("voiceState"))$("voiceState").textContent="VOICE STANDBY";
+  if($("voiceWave"))$("voiceWave").classList.remove("active");
+  if($("micHint"))$("micHint").textContent="VOICE SESSION ENDED";
+  setState("idle","READY");
+}
+function toggleVoice(){
+  if(!recognition){$("micHint").textContent="VOICE INPUT IS NOT SUPPORTED IN THIS BROWSER.";return;}
+  if(voiceSessionActive){stopVoice();return;}
+  voiceSessionActive=true;speakingEnabled=true;
+  $("speakToggle").classList.add("active");$("speakToggle").setAttribute("aria-pressed","true");
+  $("micButton").classList.add("session-active");$("micButton").setAttribute("aria-pressed","true");
+  $("micButton").querySelector(".mic-label").textContent="END VOICE SESSION";
+  $("voiceState").textContent="STARTING MICROPHONE";
+  $("micHint").textContent="MICROPHONE REQUEST · SPEAK WHEN THE GLOBE SHOWS LISTENING";
+  if("speechSynthesis" in window)window.speechSynthesis.cancel();
+  try{recognition.start();}catch(error){voiceSessionActive=false;$("micHint").textContent="MICROPHONE IS ALREADY ACTIVE · TRY AGAIN";}
+}
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(SpeechRecognition){
   recognition=new SpeechRecognition();recognition.lang="en-IN";recognition.interimResults=true;recognition.continuous=true;
-  recognition.onstart=()=>{listening=true;$("micButton").classList.add("listening","session-active");$("micButton").setAttribute("aria-pressed","true");$("micButton").querySelector(".mic-label").textContent="END VOICE SESSION";$("voiceState").textContent="VOICE SESSION ACTIVE";$("micHint").textContent="LISTENING · SPEAK NATURALLY · THURSDAY WILL REPLY";$("voiceWave").classList.add("active");setState("listening","LISTENING")};
-  recognition.onresult=e=>{let finalText="",interim="";for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)finalText+=e.results[i][0].transcript;else interim+=e.results[i][0].transcript}if(interim)$("micHint").textContent="HEARING · "+interim.slice(0,110);if(finalText.trim()){$("messageInput").value=finalText.trim();$("micHint").textContent="SENDING YOUR MESSAGE TO THURSDAY…";recognition.stop();$("commandForm").requestSubmit()}};
-  recognition.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){voiceSessionActive=false;$("micButton").classList.remove("session-active","listening");$("micButton").querySelector(".mic-label").textContent="START VOICE SESSION";$("micButton").setAttribute("aria-pressed","false");$("micHint").textContent="MICROPHONE PERMISSION DENIED · ALLOW ACCESS IN YOUR BROWSER"}else if(e.error!=="aborted"&&e.error!=="no-speech")$("micHint").textContent="VOICE INPUT ERROR · "+String(e.error||"TRY AGAIN").toUpperCase()};
-  recognition.onend=()=>{listening=false;$("micButton").classList.remove("listening");$("voiceWave").classList.remove("active");if(voiceSessionActive){$("micButton").classList.add("session-active");$("micButton").setAttribute("aria-pressed","true");$("micButton").querySelector(".mic-label").textContent="END VOICE SESSION";$("voiceState").textContent="VOICE SESSION ACTIVE";if(!busy&&!("speechSynthesis"in window&&window.speechSynthesis.speaking))window.setTimeout(resumeVoiceSession,500);if(!busy)$("micHint").textContent="VOICE SESSION ACTIVE · I'M READY FOR YOUR NEXT TURN"}else{$("micButton").classList.remove("session-active");$("micButton").setAttribute("aria-pressed","false");$("micButton").querySelector(".mic-label").textContent="START VOICE SESSION";$("voiceState").textContent="VOICE STANDBY";$("micHint").textContent="START VOICE SESSION FOR HANDS-FREE TURN-TAKING · MICROPHONE PERMISSION REQUIRED";if(document.body.dataset.state==="listening")setState("idle","READY")}};
-}else{$("micButton").disabled=true;$("micHint").textContent="VOICE INPUT REQUIRES A SUPPORTED BROWSER"}
-function toggleDictation(){
-  if(!recognition){$("micHint").textContent="VOICE INPUT IS NOT SUPPORTED IN THIS BROWSER";return}
-  if(voiceSessionActive){voiceSessionActive=false;if(listening)recognition.stop();if("speechSynthesis"in window)window.speechSynthesis.cancel();$("micButton").classList.remove("session-active","listening");$("micButton").setAttribute("aria-pressed","false");$("micButton").querySelector(".mic-label").textContent="START VOICE SESSION";$("voiceState").textContent="VOICE STANDBY";$("voiceWave").classList.remove("active");$("micHint").textContent="VOICE SESSION ENDED";setState("idle","READY");return}
-  if(!apiOnline){$("micHint").textContent="THURSDAY'S SERVER IS OFFLINE · CHECK THE CONNECTION STATUS";return}
-  voiceSessionActive=true;speakingEnabled=true;$("speakToggle").classList.add("active");$("speakToggle").setAttribute("aria-pressed","true");$("micButton").classList.add("session-active");$("micButton").querySelector(".mic-label").textContent="END VOICE SESSION";$("micButton").setAttribute("aria-pressed","true");if("speechSynthesis"in window)window.speechSynthesis.cancel();
-  try{recognition.start()}catch(error){voiceSessionActive=false;$("micButton").classList.remove("session-active");$("micButton").querySelector(".mic-label").textContent="START VOICE SESSION";$("micButton").setAttribute("aria-pressed","false");$("micHint").textContent="MICROPHONE IS ALREADY ACTIVE · TRY AGAIN"}
+  recognition.onstart=()=>{
+    listening=true;$("micButton").classList.add("listening","session-active");
+    $("micButton").setAttribute("aria-pressed","true");$("voiceState").textContent="LISTENING";
+    $("micHint").textContent="LISTENING · SPEAK NATURALLY · THURSDAY WILL REPLY";
+    $("voiceWave").classList.add("active");setState("listening","LISTENING");
+  };
+  recognition.onresult=event=>{
+    let finalText="",interim="";
+    for(let i=event.resultIndex;i<event.results.length;i++){
+      if(event.results[i].isFinal)finalText+=event.results[i][0].transcript;else interim+=event.results[i][0].transcript;
+    }
+    if(interim)$("micHint").textContent="HEARING · "+interim.slice(0,100);
+    if(finalText.trim()){
+      $("messageInput").value=finalText.trim();
+      $("micHint").textContent=apiOnline?"SENDING YOUR MESSAGE TO THURSDAY…":"TRANSCRIPTION READY · BACKEND NOT CONNECTED, REVIEW AND SEND LATER";
+      recognition.stop();
+      if(apiOnline)$("commandForm").requestSubmit();else voiceSessionActive=false;
+    }
+  };
+  recognition.onerror=event=>{
+    if(event.error==="not-allowed"||event.error==="service-not-allowed"){
+      voiceSessionActive=false;$("voiceState").textContent="VOICE STANDBY";
+      $("micHint").textContent="MICROPHONE PERMISSION DENIED · ALLOW ACCESS IN YOUR BROWSER";
+      setState("idle","READY");
+    }else if(event.error!=="aborted"&&event.error!=="no-speech")$("micHint").textContent="VOICE INPUT ERROR · "+String(event.error||"TRY AGAIN").toUpperCase();
+  };
+  recognition.onend=()=>{
+    listening=false;$("micButton").classList.remove("listening");$("voiceWave").classList.remove("active");
+    if(voiceSessionActive&&!busy&&!("speechSynthesis" in window&&window.speechSynthesis.speaking)){
+      $("micButton").classList.add("session-active");$("micButton").querySelector(".mic-label").textContent="END VOICE SESSION";
+      $("voiceState").textContent="VOICE SESSION ACTIVE";window.setTimeout(resumeVoice,450);
+    }else if(!voiceSessionActive){
+      $("micButton").classList.remove("session-active");$("micButton").setAttribute("aria-pressed","false");
+      $("micButton").querySelector(".mic-label").textContent="START VOICE SESSION";
+      if($("voiceState").textContent!=="SPEAKING")$("voiceState").textContent="VOICE STANDBY";
+      if(document.body.dataset.state==="listening")setState("idle","READY");
+    }
+  };
+}else{$("micButton").disabled=true;$("micHint").textContent="VOICE INPUT REQUIRES A SUPPORTED BROWSER";}
+$("micButton").addEventListener("click",toggleVoice);
+$("voiceStatus").addEventListener("click",toggleVoice);
+$("coreWrap").addEventListener("click",toggleVoice);
+$("coreWrap").addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();toggleVoice();}});
+$("commandForm").addEventListener("submit",event=>{event.preventDefault();const value=$("messageInput").value.trim();if(!value)return;$("messageInput").value="";sendMessage(value);});
+$("messageInput").addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();$("commandForm").requestSubmit();}});
+$("clearBtn").addEventListener("click",()=>{
+  messages=[];stopSpeech();
+  $("chat").innerHTML='<div class="welcome-message"><span class="message-mark"><img src="static/thursday-icon.svg" alt="THURSDAY"></span><div><strong>New session.</strong><p>All clear. What shall we work on next?</p><small>YOUR CONVERSATION STAYS IN THIS BROWSER SESSION</small></div></div>';
+  refreshCount();
+});
+$("speakToggle").addEventListener("click",()=>{
+  speakingEnabled=!speakingEnabled;$("speakToggle").classList.toggle("active",speakingEnabled);
+  $("speakToggle").setAttribute("aria-pressed",String(speakingEnabled));if(!speakingEnabled)stopSpeech();
+});
+$("stopSpeakingBtn").addEventListener("click",stopSpeech);
+$("greetingButton").addEventListener("click",()=>{
+  const hour=new Date().getHours(),period=hour<12?"morning":hour<17?"afternoon":"evening";
+  speakText("Hello. Good "+period+". THURSDAY is ready. What would you like to work on?");
+});
+document.querySelectorAll("[data-prompt]").forEach(button=>button.addEventListener("click",()=>sendMessage(button.dataset.prompt)));
+document.querySelectorAll(".rail-link[data-view]").forEach(button=>button.addEventListener("click",()=>{
+  document.querySelectorAll(".rail-link[data-view]").forEach(item=>item.classList.toggle("active",item===button));
+  const view=button.dataset.view;
+  if(view==="systems")$("systemsView").scrollIntoView({behavior:"smooth",block:"center"});
+  else if(view==="conversation")$("conversationView").scrollIntoView({behavior:"smooth",block:"center"});
+  else if(view==="home")window.scrollTo({top:0,behavior:"smooth"});
+}));
+$("refreshSystems").addEventListener("click",()=>{checkStatus();initSupabase();});
+async function initSupabase(){
+  if(!cfg.supabaseUrl||!cfg.supabasePublishableKey||!window.supabase?.createClient){
+    $("supabaseStatus").textContent="NOT CONFIGURED";
+    $("supabaseDetail").textContent="The Pages build did not receive the THURSDAY Supabase URL and publishable key.";
+    window.THURSDAY_SUPABASE_READY=Promise.resolve(null);return null;
+  }
+  try{
+    if(!supabaseClient)supabaseClient=window.supabase.createClient(cfg.supabaseUrl,cfg.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+    let result=await supabaseClient.auth.getSession(),session=result.data?.session;
+    if(!session){
+      const auth=await supabaseClient.auth.signInAnonymously();
+      if(auth.error)throw auth.error;session=auth.data.session;
+    }
+    if(!session)throw new Error("Supabase did not return a session.");
+    window.THURSDAY_SUPABASE_CLIENT=supabaseClient;
+    window.THURSDAY_SUPABASE_READY=Promise.resolve(supabaseClient);
+    $("supabaseStatus").textContent="CONNECTED";
+    $("supabaseDetail").textContent="Authenticated THURSDAY session ready for RLS-protected calendar access.";
+    $("railConnectionText").textContent=apiOnline?"AI API + CLOUD":"CLOUD SESSION";
+    return supabaseClient;
+  }catch(error){
+    window.THURSDAY_SUPABASE_READY=Promise.resolve(null);
+    $("supabaseStatus").textContent="SYNC ERROR";
+    $("supabaseDetail").textContent=String(error.message||"Supabase connection failed.")+" · Check anonymous sign-in and RLS.";
+    console.warn("THURSDAY Supabase:",error.message);return null;
+  }
 }
-$("micButton").addEventListener("click",toggleDictation);
-async function startLiveVoice(){if(voiceConnected){stopLiveVoice();return}if(voiceConnecting)return;voiceConnecting=true;const code=$("voiceAccessCode").value.trim();if(code.length<8){voiceConnecting=false;$("micHint").textContent="ENTER YOUR PRIVATE VOICE ACCESS CODE";$("voiceAccessCode").focus();return}if(!supabaseClient){voiceConnecting=false;$("micHint").textContent="REAL-TIME VOICE IS NOT CONFIGURED · USE TALK TO THURSDAY";return}try{if(!supabaseUser){const {data,error}=await supabaseClient.auth.signInAnonymously();if(error)throw error;supabaseUser=data.user}const {data,error}=await supabaseClient.functions.invoke("thursday-voice",{body:{access_code:code}});if(error){const body=await error.context?.json?.().catch(()=>null);throw Error(body?.error||error.message)}const token=data.client_secret;if(!token)throw Error(data.error||"No temporary voice token");voiceStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});voicePc=new RTCPeerConnection();voicePc.ontrack=e=>{if(!voiceAudio){voiceAudio=new Audio();voiceAudio.autoplay=true}voiceAudio.srcObject=e.streams[0];voiceAudio.play().catch(()=>{})};voiceStream.getTracks().forEach(t=>voicePc.addTrack(t,voiceStream));voiceChannel=voicePc.createDataChannel("oai-events");voiceChannel.onmessage=e=>handleVoiceEvent(JSON.parse(e.data));voiceChannel.onopen=()=>{voiceConnected=true;voiceConnecting=false;$("voiceButton").classList.add("listening");$("voiceButton").textContent="■";$("voiceState").textContent="LIVE VOICE";$("micHint").textContent="THURSDAY IS LISTENING · CLICK ■ TO END";$("stopSpeakingBtn").disabled=false;setState("listening","LISTENING");$("voiceAccessCode").value=""};voicePc.onconnectionstatechange=()=>{if(["failed","closed","disconnected"].includes(voicePc?.connectionState))stopLiveVoice()};const offer=await voicePc.createOffer();await voicePc.setLocalDescription(offer);const response=await fetch("https://api.openai.com/v1/realtime/calls?model=gpt-realtime-2.1-mini",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/sdp"},body:offer.sdp});if(!response.ok)throw Error("Voice connection rejected ("+response.status+").");const answer=await response.text();await voicePc.setRemoteDescription({type:"answer",sdp:answer})}catch(err){voiceConnecting=false;stopLiveVoice();$("micHint").textContent="VOICE CONNECTION FAILED · "+String(err.message||err).slice(0,100)}}
-function handleVoiceEvent(ev){if(ev.type==="input_audio_buffer.speech_started"){setState("listening","LISTENING");$("voiceWave").classList.add("active")}if(ev.type==="response.created"){setState("thinking","THINKING")}if(ev.type==="response.audio.started"||ev.type==="response.output_audio.delta"||ev.type==="output_audio_buffer.started"){setState("speaking","SPEAKING");$("voiceWave").classList.add("active")}if(ev.type==="response.audio_transcript.done"||ev.type==="response.output_audio_transcript.done"){const text=ev.transcript||ev.text;if(text){messages.push({role:"assistant",content:text});addMessage("assistant",text);refreshCount();syncRecord("message",String(Date.now()),{role:"assistant",content:text,created_at:new Date().toISOString()})}}if(ev.type==="conversation.item.input_audio_transcription.completed"){const text=ev.transcript;if(text){messages.push({role:"user",content:text});addMessage("user",text);refreshCount();syncRecord("message",String(Date.now()),{role:"user",content:text,created_at:new Date().toISOString()})}}if(ev.type==="response.done"){setState("listening","LISTENING")}if(ev.type==="error"){const msg=ev.error?.message||"Realtime voice error";addMessage("assistant",msg,true);setState("listening","LISTENING")}}
-function stopLiveVoice(){voiceConnected=false;voiceConnecting=false;try{voiceChannel?.close()}catch{}try{voicePc?.close()}catch{}voiceChannel=null;voicePc=null;voiceStream?.getTracks().forEach(t=>t.stop());voiceStream=null;if(voiceAudio){voiceAudio.pause();voiceAudio.srcObject=null}voiceAudio=null;$("voiceButton").classList.remove("listening");$("voiceButton").textContent="⌁";$("voiceState").textContent="VOICE STANDBY";$("voiceWave").classList.remove("active");$("stopSpeakingBtn").disabled=true;setState("idle","READY");$("micHint").textContent="LIVE AI VOICE · MICROPHONE PERMISSION REQUIRED"}
-$("voiceButton").addEventListener("click",startLiveVoice);$("coreWrap").addEventListener("click",toggleDictation);$("coreWrap").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();toggleDictation()}});
-document.querySelectorAll("[data-prompt]").forEach(b=>b.addEventListener("click",()=>sendMessage(b.dataset.prompt)));
-async function initSupabase(){if(!cfg.supabaseUrl||!cfg.supabasePublishableKey||!window.supabase?.createClient){$("supabaseStatus").textContent="NOT CONFIGURED";window.THURSDAY_SUPABASE_READY=Promise.resolve(null);return}try{supabaseClient=window.supabase.createClient(cfg.supabaseUrl,cfg.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});window.THURSDAY_SUPABASE_CLIENT=supabaseClient;let {data}=await supabaseClient.auth.getSession();supabaseUser=data.session?.user||null;if(!supabaseUser){const auth=await supabaseClient.auth.signInAnonymously();if(auth.error)throw auth.error;supabaseUser=auth.data.user}cloudReady=true;window.THURSDAY_SUPABASE_READY=Promise.resolve(supabaseClient);$("supabaseStatus").textContent="CONNECTED";$("railConnectionText").textContent="CLOUD SESSION";await loadCloud();}catch(e){cloudReady=false;window.THURSDAY_SUPABASE_READY=Promise.resolve(null);$("supabaseStatus").textContent="SYNC ERROR";console.warn("THURSDAY cloud sync:",e.message)}}
-async function loadCloud(){if(!cloudReady||!supabaseUser)return;const {data,error}=await supabaseClient.from("thursday_workspace").select("record_type,record_key,payload").eq("user_id",supabaseUser.id);if(error)throw error;for(const row of data||[]){if(row.record_type==="task"){const incoming=row.payload;const idx=tasks.findIndex(t=>String(t.id)===row.record_key);if(idx<0)tasks.push(incoming);else if(new Date(incoming.updated_at||0)>new Date(tasks[idx].updated_at||0))tasks[idx]=incoming}else if(row.record_type==="note"&&row.record_key==="main"){if(!localStorage.getItem("thursday.note")){const txt=row.payload.text||"";$("workspaceNote").value=txt;save("thursday.note",txt);$("noteCount").textContent=txt.length+" / 5000"}}}const history=(data||[]).filter(row=>row.record_type==="message").map(row=>row.payload).sort((a,b)=>new Date(a.created_at||0)-new Date(b.created_at||0));for(const item of history){if(item.role&&item.content){messages.push({role:item.role,content:item.content});addMessage(item.role,item.content)}}refreshCount();save("thursday.tasks",tasks);renderTasks();for(const t of tasks)syncRecord("task",String(t.id),t);if(localStorage.getItem("thursday.note")!==null)syncRecord("note","main",{text:$("workspaceNote").value})}
-async function syncRecord(type,key,payload){if(!cloudReady||!supabaseUser)return;const row={user_id:supabaseUser.id,record_type:type,record_key:key,payload,updated_at:new Date().toISOString()};const {error}=await supabaseClient.from("thursday_workspace").upsert(row,{onConflict:"user_id,record_type,record_key"});if(error){$("supabaseStatus").textContent="SYNC RETRY";console.warn("Cloud sync failed:",error.message)}else $("supabaseStatus").textContent="SYNCED"}
-async function deleteRecord(type,key){if(!cloudReady||!supabaseUser)return;await supabaseClient.from("thursday_workspace").delete().eq("user_id",supabaseUser.id).eq("record_type",type).eq("record_key",key)}
-function greetingLine(){const h=new Date().getHours();const part=h<12?"morning":h<17?"afternoon":"evening";return "Hello. Good "+part+". THURSDAY is ready. What would you like to work on?";}
-function refreshGreetingButton(){const b=$("greetingButton");if(!b)return;b.textContent=greetingEnabled?"REPLAY SPOKEN GREETING":"ENABLE SPOKEN GREETING";b.classList.toggle("enabled",greetingEnabled);b.setAttribute("aria-pressed",String(greetingEnabled));}
-$("greetingButton").addEventListener("click",()=>{greetingEnabled=true;save("thursday.greetingEnabled",true);speakingEnabled=true;$("speakToggle").classList.add("active");$("speakToggle").setAttribute("aria-pressed","true");refreshGreetingButton();speakText(greetingLine());});
-function startFocusSession(){if(focusStream)return;if(!navigator.mediaDevices?.getUserMedia){$("focusStatus").textContent="Camera access is not available in this browser or page context.";return;}$("focusStatus").textContent="Waiting for camera permission…";navigator.mediaDevices.getUserMedia({video:{facingMode:"user"},audio:false}).then(stream=>{focusStream=stream;$("focusPreview").srcObject=stream;$("focusPreviewWrap").hidden=false;$("focusStart").disabled=true;$("focusStop").disabled=false;const minutes=Math.max(1,Number($("focusInterval").value)||25);$("focusStatus").textContent="Focus session active. Camera preview is local only; no recording or upload. THURSDAY will check in every "+minutes+" minutes.";$("focusStart").textContent="FOCUS SESSION ACTIVE";focusTimer=window.setInterval(()=>{const prompt="A quick check-in: how is your focus going? Would you like to continue, or take a short break?";addMessage("assistant",prompt);if(speakingEnabled)speakText(prompt);},minutes*60*1000);}).catch(err=>{$("focusStatus").textContent=err?.name==="NotAllowedError"?"Camera permission was not granted. The camera remains off.":"Could not start the camera: "+String(err?.message||err).slice(0,100);});}
-function stopFocusSession(reason){if(focusTimer){clearInterval(focusTimer);focusTimer=null;}if(focusStream){focusStream.getTracks().forEach(track=>track.stop());focusStream=null;}const preview=$("focusPreview");if(preview)preview.srcObject=null;if($("focusPreviewWrap"))$("focusPreviewWrap").hidden=true;if($("focusStart")){$("focusStart").disabled=false;$("focusStart").textContent="START FOCUS SESSION";}if($("focusStop"))$("focusStop").disabled=true;if($("focusStatus"))$("focusStatus").textContent=reason||"Focus session ended. Camera is off.";}
-$("focusStart").addEventListener("click",startFocusSession);$("focusStop").addEventListener("click",()=>stopFocusSession());document.addEventListener("visibilitychange",()=>{if(document.hidden&&focusStream)stopFocusSession("Camera paused because THURSDAY is no longer the visible tab.");});window.addEventListener("pagehide",()=>stopFocusSession("THURSDAY closed. Camera is off."));
-async function googleApi(path,options={}){const response=await fetch(API_BASE+path,{...options,credentials:"include",headers:{"Content-Type":"application/json",...(options.headers||{})}});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.detail||"Google connection request failed.");return data}
-function renderGoogleStatus(data){const connected=!!data.connected;$("googleStatusDot").classList.toggle("connected",connected);$("googleStatusTitle").textContent=connected?"CONNECTED":"NOT CONNECTED";$("googleStatusDetail").textContent=connected?(data.email||"GOOGLE ACCOUNT"):"GMAIL + CALENDAR";$("googleConnectButton").hidden=connected;$("googleActions").hidden=!connected;if(!data.configured){$("googleStatusTitle").textContent="SETUP REQUIRED";$("googleStatusDetail").textContent="LOCAL GOOGLE CREDENTIALS NEEDED";$("googleConnectButton").textContent="GOOGLE SETUP REQUIRED";$("googleConnectButton").disabled=true}}
-async function loadGoogleStatus(){if(GITHUB_PAGES_ONLY){$("googleStatusDot").classList.remove("connected");$("googleStatusTitle").textContent="LOCAL MODE ONLY";$("googleStatusDetail").textContent="START THE LOCAL PYTHON API TO CONNECT GOOGLE";$("googleConnectButton").textContent="LOCAL API REQUIRED";$("googleConnectButton").disabled=true;$("googleActions").hidden=true;return}try{const data=await googleApi("/api/google/status");renderGoogleStatus(data)}catch{$("googleStatusDetail").textContent="THURSDAY API UNAVAILABLE"}}
-function googleResultLine(text){const p=document.createElement("p");p.textContent=text;$("googleResults").replaceChildren(p)}
-$("googleConnectButton").addEventListener("click",()=>{if(GITHUB_PAGES_ONLY){googleResultLine("Run the local Python API on your Mac to connect Google.");return}location.href=API_BASE+"/api/google/connect"});
-$("googleInboxButton").addEventListener("click",async()=>{googleResultLine("Loading inbox…");try{const d=await googleApi("/api/google/gmail/messages?max_results=8");const list=document.createElement("div");list.className="google-result-list";for(const m of d.messages||[]){const item=document.createElement("article");item.className="google-result-item";const subject=document.createElement("strong");subject.textContent=(m.unread?"● ":"")+m.subject;const sender=document.createElement("small");sender.textContent=m.from;const snippet=document.createElement("p");snippet.textContent=m.snippet;item.append(subject,sender,snippet);list.append(item)}$("googleResults").replaceChildren(list);if(!d.messages?.length)googleResultLine("Your inbox has no matching messages.")}catch(e){googleResultLine(e.message)}});
-$("googleCalendarButton").addEventListener("click",async()=>{googleResultLine("Loading upcoming events…");try{const d=await googleApi("/api/google/calendar/events?days=7");const list=document.createElement("div");list.className="google-result-list";for(const event of d.events||[]){const item=document.createElement("article");item.className="google-result-item";const title=document.createElement("strong");title.textContent=event.summary;const date=document.createElement("small");date.textContent=event.start||"Date unavailable";item.append(title,date);list.append(item)}$("googleResults").replaceChildren(list);if(!d.events?.length)googleResultLine("No upcoming events found in the next seven days.")}catch(e){googleResultLine(e.message)}});
-$("googleDisconnectButton").addEventListener("click",async()=>{try{await googleApi("/api/google/disconnect",{method:"POST"});$("googleResults").replaceChildren();loadGoogleStatus()}catch(e){googleResultLine(e.message)}});
-
-if(new URLSearchParams(location.search).has("google_connected")){history.replaceState(null,"",location.pathname)}
-if(new URLSearchParams(location.search).has("open_google")){history.replaceState(null,"",location.pathname);document.getElementById("googleCard")?.scrollIntoView({behavior:"smooth",block:"center"})}
-
-loadGoogleStatus();setInterval(loadGoogleStatus,60000);
-refreshGreetingButton();if(greetingEnabled&&speakingEnabled){window.setTimeout(()=>speakText(greetingLine()),1200);}
-
-window.addEventListener("online",checkStatus);window.addEventListener("offline",renderProviders);
-renderTasks();clock();setInterval(clock,1000);checkStatus();setInterval(checkStatus,60000);window.THURSDAY_SUPABASE_READY=initSupabase();
+clock();window.setInterval(clock,1000);
+checkStatus();window.setInterval(checkStatus,60000);
+window.THURSDAY_SUPABASE_READY=initSupabase();
+window.addEventListener("online",checkStatus);
+window.addEventListener("offline",()=>{apiOnline=false;renderProviderStatus();});
 })();

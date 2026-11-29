@@ -45,12 +45,6 @@ class _SlidingWindow:
 
 _LIMITS = {
     "/api/chat": (12, 60),
-    "/api/google/connect": (5, 600),
-    "/api/google/callback": (10, 600),
-    "/api/google/gmail/messages": (8, 60),
-    "/api/google/calendar/events": (8, 60),
-    "/api/google/disconnect": (4, 60),
-    "/api/google/status": (30, 60),
     "/api/status": (60, 60),
 }
 _limiter = _SlidingWindow()
@@ -102,10 +96,6 @@ class FirewallMiddleware:
             origin = request.headers.get("origin")
             if origin and origin.rstrip("/") not in _allowed_origins():
                 response = JSONResponse({"detail": "Request origin is not allowed."}, status_code=403)
-                await response(scope, receive, send)
-                return
-            if not origin and path.startswith("/api/google/"):
-                response = JSONResponse({"detail": "A trusted browser origin is required."}, status_code=403)
                 await response(scope, receive, send)
                 return
 
@@ -160,14 +150,14 @@ class FirewallMiddleware:
                     "img-src 'self' data: blob:; "
                     "media-src 'self' blob:; "
                     f"connect-src {_connect_sources()}; "
-                    "form-action 'self' https://accounts.google.com; "
+                    "form-action 'self'; "
                     "base-uri 'self'; object-src 'none'; frame-ancestors 'none'"
                 )
                 if request.url.scheme == "https":
                     headers["Strict-Transport-Security"] = (
                         "max-age=31536000; includeSubDomains"
                     )
-                if path.startswith("/api/google/") or path.startswith("/api/chat"):
+                if path.startswith("/api/chat"):
                     headers["Cache-Control"] = "no-store, max-age=0"
                     headers["Pragma"] = "no-cache"
             await send(message)
