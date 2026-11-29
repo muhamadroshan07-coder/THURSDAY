@@ -14,12 +14,9 @@ jobs:
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_PROJECT_REF: uvggaaxpqispqfcwukmr
-      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-      NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
-      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-      XAI_API_KEY: ${{ secrets.XAI_API_KEY || secrets.GROK_API_KEY }}
-      ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
-      COHERE_API_KEY: ${{ secrets.COHERE_API_KEY }}
+      AIML_API_KEY: ${{ secrets.AIML_API_KEY }}
+      REQUESTY_API_KEY: ${{ secrets.REQUESTY_API_KEY }}
+      VERCEL_AI_GATEWAY_API_KEY: ${{ secrets.VERCEL_AI_GATEWAY_API_KEY }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -27,8 +24,8 @@ jobs:
         shell: bash
         run: |
           test -n "$SUPABASE_ACCESS_TOKEN" || (echo "Missing repository secret SUPABASE_ACCESS_TOKEN." && exit 1)
-          if [[ -z "$GROQ_API_KEY" && -z "$NVIDIA_API_KEY" && -z "$OPENROUTER_API_KEY" && -z "$XAI_API_KEY" && -z "$ZAI_API_KEY" && -z "$COHERE_API_KEY" ]]; then
-            echo "Add at least one AI provider key to GitHub Actions secrets."
+          if [[ -z "$AIML_API_KEY" && -z "$REQUESTY_API_KEY" && -z "$VERCEL_AI_GATEWAY_API_KEY" ]]; then
+            echo "Add at least one of AIML_API_KEY, REQUESTY_API_KEY or VERCEL_AI_GATEWAY_API_KEY to GitHub Actions secrets."
             exit 1
           fi
           echo "A Supabase deployment token and at least one provider key are present. Values were not printed."
@@ -45,13 +42,15 @@ jobs:
           umask 077
           secret_file="$(mktemp)"
           trap 'rm -f "$secret_file"' EXIT
-          for name in GROQ_API_KEY NVIDIA_API_KEY OPENROUTER_API_KEY XAI_API_KEY ZAI_API_KEY COHERE_API_KEY; do
+          for name in AIML_API_KEY REQUESTY_API_KEY VERCEL_AI_GATEWAY_API_KEY; do
             value="${!name:-}"
             if [[ -n "$value" ]]; then
               printf '%s=%s\n' "$name" "$value" >> "$secret_file"
             fi
           done
           supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" --env-file "$secret_file" --yes
+      - name: Remove retired AI provider secrets from Supabase
+        run: supabase secrets unset GROQ_API_KEY NVIDIA_API_KEY OPENROUTER_API_KEY XAI_API_KEY ZAI_API_KEY COHERE_API_KEY --project-ref "$SUPABASE_PROJECT_REF" --yes || true
       - name: Remove unused market data credential
         run: supabase secrets unset TWELVE_DATA_API_KEY --project-ref "$SUPABASE_PROJECT_REF" --yes || true
       - name: Deploy JWT-protected AI function
