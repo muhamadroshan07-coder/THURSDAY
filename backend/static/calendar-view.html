@@ -1,0 +1,88 @@
+<section class="calendar-view" id="calendarView" hidden aria-labelledby="calendarTitle">
+  <div class="calendar-heading">
+    <div>
+      <span class="overline"><span class="tiny-pulse"></span> THURSDAY / PERSONAL TIME</span>
+      <h2 id="calendarTitle">Your calendar.</h2>
+      <p>Plan your days, block time, and keep everything in one place.</p>
+    </div>
+    <button class="calendar-primary-button" id="calendarAddButton" type="button"><span aria-hidden="true">＋</span> New event</button>
+  </div>
+  <div class="calendar-toolbar">
+    <div class="calendar-date-navigation">
+      <button class="calendar-icon-button" id="calendarPrev" type="button" aria-label="Previous period">‹</button>
+      <button class="calendar-today-button" id="calendarToday" type="button">Today</button>
+      <button class="calendar-icon-button" id="calendarNext" type="button" aria-label="Next period">›</button>
+      <strong id="calendarPeriodLabel" aria-live="polite">Calendar</strong>
+    </div>
+    <div class="calendar-toolbar-right">
+      <span class="calendar-save-status" id="calendarSaveStatus"><i></i> SAVED ON THIS DEVICE</span>
+      <div class="calendar-view-switch" role="group" aria-label="Calendar view">
+        <button type="button" class="active" data-calendar-mode="month" aria-pressed="true">Month</button>
+        <button type="button" data-calendar-mode="week" aria-pressed="false">Week</button>
+      </div>
+    </div>
+  </div>
+  <div class="calendar-stats">
+    <div><span>UPCOMING</span><strong id="calendarUpcomingCount">0</strong></div>
+    <div><span>THIS MONTH</span><strong id="calendarMonthCount">0</strong></div>
+    <div><span>SELECTED DAY</span><strong id="calendarSelectedLabel">—</strong></div>
+  </div>
+  <div class="calendar-workspace">
+    <section class="calendar-board" aria-label="Calendar grid">
+      <div class="calendar-weekdays" id="calendarWeekdays"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+      <div class="calendar-grid" id="calendarGrid" aria-live="polite"></div>
+      <div class="calendar-legend">
+        <span><i class="calendar-legend-dot personal"></i> Personal</span><span><i class="calendar-legend-dot study"></i> Study</span><span><i class="calendar-legend-dot work"></i> Work</span><span><i class="calendar-legend-dot project"></i> Project</span><span><i class="calendar-legend-dot block"></i> Time block</span>
+      </div>
+    </section>
+    <aside class="calendar-agenda">
+      <div class="calendar-agenda-head">
+        <div><span class="overline">YOUR AGENDA</span><h3 id="calendarAgendaDate">Today</h3></div>
+        <button type="button" class="calendar-small-add" id="calendarAgendaAdd" aria-label="Add event to selected date">＋</button>
+      </div>
+      <div class="calendar-agenda-list" id="calendarAgendaList"></div>
+      <div class="calendar-empty-note" id="calendarEmptyNote"><span>◷</span><strong>Nothing scheduled</strong><p>This day is open. Add an event or block some time.</p></div>
+      <div class="calendar-agenda-foot"><span class="calendar-local-dot"></span><span>PRIVATE · STORED IN THIS BROWSER FOR NOW</span></div>
+    </aside>
+  </div>
+  <p class="calendar-stage-note"><strong>Local calendar mode.</strong> Your events are saved on this device. Supabase sync and the Python API will be connected in the next setup stage.</p>
+</section>
+<div class="calendar-modal-backdrop" id="calendarModal" hidden>
+  <section class="calendar-modal" role="dialog" aria-modal="true" aria-labelledby="calendarModalTitle">
+    <div class="calendar-modal-heading">
+      <div><span class="overline">THURSDAY / CALENDAR</span><h3 id="calendarModalTitle">Create event</h3></div>
+      <button type="button" class="calendar-icon-button" id="calendarModalClose" aria-label="Close event form">×</button>
+    </div>
+    <form id="calendarEventForm">
+      <input type="hidden" id="calendarEventId">
+      <label class="calendar-field calendar-field-full">Event title
+        <input id="calendarEventTitle" name="title" maxlength="120" required placeholder="e.g. Mathematics revision">
+      </label>
+      <div class="calendar-form-row">
+        <label class="calendar-field">Starts<input id="calendarEventDate" name="date" type="date" required></label>
+        <label class="calendar-field">Ends<input id="calendarEventEndDate" name="endDate" type="date" required></label>
+      </div>
+      <label class="calendar-all-day"><input id="calendarEventAllDay" type="checkbox"> All-day event / block this date</label>
+      <div class="calendar-form-row" id="calendarTimeFields">
+        <label class="calendar-field">Start time<input id="calendarEventStartTime" type="time" value="09:00" required></label>
+        <label class="calendar-field">End time<input id="calendarEventEndTime" type="time" value="10:00" required></label>
+      </div>
+      <div class="calendar-form-row">
+        <label class="calendar-field">Category
+          <select id="calendarEventCategory"><option value="personal">Personal</option><option value="study">Study</option><option value="work">Work</option><option value="project">Project</option><option value="block">Time block</option></select>
+        </label>
+        <label class="calendar-field">Reminder preference
+          <select id="calendarEventReminder"><option value="0">No reminder</option><option value="5">5 minutes before</option><option value="15" selected>15 minutes before</option><option value="30">30 minutes before</option><option value="60">1 hour before</option><option value="1440">1 day before</option></select>
+        </label>
+      </div>
+      <label class="calendar-field calendar-field-full">Notes <span class="calendar-optional">(optional)</span>
+        <textarea id="calendarEventNotes" rows="3" maxlength="1200" placeholder="Add details…"></textarea>
+      </label>
+      <p class="calendar-form-error" id="calendarFormError" role="alert"></p>
+      <div class="calendar-modal-actions">
+        <button type="button" class="calendar-delete-button" id="calendarDeleteButton" hidden>Delete event</button><span class="calendar-actions-spacer"></span>
+        <button type="button" class="calendar-secondary-button" id="calendarCancelButton">Cancel</button><button type="submit" class="calendar-primary-button">Save event</button>
+      </div>
+    </form>
+  </section>
+</div>
