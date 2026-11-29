@@ -25,7 +25,7 @@ Deno.serve(async (req: Request) => {
     const auth = req.headers.get("Authorization") ?? "";
     if (!auth.startsWith("Bearer ")) return new Response(JSON.stringify({ error: "A valid anonymous session is required." }), { status: 401, headers: jsonHeaders });
     const userClient = createClient(supabaseUrl, supabaseKey, { global: { headers: { Authorization: auth } } });
-    const { data: userData, error: userError } = await userClient.auth.getUser();
+    const accessToken = auth.slice("Bearer ".length);\n    const { data: userData, error: userError } = await userClient.auth.getUser(accessToken);
     if (userError || !userData.user) return new Response(JSON.stringify({ error: "Anonymous session expired. Refresh and try again." }), { status: 401, headers: jsonHeaders });
     const body = await req.json().catch(() => ({}));
     const supplied = typeof body.access_code === "string" ? body.access_code : "";
