@@ -1,7 +1,3 @@
--- THURSDAY's dedicated Supabase schema.
--- All data is user-owned; the browser uses Supabase anonymous Auth, whose
--- sessions use the authenticated Postgres role and are protected by auth.uid().
-
 create table if not exists public.thursday_workspace (
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   record_type text not null check (record_type in ('task', 'note', 'message', 'memory')),
@@ -55,8 +51,6 @@ create table if not exists public.thursday_profiles (
   updated_at timestamptz not null default now()
 );
 
--- Every exposed table has RLS enabled. Anonymous Auth sessions receive the
--- authenticated DB role, but each row is still scoped to that session's UUID.
 alter table public.thursday_workspace enable row level security;
 alter table public.calendar_events enable row level security;
 alter table public.calendar_reminders enable row level security;
@@ -86,7 +80,6 @@ create policy "Owners manage profile"
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
 
--- The Data API is deliberately opt-in for authenticated users, never public anon.
 revoke all on table public.thursday_workspace from anon;
 revoke all on table public.calendar_events from anon;
 revoke all on table public.calendar_reminders from anon;
