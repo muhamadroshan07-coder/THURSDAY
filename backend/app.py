@@ -14,11 +14,13 @@ from backend.providers import ProviderClient, ProviderError
 from backend.config import PROVIDERS
 from backend.google_integration import build_google_assistant_context, google_is_configured, router as google_router, set_google_session_cookie
 from backend.security import FirewallMiddleware
+from backend.calendar_api import router as calendar_router
 
 app = FastAPI(title="THURSDAY", version="0.2.0")
 static_dir = Path(__file__).resolve().parent / "static"
 app.mount("/static", StaticFiles(directory=static_dir), name="static")
 app.include_router(google_router)
+app.include_router(calendar_router)
 
 allowed_hosts = [
     "localhost",
@@ -44,8 +46,8 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=sorted(set(allowed_origins)),
     allow_credentials=True,
-    allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["Content-Type"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type"],
 )
 
 client = ProviderClient()
