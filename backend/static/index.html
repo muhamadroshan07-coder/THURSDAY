@@ -7,7 +7,7 @@
   <title>THURSDAY — Personal Intelligence</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="static/style.css"><link rel="stylesheet" href="static/thursday-interface.css"><link rel="stylesheet" href="static/thursday-premium.css"><link rel="stylesheet" href="static/premium-controls.css"><link rel="stylesheet" href="static/signature-experience.css">
+  <link rel="stylesheet" href="static/style.css"><link rel="stylesheet" href="static/thursday-interface.css"><link rel="stylesheet" href="static/thursday-premium.css"><link rel="stylesheet" href="static/premium-controls.css"><link rel="stylesheet" href="static/signature-experience.css"><link rel="stylesheet" href="static/calendar.css">
 </head>
 <body>
 <div class="app-shell">
@@ -17,6 +17,7 @@
       <button class="rail-link active" data-view="home"><i>⌂</i><span><b>Overview</b><small>Personal command</small></span></button>
       <button class="rail-link" data-view="conversation"><i>◌</i><span><b>Conversation</b><small>Voice and messages</small></span></button>
       <button class="rail-link" data-view="workspace"><i>▤</i><span><b>Workspace</b><small>Notes and reminders</small></span></button>
+      <button class="rail-link" data-view="calendar"><i>▦</i><span><b>Calendar</b><small>Events and time blocks</small></span></button>
     </div>
     <div class="rail-section"><span class="rail-section-title">INTELLIGENCE <i>02</i></span>
       <button class="rail-link" data-view="systems"><i>⌘</i><span><b>Systems</b><small>Providers and status</small></span></button>
@@ -75,6 +76,7 @@
         <div class="composer-foot"><span id="micHint">START VOICE SESSION FOR HANDS-FREE TURN-TAKING · MICROPHONE PERMISSION REQUIRED</span><span id="messageCounter">0 MESSAGES</span></div>
       </div>
     </section>
+    <div id="calendarMount"></div>
   </main>
 
   <aside class="context-rail">
@@ -93,5 +95,5 @@
     <section id="notesPane" class="drawer-pane" hidden><p class="drawer-description">A private scratchpad saved in this browser.</p><textarea id="workspaceNote" maxlength="5000" placeholder="Write something worth remembering…"></textarea><div class="note-footer"><span id="noteCount">0 / 5000</span><span>AUTO-SAVED</span></div></section>
   </aside>
 </div>
-<script src="static/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0"></script><script src="static/script.js"></script><script src="static/workspace-enhancements.js"></script><script src="static/premium-controls.js"></script>
+<script src="static/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0"></script><script src="static/script.js"></script><script src="static/workspace-enhancements.js"></script><script src="static/premium-controls.js"></script><script src="static/calendar.js"></script>
 </body></html>
