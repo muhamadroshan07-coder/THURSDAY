@@ -25,3 +25,10 @@ Then say or type: **“THURSDAY, open Spotify.”** The site should open in a ba
 Chrome creates the new tab in the current browser window and leaves it inactive. A normal website or this helper cannot reliably choose a particular physical monitor. You can move the Chrome window to another monitor yourself.
 
 To remove the helper, open `chrome://extensions` and select **Remove** on THURSDAY Background Tab Helper.
+
+
+## Music controls (v1.2.0)
+
+The helper can receive playback commands from the THURSDAY website and send Play/Pause to an open Spotify Web Player or YouTube tab. It does not read passwords or account credentials. Spotify playlist access and full Spotify account playback control still require Spotify's own account authorisation; YouTube/Spotify playback may need one manual Play click first because browsers restrict script-started audio.
+
+After updating this helper, open `chrome://extensions`, enable Developer mode, and click **Reload** on THURSDAY Background Tab Helper. Re-approve the new Spotify and YouTube site permissions if Chrome asks. Keep the Spotify or YouTube tab open while using voice commands.
