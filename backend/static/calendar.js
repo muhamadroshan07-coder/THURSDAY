@@ -17,30 +17,13 @@
   const categories = ["personal", "study", "work", "project", "block"];
   const categoryLabels = {personal:"Personal",study:"Study",work:"Work",project:"Project",block:"Time block"};
 
-  // Cloud-first storage when the THURSDAY FastAPI and Supabase session are configured.
-  // Local storage remains a fallback so calendar entries remain visible offline.
+  // Cloud-first calendar storage through Supabase Data API and per-user RLS.
+  // Local storage remains available as an offline fallback.
   const CalendarStore = {
+    lastMode: "local",
     async client() {
       if (window.THURSDAY_SUPABASE_READY) await window.THURSDAY_SUPABASE_READY;
       return window.THURSDAY_SUPABASE_CLIENT || null;
-    },
-    async request(path, options = {}) {
-      const client = await this.client();
-      const sessionResult = await client?.auth.getSession();
-      const token = sessionResult?.data?.session?.access_token;
-      const apiBase = (window.THURSDAY_CONFIG?.apiBaseUrl || (location.hostname.endsWith("github.io") ? "" : location.origin)).replace(/\/$/, "");
-      if (!client || !token || !apiBase) throw new Error("Cloud calendar is not configured.");
-      const response = await fetch(apiBase + path, {
-        ...options,
-        headers: {
-          "Authorization": "Bearer " + token,
-          "Content-Type": "application/json",
-          ...(options.headers || {})
-        }
-      });
-      const body = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(body.detail || "Calendar API request failed.");
-      return body;
     },
     fromCloud(row) {
       const local = value => {
@@ -54,71 +37,103 @@
         notes: row.notes || "", createdAt: row.created_at, updatedAt: row.updated_at
       };
     },
-    toCloud(record) {
+    async userId(client) {
+      const {data,error}=await client.auth.getSession();
+      if(error)throw error;
+      const id=data.session?.user?.id;
+      if(!id)throw new Error("A THURSDAY cloud session is required.");
+      return id;
+    },
+    toCloud(record,userId) {
       return {
         id: record.id,
+        user_id: userId,
         title: record.title,
         start_at: new Date(record.startAt).toISOString(),
         end_at: new Date(record.endAt).toISOString(),
         all_day: !!record.allDay,
         category: record.category,
         reminder_minutes: Number(record.reminderMinutes) || 0,
-        notes: record.notes || ""
+        notes: record.notes || "",
+        updated_at: new Date().toISOString()
       };
     },
     async list() {
+      const local=await this.localList();
       try {
-        const result = await this.request("/api/calendar/events");
-        const cloud = (result.events || []).map(row => this.fromCloud(row));
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(cloud));
+        const client=await this.client();
+        if(!client)throw new Error("Cloud session is not available.");
+        const {data,error}=await client.from("calendar_events")
+          .select("id,title,start_at,end_at,all_day,category,reminder_minutes,notes,created_at,updated_at")
+          .order("start_at",{ascending:true});
+        if(error)throw error;
+        const cloud=(data||[]).map(row=>this.fromCloud(row));
+        localStorage.setItem(STORAGE_KEY,JSON.stringify(cloud));
+        this.lastMode="cloud";
         return cloud;
-      } catch (error) {
-        try {
-          const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-          if (Array.isArray(value)) return value;
-        } catch (_) {}
-        return [];
+      } catch(error) {
+        this.lastMode="local";
+        if(error?.message)console.warn("THURSDAY calendar cloud read:",error.message);
+        return local;
       }
     },
     async save(record) {
-      try {
-        const result = await this.request("/api/calendar/events", {
-          method: "POST", body: JSON.stringify(this.toCloud(record))
-        });
-        const saved = this.fromCloud(result.event);
-        const items = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-        const index = items.findIndex(item => item.id === saved.id);
-        if (index < 0) items.push(saved); else items[index] = saved;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-        return saved;
-      } catch (error) {
-        const items = await this.localList();
-        const index = items.findIndex(item => item.id === record.id);
-        if (index < 0) items.push(record); else items[index] = record;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-        if (window.THURSDAY_CONFIG?.apiBaseUrl) throw error;
+      const localSave=async()=>{
+        const items=await this.localList();
+        const index=items.findIndex(item=>item.id===record.id);
+        if(index<0)items.push(record);else items[index]=record;
+        localStorage.setItem(STORAGE_KEY,JSON.stringify(items));
+        this.lastMode="local";
         return record;
+      };
+      try {
+        const client=await this.client();
+        if(!client)return await localSave();
+        const userId=await this.userId(client);
+        const {data,error}=await client.from("calendar_events")
+          .upsert(this.toCloud(record,userId),{onConflict:"id"})
+          .select("id,title,start_at,end_at,all_day,category,reminder_minutes,notes,created_at,updated_at")
+          .single();
+        if(error)throw error;
+        const saved=this.fromCloud(data);
+        const items=await this.localList();
+        const index=items.findIndex(item=>item.id===saved.id);
+        if(index<0)items.push(saved);else items[index]=saved;
+        localStorage.setItem(STORAGE_KEY,JSON.stringify(items));
+        this.lastMode="cloud";
+        return saved;
+      } catch(error) {
+        console.warn("THURSDAY calendar cloud save:",error?.message||error);
+        return await localSave();
       }
     },
     async localList() {
       try {
-        const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-        return Array.isArray(value) ? value : [];
-      } catch (_) { return []; }
+        const value=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");
+        return Array.isArray(value)?value:[];
+      } catch(_) { return []; }
     },
     async remove(id) {
+      const client=await this.client();
+      if(!client){
+        const items=await this.localList();
+        localStorage.setItem(STORAGE_KEY,JSON.stringify(items.filter(item=>item.id!==id)));
+        this.lastMode="local";return;
+      }
       try {
-        await this.request("/api/calendar/events/" + encodeURIComponent(id), {method:"DELETE"});
-        const items = await this.localList();
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(items.filter(item => item.id !== id)));
-      } catch (error) {
-        if (window.THURSDAY_CONFIG?.apiBaseUrl) throw error;
-        const items = await this.localList();
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(items.filter(item => item.id !== id)));
+        const {error}=await client.from("calendar_events").delete().eq("id",id);
+        if(error)throw error;
+        const items=await this.localList();
+        localStorage.setItem(STORAGE_KEY,JSON.stringify(items.filter(item=>item.id!==id)));
+        this.lastMode="cloud";
+      } catch(error) {
+        console.warn("THURSDAY calendar cloud delete:",error?.message||error);
+        const items=await this.localList();
+        localStorage.setItem(STORAGE_KEY,JSON.stringify(items.filter(item=>item.id!==id)));
+        this.lastMode="local";
       }
     }
   };
-
   const dateKey = date => [
     date.getFullYear(),
     String(date.getMonth()+1).padStart(2,"0"),
@@ -413,7 +428,7 @@
     if (!allDay && startDate !== endDate) throw new Error("Timed events must be on one date. Use an all-day block for multiple dates.");
     const old = state.events.find(item => item.id === state.editing);
     return {
-      id: old ? old.id : (window.crypto?.randomUUID ? window.crypto.randomUUID() : "evt-"+Date.now()+"-"+Math.random().toString(36).slice(2)),
+      id: old ? old.id : (window.crypto?.randomUUID ? window.crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{const r=Math.random()*16|0;return (c==="x"?r:(r&3|8)).toString(16);})),
       title,
       startAt:startDate+"T"+startTime,
       endAt:endDate+"T"+endTime,
@@ -437,7 +452,7 @@
       state.current = new Date(state.selected.getFullYear(),state.selected.getMonth(),1);
       closeForm();
       render();
-      setSaveStatus("SAVED ON THIS DEVICE");
+      setSaveStatus(CalendarStore.lastMode==="cloud"?"SYNCED TO CLOUD":"SAVED ON THIS DEVICE");
       checkReminders();
     } catch (error) {
       $("calendarFormError").textContent = error.message || "The event could not be saved.";
@@ -455,7 +470,7 @@
       state.events = await CalendarStore.list();
       closeForm();
       render();
-      setSaveStatus("SAVED ON THIS DEVICE");
+      setSaveStatus(CalendarStore.lastMode==="cloud"?"SYNCED TO CLOUD":"SAVED ON THIS DEVICE");
     } catch (error) {
       $("calendarFormError").textContent = "The event could not be deleted.";
       setSaveStatus("SAVE FAILED",true);
@@ -591,6 +606,7 @@
     }
     $("calendarView").hidden = true;
     render();
+    setSaveStatus(CalendarStore.lastMode==="cloud"?"SYNCED TO CLOUD":"SAVED ON THIS DEVICE");
     checkReminders();
     window.setInterval(checkReminders,30000);
   }

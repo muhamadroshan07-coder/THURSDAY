@@ -1,0 +1,46 @@
+name: Deploy THURSDAY AI gateway
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: uvggaaxpqispqfcwukmr
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Validate deployment credentials
+        shell: bash
+        run: |
+          test -n "$SUPABASE_ACCESS_TOKEN" || (echo "Missing repository secret SUPABASE_ACCESS_TOKEN." && exit 1)
+          if [[ -z "$GROQ_API_KEY" && -z "$NVIDIA_API_KEY" && -z "$OPENROUTER_API_KEY" ]]; then
+            echo "Add at least one AI provider key to GitHub Actions secrets."
+            exit 1
+          fi
+          echo "A Supabase deployment token and at least one provider key are present. Values were not printed."
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Store private provider keys in Supabase
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          secret_file="$(mktemp)"
+          trap 'rm -f "$secret_file"' EXIT
+          for name in GROQ_API_KEY NVIDIA_API_KEY OPENROUTER_API_KEY; do
+            value="${!name:-}"
+            if [[ -n "$value" ]]; then
+              printf '%s=%s\n' "$name" "$value" >> "$secret_file"
+            fi
+          done
+          supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" --env-file "$secret_file" --yes
+      - name: Deploy JWT-protected AI function
+        run: supabase functions deploy thursday-ai --project-ref "$SUPABASE_PROJECT_REF" --use-api

@@ -2,8 +2,6 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const cfg = window.THURSDAY_CONFIG || {};
-const onPages = location.hostname.endsWith("github.io");
-const API_BASE = String(cfg.apiBaseUrl || (onPages ? "" : location.origin)).trim().replace(/\/$/, "");
 const providerNames = {groq:"GROQ",openrouter:"OPENROUTER",nvidia:"NVIDIA",ollama:"OLLAMA"};
 let providerStatus = {}, messages = [], apiOnline = false, busy = false;
 let speakingEnabled = true, voiceSessionActive = false, recognition = null, listening = false;
@@ -65,49 +63,65 @@ function renderProviderStatus(){
       const pill=document.createElement("span");
       pill.className="provider-pill "+(value?.configured?"ready":"missing");
       pill.textContent=providerNames[key]||key.toUpperCase();
-      pill.title=value?.configured?"Key/configuration is present on the backend":"No key/configuration reported by the backend";
+      pill.title=value?.localOnly?"Local model route; it is not available through the hosted gateway.":value?.configured?"Provider key is stored server-side. A real request verifies provider authentication.":"No provider key is configured server-side.";
       list.append(pill);
     });
   }
-  const ready=Object.values(providerStatus).filter(p=>p?.configured).length;
-  if($("providerSummary"))$("providerSummary").textContent=apiOnline?ready+" ROUTES CONFIGURED":"NOT REACHABLE";
+  const ready=Object.entries(providerStatus).filter(([key,value])=>key!=="ollama"&&value?.configured).length;
+  if($("providerSummary"))$("providerSummary").textContent=apiOnline?ready+" REMOTE ROUTES CONFIGURED":"NOT REACHABLE";
   if($("apiStatus"))$("apiStatus").textContent=apiOnline?"CONNECTED":"NOT CONNECTED";
-  if($("apiDetail")&&apiOnline)$("apiDetail").textContent="Python API responded successfully at "+API_BASE;
-  else if($("apiDetail")&&!API_BASE)$("apiDetail").textContent="Add THURSDAY_API_BASE_URL to the Pages build and deploy the Python backend separately.";
-  if($("connectionLabel"))$("connectionLabel").textContent=apiOnline?"SYSTEM CONNECTED":(API_BASE?"API OFFLINE":"WEBSITE ONLY");
-  if($("railConnectionText"))$("railConnectionText").textContent=apiOnline?"AI API ONLINE":"LOCAL SESSION";
+  if($("apiDetail")&&apiOnline)$("apiDetail").textContent="Supabase Edge Function is responding. Provider keys stay on the server.";
+  if($("connectionLabel"))$("connectionLabel").textContent=apiOnline?"CLOUD AI CONNECTED":"CLOUD AI OFFLINE";
+  if($("railConnectionText"))$("railConnectionText").textContent=apiOnline?"AI + CLOUD ONLINE":"LOCAL SESSION";
 }
 async function checkStatus(){
-  if(!API_BASE){
+  const client=await (window.THURSDAY_SUPABASE_READY||Promise.resolve(null));
+  if(!client){
     apiOnline=false;providerStatus={};renderProviderStatus();
-    if($("greetingSub"))$("greetingSub").textContent="The website is online. Connect the separate THURSDAY AI backend to start conversations.";
+    if($("greetingSub"))$("greetingSub").textContent="The THURSDAY cloud session is not ready yet. Check the Supabase connection status below.";
     return;
   }
   try{
-    const response=await fetch(API_BASE+"/api/status",{headers:{Accept:"application/json"},cache:"no-store"});
-    if(!response.ok)throw new Error("API returned HTTP "+response.status);
-    const data=await response.json();
+    const {data,error}=await client.functions.invoke("thursday-ai",{body:{action:"status"}});
+    if(error){
+      let detail=error.message||"The AI gateway could not be reached.";
+      try{const body=await error.context?.json?.();if(body?.error)detail=body.error;}catch(_){}
+      throw new Error(detail);
+    }
+    if(!data?.ok)throw new Error(data?.error||"The AI gateway returned an unexpected status.");
     providerStatus=data.providers||{};apiOnline=true;
     if($("greetingSub"))$("greetingSub").textContent="I'm connected. What would you like to work on?";
   }catch(error){
-    apiOnline=false;providerStatus={};
-    if($("greetingSub"))$("greetingSub").textContent="The website is open, but the AI backend is not responding.";
-    if($("apiDetail"))$("apiDetail").textContent=String(error.message||"Could not reach the backend.")+" · Check backend URL, CORS and hosting status.";
+    apiOnline=false;providerStatus={}; 
+    if($("greetingSub"))$("greetingSub").textContent="Your cloud session is ready, but the THURSDAY AI gateway is not deployed or responding.";
+    if($("apiDetail"))$("apiDetail").textContent=String(error.message||"AI gateway unavailable.")+" · Check the Supabase AI deployment.";
   }
   renderProviderStatus();
 }
 async function sendMessage(content){
   if(!content||busy)return;
-  if(!apiOnline){addMessage("assistant","AI chat is not connected yet. The website is hosted, but the separate Python API is not reachable.",true);return;}
+  if(!supabaseClient||!apiOnline){
+    addMessage("assistant","THURSDAY's cloud AI gateway is not connected yet. Check the System connections panel.",true);
+    return;
+  }
   const provider=$("providerSelect").value;
-  if(!providerStatus[provider]?.configured){addMessage("assistant",provider==="ollama"?"Ollama is a local model route and is not available from this hosted site.":"This provider has no API key configured on the Python backend.",true);return;}
+  if(!providerStatus[provider]?.configured){
+    addMessage("assistant",provider==="ollama"?"Ollama is a local-only model and has not been bridged to this hosted website.":"This provider's private API key is not configured in the THURSDAY Supabase function.",true);
+    return;
+  }
   busy=true;$("sendButton").disabled=true;
   messages.push({role:"user",content});addMessage("user",content);refreshCount();setState("thinking","THINKING");
   const waiting=addMessage("assistant","Thinking…");
   try{
-    const response=await fetch(API_BASE+"/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({provider,messages,model:null})});
-    const data=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(data.detail||"Request failed ("+response.status+")");
+    const {data,error}=await supabaseClient.functions.invoke("thursday-ai",{
+      body:{action:"chat",provider,messages:messages.slice(-60)}
+    });
+    if(error){
+      let detail=error.message||"AI request failed.";
+      try{const body=await error.context?.json?.();if(body?.error)detail=body.error;}catch(_){}
+      throw new Error(detail);
+    }
+    if(!data?.ok)throw new Error(data?.error||"The AI provider returned an unexpected response.");
     waiting.remove();
     const reply=String(data.reply||"The provider returned an empty response.");
     messages.push({role:"assistant",content:reply});addMessage("assistant",reply);refreshCount();
@@ -217,7 +231,7 @@ document.querySelectorAll(".rail-link[data-view]").forEach(button=>button.addEve
   else if(view==="conversation")$("conversationView").scrollIntoView({behavior:"smooth",block:"center"});
   else if(view==="home")window.scrollTo({top:0,behavior:"smooth"});
 }));
-$("refreshSystems").addEventListener("click",()=>{checkStatus();initSupabase();});
+$("refreshSystems").addEventListener("click",()=>{checkStatus();});
 async function initSupabase(){
   if(!cfg.supabaseUrl||!cfg.supabasePublishableKey||!window.supabase?.createClient){
     $("supabaseStatus").textContent="NOT CONFIGURED";
@@ -226,28 +240,33 @@ async function initSupabase(){
   }
   try{
     if(!supabaseClient)supabaseClient=window.supabase.createClient(cfg.supabaseUrl,cfg.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
-    let result=await supabaseClient.auth.getSession(),session=result.data?.session;
+    const result=await supabaseClient.auth.getSession();
+    if(result.error)throw result.error;
+    let session=result.data?.session;
     if(!session){
       const auth=await supabaseClient.auth.signInAnonymously();
-      if(auth.error)throw auth.error;session=auth.data.session;
+      if(auth.error)throw auth.error;
+      session=auth.data.session;
     }
     if(!session)throw new Error("Supabase did not return a session.");
     window.THURSDAY_SUPABASE_CLIENT=supabaseClient;
     window.THURSDAY_SUPABASE_READY=Promise.resolve(supabaseClient);
     $("supabaseStatus").textContent="CONNECTED";
-    $("supabaseDetail").textContent="Authenticated THURSDAY session ready for RLS-protected calendar access.";
+    $("supabaseDetail").textContent="Authenticated private workspace session ready for RLS-protected calendar access.";
     $("railConnectionText").textContent=apiOnline?"AI API + CLOUD":"CLOUD SESSION";
     return supabaseClient;
   }catch(error){
     window.THURSDAY_SUPABASE_READY=Promise.resolve(null);
     $("supabaseStatus").textContent="SYNC ERROR";
-    $("supabaseDetail").textContent=String(error.message||"Supabase connection failed.")+" · Check anonymous sign-in and RLS.";
+    const message=String(error.message||"Supabase connection failed.");
+    $("supabaseDetail").textContent=message.toLowerCase().includes("anonymous")?"Anonymous sign-ins are disabled. Enable them in Supabase Authentication settings.":message+" · Check the THURSDAY project URL, publishable key and RLS.";
     console.warn("THURSDAY Supabase:",error.message);return null;
   }
 }
 clock();window.setInterval(clock,1000);
-checkStatus();window.setInterval(checkStatus,60000);
 window.THURSDAY_SUPABASE_READY=initSupabase();
+window.THURSDAY_SUPABASE_READY.then(()=>checkStatus()).catch(()=>checkStatus());
+window.setInterval(checkStatus,60000);
 window.addEventListener("online",checkStatus);
 window.addEventListener("offline",()=>{apiOnline=false;renderProviderStatus();});
 })();

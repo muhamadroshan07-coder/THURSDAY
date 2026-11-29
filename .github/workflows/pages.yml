@@ -30,25 +30,19 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-          THURSDAY_API_BASE_URL: ${{ secrets.THURSDAY_API_BASE_URL }}
         shell: bash
         run: |
           missing=0
           if [[ -n "${SUPABASE_URL:-}" ]]; then
-            echo "- `SUPABASE_URL`: configured" >> "$GITHUB_STEP_SUMMARY"
+            echo '- `SUPABASE_URL`: configured' >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "- `SUPABASE_URL`: **missing**" >> "$GITHUB_STEP_SUMMARY"
+            echo '- `SUPABASE_URL`: **missing**' >> "$GITHUB_STEP_SUMMARY"
             missing=1
           fi
-          if [[ -n "${THURSDAY_API_BASE_URL:-}" ]]; then
-            echo "- `THURSDAY_API_BASE_URL`: configured" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "- `THURSDAY_API_BASE_URL`: **missing — AI chat will remain offline**" >> "$GITHUB_STEP_SUMMARY"
-          fi
           if [[ -n "${SUPABASE_PUBLISHABLE_KEY:-}" ]]; then
-            echo "- `SUPABASE_PUBLISHABLE_KEY`: configured" >> "$GITHUB_STEP_SUMMARY"
+            echo '- `SUPABASE_PUBLISHABLE_KEY`: configured' >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "- `SUPABASE_PUBLISHABLE_KEY`: **missing**" >> "$GITHUB_STEP_SUMMARY"
+            echo '- `SUPABASE_PUBLISHABLE_KEY`: **missing**' >> "$GITHUB_STEP_SUMMARY"
             missing=1
           fi
           if [[ "$missing" -eq 0 ]]; then
@@ -66,7 +60,6 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-          THURSDAY_API_BASE_URL: ${{ secrets.THURSDAY_API_BASE_URL }}
         run: |
           mkdir -p _site/static
           cp backend/static/index.html _site/index.html
@@ -75,13 +68,15 @@ jobs:
           cp backend/static/style.css backend/static/thursday-interface.css backend/static/thursday-premium.css backend/static/premium-controls.css backend/static/premium-controls.js backend/static/signature-experience.css backend/static/script.js backend/static/calendar.js backend/static/calendar.css backend/static/sonar-interface.css backend/static/sonar-interface.js backend/static/thursday-icon.svg backend/static/thursday-brand.webp _site/static/
           python - <<'PY'
           import json, os
-          supabase_url = os.environ.get("SUPABASE_URL", "").strip()
+          supabase_url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
           publishable_key = os.environ.get("SUPABASE_PUBLISHABLE_KEY", "").strip()
+          expected_url = "https://uvggaaxpqispqfcwukmr.supabase.co"
+          if supabase_url != expected_url:
+              raise SystemExit("SUPABASE_URL must point to the dedicated THURSDAY project. Refusing to publish another project's configuration.")
           cfg = {
             "supabaseUrl": supabase_url,
             "supabasePublishableKey": publishable_key,
             "supabaseConfigured": bool(supabase_url and publishable_key),
-            "apiBaseUrl": os.environ.get("THURSDAY_API_BASE_URL", "").strip(),
           }
           with open("_site/static/config.js", "w", encoding="utf-8") as f:
             f.write("window.THURSDAY_CONFIG = " + json.dumps(cfg) + ";" + chr(10))

@@ -1,40 +1,84 @@
-# THURSDAY — AI Assistant
+# THURSDAY — Personal Intelligence
 
-THURSDAY is a local-first macOS assistant with a browser interface and a Python FastAPI runtime.
+THURSDAY is a personal AI assistant with a GitHub Pages interface, Supabase cloud services, a private AI gateway and a local Python development runtime.
 
-## Public website — GitHub Pages
+## Website
 
 https://muhamadroshan07-coder.github.io/THURSDAY/
 
-GitHub Pages publishes the static interface from this repository. It does not run a persistent Python server or store private AI provider credentials. In website-only mode, the interface, browser speech, local notes and reminders remain available. Online AI chat and Google account integration require the local Python API on your Mac.
+The website is a static GitHub Pages app. It uses Supabase Auth for a private anonymous workspace, Supabase Postgres for calendar storage, and a JWT-protected Supabase Edge Function for hosted AI chat. Provider API keys are stored as Edge Function secrets and are never placed in public browser JavaScript.
 
-## Run the Python assistant locally
+## Dedicated cloud project
 
-1. Open Terminal and enter the THURSDAY project folder.
-2. Run `./setup.sh`.
-3. Add provider keys to `backend/.env`.
-4. Run `./run.sh`.
-5. Open http://127.0.0.1:8000.
+THURSDAY uses its own Supabase project:
 
-The local Python API supports Groq, OpenRouter, NVIDIA and Ollama. Keep provider keys in `backend/.env`; never commit them or put them in browser JavaScript.
+- Project ref: `uvggaaxpqispqfcwukmr`
+- Project URL: `https://uvggaaxpqispqfcwukmr.supabase.co`
 
-## GitHub Actions and Supabase
+Do not point THURSDAY at the FORECASTRA Supabase project.
 
-The Pages workflow can inject only the Supabase project URL and public publishable key from GitHub Actions secrets. Never use a Supabase service-role key in browser code.
+### Supabase Authentication
 
-The optional manually triggered Supabase workflow expects:
-- `SUPABASE_ACCESS_TOKEN`
-- `SUPABASE_PROJECT_REF`
-- `SUPABASE_DB_PASSWORD`
-- `OPENAI_API_KEY` (optional realtime voice Edge Function)
-- `THURSDAY_VOICE_ACCESS_CODE`
+Enable anonymous sign-ins in the THURSDAY Supabase dashboard:
 
-Only use credentials from a dedicated THURSDAY Supabase project, not FORECASTRA.
+1. Open [THURSDAY Authentication Providers](https://supabase.com/dashboard/project/uvggaaxpqispqfcwukmr/auth/providers).
+2. Find the Anonymous sign-in option and enable it.
+3. Save the setting.
 
-## Python analysis
+The website then creates a Supabase anonymous session. No email registration screen is required. The workspace and calendar are protected by the existing row-level security policies.
 
-The local Python API can run analysis using your Mac's available CPU and memory. GitHub Pages does not execute Python server code. A browser-based Python laboratory can be added separately and will use each visitor's device resources.
+### GitHub Actions secrets
 
-## Security
+The Pages deployment uses these repository secrets:
 
-Keep credentials private, rotate any key that may have been exposed, and avoid sending sensitive information to external AI providers.
+- `SUPABASE_URL` — must be `https://uvggaaxpqispqfcwukmr.supabase.co`
+- `SUPABASE_PUBLISHABLE_KEY` — the THURSDAY project's publishable key
+
+The AI gateway deployment workflow additionally needs:
+
+- `SUPABASE_ACCESS_TOKEN` — a scoped Supabase personal access token
+
+The AI provider keys already expected in GitHub Actions are:
+
+- `GROQ_API_KEY`
+- `NVIDIA_API_KEY`
+- `OPENROUTER_API_KEY`
+
+Never put provider keys, Supabase access tokens, service-role keys or other private credentials in browser JavaScript or committed files.
+
+### Deploy the AI gateway
+
+1. Create a scoped Supabase personal access token at [Supabase Account Tokens](https://supabase.com/dashboard/account/tokens). Scope it to the THURSDAY project only and grant Edge Functions read/write and Edge Function Secrets read/write permissions.
+2. Add it to [THURSDAY GitHub Actions secrets](https://github.com/muhamadroshan07-coder/THURSDAY/settings/secrets/actions) under the exact name `SUPABASE_ACCESS_TOKEN`.
+3. Open [THURSDAY GitHub Actions](https://github.com/muhamadroshan07-coder/THURSDAY/actions).
+4. Select **Deploy THURSDAY AI gateway** and choose **Run workflow**.
+
+The workflow securely transfers the provider keys from GitHub Actions into the THURSDAY Supabase Edge Function Secrets, then deploys `thursday-ai` with JWT verification enabled. It does not print key values in its logs.
+
+### Cloud calendar
+
+The calendar uses the existing `calendar_events` table directly through Supabase Data API. Each record is owned by the current Supabase user and is protected by row-level security. Local browser storage remains an offline fallback.
+
+Browser reminders work while THURSDAY is open and browser notifications are permitted; they are not a guaranteed background notification service.
+
+## Voice
+
+Browser voice uses the browser's speech recognition and speech synthesis APIs. Start a voice session and allow microphone access. Hosted AI responses use the same Supabase AI gateway. Ollama remains a local-only option and is not available to the hosted site without a private Mac bridge.
+
+## Local Python development
+
+The Python FastAPI backend remains available for local development on your Mac:
+
+1. Run `./setup.sh`.
+2. Keep provider credentials in `backend/.env`.
+3. Run `./run.sh`.
+4. Open http://127.0.0.1:8000.
+
+GitHub Pages does not run the Python server. The hosted website uses the Supabase Edge Function instead.
+
+## Security notes
+
+- Use a project-scoped Supabase access token for deployment.
+- Use a Supabase publishable key in the browser, never a service-role or secret key.
+- Rotate credentials if they may have been exposed.
+- The old private voice-access-code feature has been removed and is not required by the current hosted voice flow.
