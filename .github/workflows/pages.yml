@@ -63,6 +63,7 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          SPOTIFY_CLIENT_ID: ${{ vars.SPOTIFY_CLIENT_ID }}
         run: |
           mkdir -p _site/static _site/browser-extension
           cp browser-extension/manifest.json browser-extension/thursday-helper.js browser-extension/README.md _site/browser-extension/
@@ -75,6 +76,7 @@ jobs:
           import json, os
           supabase_url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
           publishable_key = os.environ.get("SUPABASE_PUBLISHABLE_KEY", "").strip()
+          spotify_client_id = os.environ.get("SPOTIFY_CLIENT_ID", "").strip()
           expected_url = "https://uvggaaxpqispqfcwukmr.supabase.co"
           if supabase_url != expected_url:
               raise SystemExit("SUPABASE_URL must point to the dedicated THURSDAY project. Refusing to publish another project's configuration.")
@@ -82,6 +84,7 @@ jobs:
             "supabaseUrl": supabase_url,
             "supabasePublishableKey": publishable_key,
             "supabaseConfigured": bool(supabase_url and publishable_key),
+            "spotifyClientId": spotify_client_id,
           }
           with open("_site/static/config.js", "w", encoding="utf-8") as f:
             f.write("window.THURSDAY_CONFIG = " + json.dumps(cfg) + ";" + chr(10))
