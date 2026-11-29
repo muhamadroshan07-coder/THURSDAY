@@ -13,7 +13,12 @@
 <div class="eyebrow">LOCAL COMPUTE / WEBASSEMBLY RUNTIME</div><div class="heading"><div><h1>Data Laboratory</h1><p>Write and run real Python in this browser. Import CSV files, inspect datasets, calculate statistics and create plots. Your files stay in this browser session unless you export them.</p></div><div class="status" id="runtimeStatus">RUNTIME · LOADING PYODIDE</div></div>
 <div class="layout">
 <section class="panel"><div class="panel-head"><b>PYTHON WORKSPACE</b><span id="kernelStatus">INITIALISING</span></div>
-<div class="toolbar"><button class="btn primary" id="runBtn" disabled>▶ RUN PYTHON</button><button class="btn" id="resetBtn">RESET EXAMPLE</button><button class="btn" id="exportBtn">EXPORT OUTPUT</button><label class="btn" for="fileInput">IMPORT CSV</label><input class="file" id="fileInput" type="file" accept=".csv,.txt,.json" hidden></div>
+<div class="toolbar">
+<select class="btn" id="codeMode" aria-label="Editor language"><option value="python">Python</option><option value="html">HTML preview</option><option value="javascript">JavaScript</option><option value="text">Text / JSON</option></select>
+<button class="btn primary" id="runBtn" disabled>▶ RUN PYTHON</button><button class="btn" id="previewBtn" type="button">PREVIEW HTML</button><button class="btn" id="resetBtn">RESET EXAMPLE</button><button class="btn" id="exportOutputBtn">EXPORT OUTPUT</button><button class="btn" id="exportCodeBtn">SAVE CODE</button>
+<label class="btn" for="fileInput">IMPORT FILE</label><input class="file" id="fileInput" type="file" accept=".csv,.txt,.json,.py,.html,.htm,.js,.mjs,.css,.md,.xml,.log,.yaml,.yml,.sql" hidden>
+</div>
+<div class="toolbar" style="margin-top:8px"><input id="dataUrl" type="url" placeholder="Public CSV / JSON URL (CORS must allow this site)" style="flex:1;min-width:220px;background:#061018;color:#d7eee8;border:1px solid var(--line);border-radius:9px;padding:10px;font-size:11px"><button class="btn" id="loadUrlBtn" type="button">LOAD INTERNET DATA</button></div>
 <textarea id="code" spellcheck="false" aria-label="Python code editor">import pandas as pd
 import numpy as np
 
@@ -32,7 +37,7 @@ print(df.describe(include="all").to_string())
 # Example: show missing values
 print("\nMISSING VALUES")
 print(df.isna().sum().to_string())</textarea>
-<p class="hint" id="fileHint">No dataset loaded yet. Import a CSV, or run the built-in Python example.</p>
+<p class="hint" id="fileHint">Import a data file, code file, or load a public CSV/JSON URL. Imported files stay in this browser tab unless you export them.</p><iframe id="codePreview" title="HTML preview" sandbox="allow-scripts" style="display:none;width:100%;height:360px;border:1px solid var(--line);border-radius:10px;background:white;margin-top:12px"></iframe>
 <div class="panel-head" style="margin-top:16px"><b>EXECUTION OUTPUT</b><span id="runTime">READY WHEN YOU ARE</span></div><pre class="output" id="output" aria-live="polite">THURSDAY PYTHON KERNEL
 Initialising the browser runtime…</pre><img id="plot" class="plot" alt="Python-generated chart" hidden>
 </section>
@@ -84,12 +89,12 @@ print("Samples:", len(points))
 print("Estimated pi:", estimate)
 print("Absolute error:", abs(np.pi - estimate))`
 };
-let pyodide=null,uploadedName="";
+let pyodide=null,uploadedName="",activeFileName="",activeFileText="";
 const defaultCode=$("code").value;
 function log(s){$("output").textContent=s}
 async function boot(){try{$("runtimeStatus").textContent="RUNTIME · DOWNLOADING";pyodide=await loadPyodide({stdout:s=>appendOutput(s),stderr:s=>appendOutput("ERROR: "+s)});$("runtimeStatus").textContent="RUNTIME · INSTALLING PACKAGES";await pyodide.loadPackage(["numpy","pandas","matplotlib","scipy"]);$("runtimeStatus").textContent="RUNTIME · READY";$("kernelStatus").textContent="PYTHON READY";$("runBtn").disabled=false;log("Python runtime ready. Load a starter analysis or write your own Python.");}catch(e){$("runtimeStatus").textContent="RUNTIME · FAILED";$("kernelStatus").textContent="LOAD ERROR";log("Could not load Python runtime: "+e.message+"\\nCheck your internet connection and reload this page.")}}
 function appendOutput(s){const out=$("output");out.textContent+=(out.textContent?"\\n":"")+s;out.scrollTop=out.scrollHeight}
-async function run(){if(!pyodide)return;const btn=$("runBtn");btn.disabled=true;$("kernelStatus").textContent="RUNNING";$("runTime").textContent="EXECUTING";$("plot").hidden=true;log("");const start=performance.now();try{if(uploadedName&&!pyodide.FS.analyzePath("dataset.csv").exists)pyodide.FS.writeFile("dataset.csv",pyodide.FS.readFile(uploadedName));await pyodide.runPythonAsync($("code").value);let image="";try{image=pyodide.runPython(`import matplotlib.pyplot as plt, io, base64
+async function run(){if(!pyodide)return;if($("codeMode").value!=="python"){$("fileHint").textContent="Switch to Python mode to execute Python, or use Preview HTML for an HTML document.";return}const btn=$("runBtn");btn.disabled=true;$("kernelStatus").textContent="RUNNING";$("runTime").textContent="EXECUTING";$("plot").hidden=true;log("");const start=performance.now();try{if(uploadedName&&!pyodide.FS.analyzePath("dataset.csv").exists)pyodide.FS.writeFile("dataset.csv",pyodide.FS.readFile(uploadedName));await pyodide.runPythonAsync($("code").value);let image="";try{image=pyodide.runPython(`import matplotlib.pyplot as plt, io, base64
 _fig = plt.gcf()
 if _fig.axes:
     _buf = io.BytesIO()
@@ -102,9 +107,50 @@ else:
 $("runBtn").addEventListener("click",run);
 $("resetBtn").addEventListener("click",()=>{$("code").value=defaultCode;log("Editor reset to the CSV audit example.");$("plot").hidden=true});
 $("exportBtn").addEventListener("click",()=>{const blob=new Blob([$("output").textContent],{type:"text/plain"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="thursday-analysis.txt";a.click();URL.revokeObjectURL(url)});
-$("fileInput").addEventListener("change",async e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>20*1024*1024){$("fileHint").textContent="This starter lab accepts files up to 20 MB to protect browser memory.";return}try{const bytes=new Uint8Array(await f.arrayBuffer());await pyodideReady();uploadedName=f.name;pyodide.FS.writeFile("dataset.csv",bytes);$("fileHint").textContent=f.name+" · "+(f.size/1024).toFixed(1)+" KB loaded as dataset.csv"}catch(err){$("fileHint").textContent="Import failed: "+err.message}});
+$("fileInput").addEventListener("change",async e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>20*1024*1024){$("fileHint").textContent="This starter lab accepts files up to 20 MB to protect browser memory.";return}try{const bytes=new Uint8Array(await f.arrayBuffer());await pyodideReady();uploadedName=f.name;activeFileName=f.name;activeFileText=new TextDecoder().decode(bytes);
+const ext=f.name.split(".").pop().toLowerCase();
+if(ext==="csv")pyodide.FS.writeFile("dataset.csv",bytes);
+else pyodide.FS.writeFile(f.name.replace(/[^a-zA-Z0-9._-]/g,"_"),bytes);
+if(ext==="html"||ext==="htm"){$("codeMode").value="html";$("code").value=activeFileText}
+else if(ext==="py"){$("codeMode").value="python";$("code").value=activeFileText}
+else if(ext==="js"||ext==="mjs"){$("codeMode").value="javascript";$("code").value=activeFileText}
+else if(ext==="json"||ext==="txt"||ext==="md"||ext==="log"||ext==="sql"){$("codeMode").value="text";$("code").value=activeFileText}
+$("fileHint").textContent=f.name+" · "+(f.size/1024).toFixed(1)+" KB loaded. CSV files are available to Python as dataset.csv."}catch(err){$("fileHint").textContent="Import failed: "+err.message}});
 async function pyodideReady(){if(!pyodide)await new Promise((resolve,reject)=>{const timer=setInterval(()=>{if(pyodide){clearInterval(timer);resolve()}else if($("runtimeStatus").textContent.includes("FAILED")){clearInterval(timer);reject(Error("Python runtime unavailable"))}},250)})}
 document.querySelectorAll("[data-example]").forEach(b=>b.addEventListener("click",()=>{$("code").value=starter[b.dataset.example];$("fileHint").textContent=b.dataset.example==="demo"?"No dataset required.":"Import a CSV first, then run this example.";if(b.dataset.example==="demo")$("runBtn").focus()}));
+$("previewBtn").addEventListener("click",()=>{
+ const mode=$("codeMode").value,code=$("code").value,frame=$("codePreview");
+ if(mode!=="html"){ $("fileHint").textContent="Choose HTML preview mode to render a document.";return;}
+ frame.srcdoc=code;frame.style.display="block";$("plot").hidden=true;$("fileHint").textContent="HTML preview rendered in an isolated sandbox. Scripts cannot access the parent THURSDAY page.";
+});
+$("codeMode").addEventListener("change",()=>{
+ const mode=$("codeMode").value;
+ $("runBtn").disabled=mode!=="python"||!pyodide;
+ $("previewBtn").hidden=mode!=="html";
+ $("fileHint").textContent=mode==="python"?"Python runs locally in Pyodide.":mode==="html"?"HTML is rendered in an isolated preview. JavaScript is editable; execution is not enabled in this workspace.":"Edit and export this text or code file.";
+});
+$("exportOutputBtn").addEventListener("click",()=>{const blob=new Blob([$("output").textContent],{type:"text/plain"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="thursday-analysis.txt";a.click();URL.revokeObjectURL(url)});
+$("exportCodeBtn").addEventListener("click",()=>{
+ const mode=$("codeMode").value,ext={python:"py",html:"html",javascript:"js",text:"txt"}[mode]||"txt";
+ const blob=new Blob([$("code").value],{type:"text/plain;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="thursday-code."+ext;a.click();URL.revokeObjectURL(url);
+});
+$("loadUrlBtn").addEventListener("click",async()=>{
+ const url=$("dataUrl").value.trim();if(!/^https:\/\//i.test(url)){$("fileHint").textContent="Enter an HTTPS URL for a public CSV or JSON file.";return;}
+ const button=$("loadUrlBtn");button.disabled=true;$("fileHint").textContent="Fetching public data…";
+ try{
+  const response=await fetch(url,{headers:{Accept:"text/csv,application/json,text/plain"}});
+  if(!response.ok)throw new Error("HTTP "+response.status);
+  const text=await response.text();if(text.length>10*1024*1024)throw new Error("Remote dataset exceeds the 10 MB limit.");
+  const type=response.headers.get("content-type")||"",isJson=/json/i.test(type)||/\.json(?:$|\?)/i.test(url);
+  activeFileText=text;activeFileName=url.split("/").pop().split("?")[0]||"remote-data.csv";
+  await pyodideReady();
+  if(isJson){pyodide.FS.writeFile("dataset.json",new TextEncoder().encode(text));$("code").value='import json\nwith open("dataset.json", encoding="utf-8") as f:\n    data = json.load(f)\nprint(type(data).__name__)\nprint(str(data)[:5000])';}
+  else{pyodide.FS.writeFile("dataset.csv",new TextEncoder().encode(text));$("code").value='import pandas as pd\ndf = pd.read_csv("dataset.csv")\nprint("Rows:", len(df))\nprint("Columns:", list(df.columns))\nprint(df.head(10).to_string())\nprint(df.describe(include="all").to_string())';}
+  $("codeMode").value="python";$("runBtn").disabled=false;$("fileHint").textContent="Loaded "+activeFileName+" · "+(text.length/1024).toFixed(1)+" KB. Run the generated analysis, Boss.";
+ }catch(error){$("fileHint").textContent="Could not load this URL: "+error.message+". The host must allow browser CORS access.";}
+ finally{button.disabled=false;}
+});
+$("codeMode").dispatchEvent(new Event("change"));
 boot();
 })();
 </script>
