@@ -695,6 +695,22 @@ function renderProviderStatus(){
   if($("connectionLabel"))$("connectionLabel").textContent=apiOnline?"CLOUD AI CONNECTED":"CLOUD AI OFFLINE";
   if($("railConnectionText"))$("railConnectionText").textContent=apiOnline?"AI + CLOUD ONLINE":"LOCAL SESSION";
 }
+async function testSelectedProvider(){
+  const button=$("testProviderButton"),result=$("providerTestResult"),provider=$("providerSelect")?.value||"";
+  if(!button||!result)return;
+  button.disabled=true;button.textContent="TESTING…";result.textContent="Testing "+(providerNames[provider]||provider)+" with a live request…";result.className="provider-test-result";
+  try{
+    const client=await (window.THURSDAY_SUPABASE_READY||Promise.resolve(null));
+    if(!client)throw new Error("Supabase session is not ready. Refresh THURSDAY and try again.");
+    const model=$("modelSelect")?.value?.trim()||defaultModelFor(provider);
+    const {data,error}=await client.functions.invoke("thursday-ai",{body:{action:"test-provider",provider,model}});
+    if(error){let detail=error.message||"AI gateway request failed.";try{const body=await error.context?.json?.();if(body?.error)detail=body.error+(body.detail?" · "+body.detail:"");}catch(_){}throw new Error(detail);}
+    if(!data?.ok)throw new Error((data?.error||"Provider test failed.")+(data?.detail?" · "+data.detail:""));
+    result.textContent="CONNECTED · "+(providerNames[provider]||provider)+" · "+(data.model||model)+" · Live request succeeded.";
+    result.className="provider-test-result success";
+  }catch(error){result.textContent="NOT WORKING · "+String(error.message||error);result.className="provider-test-result failure";}
+  finally{button.disabled=false;button.textContent="TEST SELECTED PROVIDER";}
+}
 async function checkStatus(){
   const client=await (window.THURSDAY_SUPABASE_READY||Promise.resolve(null));
   if(!client){
@@ -1100,6 +1116,7 @@ document.querySelectorAll(".rail-link[data-view]").forEach(button=>button.addEve
   else if(view==="home")window.scrollTo({top:0,behavior:"smooth"});
 }));
 $("refreshSystems").addEventListener("click",()=>{checkStatus();});
+$("testProviderButton")?.addEventListener("click",testSelectedProvider);
 $("responseStyleSelect")?.addEventListener("change",()=>{applyReplyStyle($("responseStyleSelect").value);refreshVoiceOptions();});
 $("voiceAccentSelect")?.addEventListener("change",()=>{voiceAccent=$("voiceAccentSelect").value;try{localStorage.setItem(VOICE_ACCENT_KEY,voiceAccent)}catch(_){}refreshVoiceOptions();if($("voiceSelect"))$("voiceSelect").value="auto";});
 $("voiceSelect")?.addEventListener("change",()=>{try{localStorage.setItem("thursday.voice-choice.v1",$("voiceSelect").value)}catch(_){}});
