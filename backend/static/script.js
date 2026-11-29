@@ -71,18 +71,29 @@ function addMessage(role,text,error=false){
   return row;
 }
 function refreshCount(){if($("messageCounter"))$("messageCounter").textContent=messages.length+" MESSAGES";}
+function chooseFriendlyVoice(voices,style){
+  const preferredLocale=style==="tamil"?/^ta(-IN)?/i:/^en-IN/i;
+  const localeFallback=style==="tamil"?/^ta/i:/^en/i;
+  const localeVoices=voices.filter(v=>preferredLocale.test(v.lang));
+  const preferredNames=/natural|premium|enhanced|neural|google|aria|jenny|sonia|priya|zira|samantha/i;
+  const bestNamed=localeVoices.find(v=>preferredNames.test(v.name));
+  if(bestNamed)return bestNamed;
+  if(localeVoices.length)return localeVoices[0];
+  const fallback=voices.filter(v=>localeFallback.test(v.lang));
+  return fallback.find(v=>preferredNames.test(v.name))||fallback[0]||voices[0]||null;
+}
 function speakText(text,force=false){
   if((!speakingEnabled&&!force)||!("speechSynthesis" in window))return;
   window.speechSynthesis.cancel();
   const utterance=new SpeechSynthesisUtterance(text);
-  utterance.rate=.96;utterance.pitch=1;utterance.volume=1;
+  // A softer pace and a little more vocal warmth make the default delivery less robotic.
+  utterance.rate=.92;
+  utterance.pitch=1.07;
+  utterance.volume=1;
+  utterance.lang=replyStyle==="tamil"?"ta-IN":"en-IN";
   const voices=window.speechSynthesis.getVoices();
-  const voice=replyStyle==="tamil"
-    ?(voices.find(v=>/^ta-IN/i.test(v.lang))||voices.find(v=>/^ta/i.test(v.lang)))
-    :replyStyle==="tanglish"
-      ?(voices.find(v=>/^en-IN/i.test(v.lang)&&/natural|premium|enhanced/i.test(v.name))||voices.find(v=>/^en-IN/i.test(v.lang))||voices.find(v=>/^en-GB/i.test(v.lang)))
-      :(voices.find(v=>/^en-GB/i.test(v.lang)&&/sonia|daniel|kate|natural|premium|enhanced/i.test(v.name))||voices.find(v=>/^en-GB/i.test(v.lang))||voices.find(v=>/^en-IN/i.test(v.lang)));
-  if(voice)utterance.voice=voice;
+  const voice=chooseFriendlyVoice(voices,replyStyle);
+  if(voice){utterance.voice=voice;utterance.lang=voice.lang||utterance.lang;}
   utterance.onstart=()=>{setState("speaking","SPEAKING");if($("voiceState"))$("voiceState").textContent="SPEAKING";if($("stopSpeakingBtn"))$("stopSpeakingBtn").disabled=false;};
   const finish=()=>{if($("stopSpeakingBtn"))$("stopSpeakingBtn").disabled=true;if(voiceSessionActive){setState("listening","LISTENING");if($("voiceState"))$("voiceState").textContent="LISTENING";window.setTimeout(resumeVoice,450);}else{setState("idle","READY");if($("voiceState"))$("voiceState").textContent="VOICE STANDBY";}};
   utterance.onend=finish;utterance.onerror=finish;window.speechSynthesis.speak(utterance);
