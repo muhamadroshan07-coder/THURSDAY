@@ -31,3 +31,8 @@
 .face-preview video{position:relative;z-index:0}
 .face-preview-overlay{z-index:3}
 @media(prefers-reduced-motion:reduce){.face-preview:before{animation:none;top:50%}}
+
+/* Clearer camera guide for enrolment and verification */
+.identity-card .identity-description{max-width:390px}
+.face-preview{outline:1px solid rgba(117,231,218,.08)}
+.face-preview-overlay{letter-spacing:.8px}
