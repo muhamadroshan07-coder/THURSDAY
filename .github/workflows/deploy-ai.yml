@@ -55,5 +55,35 @@ jobs:
         run: supabase secrets unset NVIDIA_API_KEY XAI_API_KEY ZAI_API_KEY COHERE_API_KEY --project-ref "$SUPABASE_PROJECT_REF" --yes || true
       - name: Remove unused market data credential
         run: supabase secrets unset TWELVE_DATA_API_KEY --project-ref "$SUPABASE_PROJECT_REF" --yes || true
+      - name: Test configured provider API keys
+        shell: bash
+        continue-on-error: true
+        run: |
+          set +e
+          test_provider() {
+            local label="$1" endpoint="$2" key="$3" model="$4" body code
+            if [[ -z "$key" ]]; then
+              echo "$label: SKIPPED (no GitHub secret configured)"
+              return
+            fi
+            body="$(mktemp)"
+            code="$(curl -sS --max-time 25 -o "$body" -w '%{http_code}' "$endpoint" \
+              -H "Authorization: Bearer $key" \
+              -H "Content-Type: application/json" \
+              -d "{\"model\":\"$model\",\"messages\":[{\"role\":\"user\",\"content\":\"Reply OK\"}],\"max_tokens\":8}")"
+            if [[ "$code" == "200" ]] && grep -q '"choices"' "$body"; then
+              echo "$label: PASS (live chat completion succeeded)"
+            else
+              echo "$label: FAIL (HTTP ${code:-no-response}); inspect provider dashboard, key permissions, balance and model access"
+              head -c 700 "$body" | sed -E 's/(sk-[A-Za-z0-9_-]{12,}|[A-Za-z0-9_-]{30,})/[redacted]/g'
+              echo
+            fi
+            rm -f "$body"
+          }
+          test_provider "AI/ML API" "https://api.aimlapi.com/v1/chat/completions" "$AIML_API_KEY" "gpt-4o"
+          test_provider "Groq" "https://api.groq.com/openai/v1/chat/completions" "$GROQ_API_KEY" "llama-3.3-70b-versatile"
+          test_provider "OpenRouter" "https://openrouter.ai/api/v1/chat/completions" "$OPENROUTER_API_KEY" "openai/gpt-4o-mini"
+          test_provider "Requesty" "https://router.requesty.ai/v1/chat/completions" "$REQUESTY_API_KEY" "openai/gpt-4.1-mini"
+          test_provider "Vercel AI Gateway" "https://ai-gateway.vercel.sh/v1/chat/completions" "$VERCEL_AI_GATEWAY_API_KEY" "openai/gpt-4o-mini"
       - name: Deploy JWT-protected AI function
         run: supabase functions deploy thursday-ai --project-ref "$SUPABASE_PROJECT_REF" --use-api --yes
