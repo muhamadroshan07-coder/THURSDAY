@@ -21,7 +21,6 @@ app.mount("/static", StaticFiles(directory=static_dir), name="static")
 app.include_router(google_router)
 
 allowed_hosts = [
-    "thursday-api-muhamadroshan07.onrender.com",
     "localhost",
     "127.0.0.1",
 ]
@@ -33,7 +32,6 @@ app.add_middleware(FirewallMiddleware)
 
 # Only the project website and local development origins need browser access.
 allowed_origins = [
-    "https://muhamadroshan07-coder.github.io",
     "http://127.0.0.1:8000",
     "http://localhost:8000",
 ]
@@ -52,8 +50,8 @@ app.add_middleware(
 
 client = ProviderClient()
 
-# A small in-memory safety limit for the free demo deployment. This resets
-# when the free host sleeps or restarts; it is not a substitute for user auth.
+# A small in-memory safety limit. This resets when the local API restarts;
+# it is not a substitute for user authentication.
 RATE_LIMIT = 12
 RATE_WINDOW_SECONDS = 60
 request_times = defaultdict(deque)
@@ -86,17 +84,15 @@ async def home():
 
 @app.get("/api/status")
 async def status():
-    hosted = bool(os.getenv("RENDER"))
     return {
         "status": "ready",
-        "hosted": hosted,
         "google": {"configured": google_is_configured()},
         "providers": {
             name: {
                 "configured": (
                     bool(cfg["key"])
                     if name != "ollama"
-                    else not hosted
+                    else True
                 ),
                 "model": cfg["model"],
             }
@@ -111,12 +107,6 @@ async def chat(request: ChatRequest, http_request: Request):
 
     if request.provider not in PROVIDERS:
         raise HTTPException(status_code=400, detail="Unsupported provider.")
-
-    if request.provider == "ollama" and os.getenv("RENDER"):
-        raise HTTPException(
-            status_code=400,
-            detail="Ollama runs on your Mac and is not reachable from the hosted server. Use Groq, OpenRouter, or NVIDIA online.",
-        )
 
     for msg in request.messages:
         if (
