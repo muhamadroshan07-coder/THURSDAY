@@ -20,7 +20,6 @@ jobs:
       XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
       ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
       COHERE_API_KEY: ${{ secrets.COHERE_API_KEY }}
-      TWELVE_DATA_API_KEY: ${{ secrets.TWELVE_DATA_API_KEY }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -46,12 +45,14 @@ jobs:
           umask 077
           secret_file="$(mktemp)"
           trap 'rm -f "$secret_file"' EXIT
-          for name in GROQ_API_KEY NVIDIA_API_KEY OPENROUTER_API_KEY XAI_API_KEY ZAI_API_KEY COHERE_API_KEY TWELVE_DATA_API_KEY; do
+          for name in GROQ_API_KEY NVIDIA_API_KEY OPENROUTER_API_KEY XAI_API_KEY ZAI_API_KEY COHERE_API_KEY; do
             value="${!name:-}"
             if [[ -n "$value" ]]; then
               printf '%s=%s\n' "$name" "$value" >> "$secret_file"
             fi
           done
           supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" --env-file "$secret_file" --yes
+      - name: Remove unused market data credential
+        run: supabase secrets unset TWELVE_DATA_API_KEY --project-ref "$SUPABASE_PROJECT_REF" --yes || true
       - name: Deploy JWT-protected AI function
         run: supabase functions deploy thursday-ai --project-ref "$SUPABASE_PROJECT_REF" --use-api --yes
