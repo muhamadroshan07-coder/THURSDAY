@@ -164,7 +164,7 @@
     } catch (error) {
       const message = String(error?.message || "Market quote service is unavailable.");
       renderPlaceholder(message.includes("TWELVE_DATA_API_KEY")
-        ? "Real-time US quotes are not enabled yet. Add TWELVE_DATA_API_KEY to the THURSDAY GitHub Actions secrets, then deploy the AI gateway. Delayed market widgets remain available below."
+        ? "Real-time quotes are not enabled. Add TWELVE_DATA_API_KEY as a server-side GitHub Actions secret using a provider plan that permits quote display on this website, then redeploy the AI gateway. If the site is available to other users, confirm redistribution rights first. Delayed market widgets remain available below."
         : message);
       setQuoteStatus("LIVE QUOTES NOT CONNECTED", "error");
       $("lastUpdated").textContent = "QUOTE ROUTE OFFLINE";
