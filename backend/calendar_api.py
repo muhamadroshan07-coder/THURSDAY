@@ -19,6 +19,7 @@ router = APIRouter(prefix="/api/calendar", tags=["calendar"])
 class CalendarEventInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
+    id: UUID | None = None
     title: str = Field(min_length=1, max_length=120)
     start_at: datetime
     end_at: datetime
@@ -122,7 +123,7 @@ async def upsert_event(
     rows = await _database_request(
         "POST",
         authorization=authorization,
-        payload=event.model_dump(mode="json"),
+        payload={key: value for key, value in event.model_dump(mode="json").items() if value is not None},
     )
     if not rows:
         raise HTTPException(status_code=502, detail="The calendar event was not returned after saving.")
