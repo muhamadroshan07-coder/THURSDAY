@@ -51,6 +51,7 @@ _LIMITS = {
     "/api/google/calendar/events": (8, 60),
     "/api/google/disconnect": (4, 60),
     "/api/google/status": (30, 60),
+    "/api/status": (60, 60),
 }
 _limiter = _SlidingWindow()
 
@@ -58,6 +59,20 @@ _limiter = _SlidingWindow()
 def _client_ip(scope: dict) -> str:
     client = scope.get("client")
     return str(client[0]) if client and client[0] else "unknown"
+
+
+def _allowed_origins() -> set[str]:
+    values = {
+        "https://muhamadroshan07-coder.github.io",
+        "http://127.0.0.1:8000",
+        "http://localhost:8000",
+    }
+    values.update(
+        item.strip().rstrip("/")
+        for item in os.getenv("THURSDAY_ALLOWED_ORIGINS", "").split(",")
+        if item.strip()
+    )
+    return values
 
 
 def _connect_sources() -> str:
@@ -84,6 +99,17 @@ class FirewallMiddleware:
 
         request = Request(scope, receive=receive)
         path = request.url.path
+        if request.method in {"POST", "PUT", "PATCH", "DELETE"} and path.startswith("/api/"):
+            origin = request.headers.get("origin")
+            if origin and origin.rstrip("/") not in _allowed_origins():
+                response = JSONResponse({"detail": "Request origin is not allowed."}, status_code=403)
+                await response(scope, receive, send)
+                return
+            if not origin and path.startswith("/api/google/"):
+                response = JSONResponse({"detail": "A trusted browser origin is required."}, status_code=403)
+                await response(scope, receive, send)
+                return
+
         if path.startswith("/api/"):
             content_length = request.headers.get("content-length")
             if content_length:
@@ -124,7 +150,7 @@ class FirewallMiddleware:
                 headers["X-Frame-Options"] = "DENY"
                 headers["Referrer-Policy"] = "no-referrer"
                 headers["Permissions-Policy"] = (
-                    "camera=(self), microphone=(self), geolocation=()"
+                    "camera=(self), microphone=(self), geolocation=(self)"
                 )
                 headers["X-Permitted-Cross-Domain-Policies"] = "none"
                 headers["Content-Security-Policy"] = (
