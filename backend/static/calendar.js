@@ -613,7 +613,45 @@
 
   window.THURSDAY_CALENDAR = {
     open:() => document.querySelector('.rail-link[data-view="calendar"]')?.click(),
-    refresh:async() => {state.events=await CalendarStore.list();render();}
+    refresh:async() => {state.events=await CalendarStore.list();render();return state.events;},
+    getEvents:() => sortedEvents(state.events).map(event=>({...event})),
+    focusDate:(value) => {
+      const date=parseLocalDateTime(String(value||""))||parseDateKey(String(value||""));
+      if(!date)return false;
+      state.selected=new Date(date.getFullYear(),date.getMonth(),date.getDate());
+      state.current=new Date(date.getFullYear(),date.getMonth(),1);
+      showCalendar(true);render();return true;
+    },
+    createEventFromAssistant:async(payload) => {
+      if(!payload||payload.type!=="create_event")return {success:false,error:"Unsupported calendar action."};
+      const title=String(payload.title||"").trim().slice(0,120);
+      const startAt=String(payload.startAt||"");
+      const endAt=String(payload.endAt||"");
+      const allDay=payload.allDay===true;
+      const category=categories.includes(payload.category)?payload.category:"block";
+      const reminderMinutes=[0,5,15,30,60,1440].includes(Number(payload.reminderMinutes))?Number(payload.reminderMinutes):15;
+      const start=parseLocalDateTime(startAt),end=parseLocalDateTime(endAt);
+      if(!title||!start||!end||end<=start)return {success:false,error:"The event needs a valid title, start date and end date."};
+      if(!allDay&&dateKey(start)!==dateKey(end))return {success:false,error:"Timed events must fit on one calendar date. Use an all-day block for multiple dates."};
+      if((end.getTime()-start.getTime())>366*86400000)return {success:false,error:"Calendar blocks cannot exceed 366 days."};
+      const conflicts=state.events.filter(existing=>{
+        const oldStart=eventStart(existing),oldEnd=eventEnd(existing);
+        return oldStart&&oldEnd&&start<oldEnd&&end>oldStart;
+      });
+      if(conflicts.length)return {success:false,conflicts:conflicts.map(item=>({id:item.id,title:item.title,startAt:item.startAt,endAt:item.endAt}))};
+      const record={
+        id:window.crypto?.randomUUID?window.crypto.randomUUID():"thursday-"+Date.now()+"-"+Math.random().toString(16).slice(2),
+        title,startAt,endAt,allDay,category,reminderMinutes,
+        notes:String(payload.notes||"").slice(0,1200),
+        createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()
+      };
+      const saved=await CalendarStore.save(record);
+      state.events=await CalendarStore.list();
+      state.selected=new Date(start.getFullYear(),start.getMonth(),start.getDate());
+      state.current=new Date(start.getFullYear(),start.getMonth(),1);
+      render();setSaveStatus(CalendarStore.lastMode==="cloud"?"SYNCED TO CLOUD":"SAVED ON THIS DEVICE");checkReminders();
+      return {success:true,event:saved,storage:CalendarStore.lastMode};
+    }
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded",init);
   else init();

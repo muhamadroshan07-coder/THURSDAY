@@ -66,7 +66,7 @@ jobs:
           cp backend/static/index.html _site/index.html
           cp backend/static/calendar-view.html _site/calendar-view.html
           cp backend/static/data-lab.html _site/data-lab.html
-          cp backend/static/style.css backend/static/thursday-interface.css backend/static/thursday-premium.css backend/static/premium-controls.css backend/static/premium-controls.js backend/static/signature-experience.css backend/static/script.js backend/static/calendar.js backend/static/calendar.css backend/static/sonar-interface.css backend/static/sonar-interface.js backend/static/auth-gate.js backend/static/auth-gate.css backend/static/thursday-icon.svg backend/static/thursday-brand.webp _site/static/
+          cp backend/static/style.css backend/static/thursday-interface.css backend/static/thursday-premium.css backend/static/premium-controls.css backend/static/premium-controls.js backend/static/signature-experience.css backend/static/script.js backend/static/calendar.js backend/static/calendar.css backend/static/sonar-interface.css backend/static/sonar-interface.js backend/static/auth-gate.js backend/static/auth-gate.css backend/static/workspace-refine.css backend/static/thursday-icon.svg backend/static/thursday-brand.webp _site/static/
           python - <<'PY'
           import json, os
           supabase_url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")

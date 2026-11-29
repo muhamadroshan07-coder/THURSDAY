@@ -168,6 +168,7 @@ async function unlock() {
       app.inert=false;
       app.setAttribute("aria-hidden","false");
       release(supabase);
+      window.THURSDAY_UNLOCKED=true;
       window.dispatchEvent(new CustomEvent("thursday:unlocked"));
     },850);
   } catch(error) {
@@ -268,6 +269,8 @@ async function startOrRetry() {
 }
 async function lock() {
   if(!supabase) return;
+  window.THURSDAY_UNLOCKED=false;
+  window.dispatchEvent(new CustomEvent("thursday:locked"));
   app.hidden=true;
   app.inert=true;
   app.setAttribute("aria-hidden","true");

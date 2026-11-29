@@ -38,8 +38,8 @@ function addMessage(role,text,error=false){
   return row;
 }
 function refreshCount(){if($("messageCounter"))$("messageCounter").textContent=messages.length+" MESSAGES";}
-function speakText(text){
-  if(!speakingEnabled||!("speechSynthesis" in window))return;
+function speakText(text,force=false){
+  if((!speakingEnabled&&!force)||!("speechSynthesis" in window))return;
   window.speechSynthesis.cancel();
   const utterance=new SpeechSynthesisUtterance(text);
   utterance.rate=.96;utterance.pitch=1;utterance.volume=1;
@@ -99,6 +99,42 @@ async function checkStatus(){
   }
   renderProviderStatus();
 }
+async function getCalendarContext(){
+  const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone||"Asia/Kolkata";
+  let events=[];
+  try{
+    if(window.THURSDAY_CALENDAR?.refresh)await window.THURSDAY_CALENDAR.refresh();
+    if(window.THURSDAY_CALENDAR?.getEvents)events=window.THURSDAY_CALENDAR.getEvents();
+  }catch(error){console.warn("THURSDAY calendar context:",error?.message||error);}
+  const now=Date.now();
+  events=events
+    .filter(event=>{
+      const start=new Date(event.startAt).getTime();
+      const end=new Date(event.endAt).getTime();
+      return Number.isFinite(start)&&Number.isFinite(end)&&end>=now-30*86400000&&start<=now+370*86400000;
+    })
+    .slice(0,80)
+    .map(event=>({
+      title:String(event.title||"").slice(0,120),
+      startAt:String(event.startAt||""),
+      endAt:String(event.endAt||""),
+      allDay:!!event.allDay,
+      category:String(event.category||"personal"),
+      reminderMinutes:Number(event.reminderMinutes)||0,
+      notes:String(event.notes||"").slice(0,240)
+    }));
+  return {now:new Date().toISOString(),timeZone:timezone,events};
+}
+function parseCalendarAction(reply){
+  const marker="THURSDAY_CALENDAR_ACTION:";
+  const position=reply.indexOf(marker);
+  if(position<0)return null;
+  const payload=reply.slice(position+marker.length).trim();
+  const first=payload.indexOf("{"),last=payload.lastIndexOf("}");
+  if(first<0||last<=first)throw new Error("THURSDAY returned an incomplete calendar action. Please ask again.");
+  try{return JSON.parse(payload.slice(first,last+1));}
+  catch(_){throw new Error("THURSDAY could not read the calendar action. Please rephrase the request.");}
+}
 async function sendMessage(content){
   if(!content||busy)return;
   if(!supabaseClient||!apiOnline){
@@ -114,8 +150,9 @@ async function sendMessage(content){
   messages.push({role:"user",content});addMessage("user",content);refreshCount();setState("thinking","THINKING");
   const waiting=addMessage("assistant","Thinking…");
   try{
+    const calendarContext=await getCalendarContext();
     const {data,error}=await supabaseClient.functions.invoke("thursday-ai",{
-      body:{action:"chat",provider,messages:messages.slice(-60)}
+      body:{action:"chat",provider,messages:messages.slice(-60),calendarContext}
     });
     if(error){
       let detail=error.message||"AI request failed.";
@@ -124,7 +161,24 @@ async function sendMessage(content){
     }
     if(!data?.ok)throw new Error(data?.error||"The AI provider returned an unexpected response.");
     waiting.remove();
-    const reply=String(data.reply||"The provider returned an empty response.");
+    let reply=String(data.reply||"The provider returned an empty response.");
+    const action=parseCalendarAction(reply);
+    if(action){
+      if(!window.THURSDAY_CALENDAR?.createEventFromAssistant)throw new Error("The THURSDAY calendar is not ready yet. Open Calendar and try again.");
+      const result=await window.THURSDAY_CALENDAR.createEventFromAssistant(action);
+      if(result.conflicts?.length){
+        const conflictList=result.conflicts.slice(0,3).map(item=>item.title).join(", ");
+        reply="I found a calendar conflict with "+conflictList+". I haven't added the new block. Choose another time or date, Boss.";
+      }else if(result.success){
+        const when=result.event.allDay
+          ?new Date(result.event.startAt).toLocaleDateString([],{weekday:"long",month:"long",day:"numeric"})+(result.event.startAt.slice(0,10)!==result.event.endAt.slice(0,10)?" to "+new Date(result.event.endAt).toLocaleDateString([],{month:"long",day:"numeric"}):" · all day")
+          :new Date(result.event.startAt).toLocaleString([],{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+        const reminder=result.event.reminderMinutes?" Reminder set for "+result.event.reminderMinutes+" minutes before.":"";
+        reply="Done, Boss. I've added "+result.event.title+" to your calendar for "+when+"."+reminder+" Open Calendar to review it.";
+      }else{
+        reply="I couldn't add that calendar block: "+(result.error||"please check the date and time")+".";
+      }
+    }
     messages.push({role:"assistant",content:reply});addMessage("assistant",reply);refreshCount();
     if(data.provider&&providerNames[data.provider]&&data.provider!==provider&&$("micHint"))$("micHint").textContent="RESPONSE ROUTED THROUGH "+providerNames[data.provider];
     if(speakingEnabled)speakText(reply);else setState("idle","READY");
@@ -217,7 +271,7 @@ $("clearBtn").addEventListener("click",()=>{
 });
 $("speakToggle").addEventListener("click",()=>{
   speakingEnabled=!speakingEnabled;$("speakToggle").classList.toggle("active",speakingEnabled);
-  $("speakToggle").setAttribute("aria-pressed",String(speakingEnabled));if(!speakingEnabled)stopSpeech();
+  $("speakToggle").setAttribute("aria-pressed",String(speakingEnabled));$("speakToggle").setAttribute("aria-checked",String(speakingEnabled));if(!speakingEnabled)stopSpeech();
 });
 $("stopSpeakingBtn").addEventListener("click",stopSpeech);
 $("greetingButton").addEventListener("click",()=>{
@@ -248,6 +302,16 @@ async function initSupabase(){
   $("supabaseDetail").textContent="Passkey-authenticated THURSDAY workspace. Cloud data remains protected by Supabase Auth and RLS.";
   $("railConnectionText").textContent="SECURE CLOUD SESSION";
   return supabaseClient;
+}
+let welcomeSpokenForUnlock=false;
+window.addEventListener("thursday:unlocked",()=>{
+  welcomeSpokenForUnlock=true;
+  window.setTimeout(()=>speakText("Welcome home, Boss. THURSDAY is ready. What shall we work on today?",true),250);
+});
+window.addEventListener("thursday:locked",()=>{welcomeSpokenForUnlock=false;});
+if(window.THURSDAY_UNLOCKED&&!welcomeSpokenForUnlock){
+  welcomeSpokenForUnlock=true;
+  window.setTimeout(()=>speakText("Welcome home, Boss. THURSDAY is ready. What shall we work on today?",true),450);
 }
 clock();window.setInterval(clock,1000);
 window.THURSDAY_SUPABASE_READY=initSupabase();

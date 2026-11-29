@@ -7,7 +7,7 @@
   <title>THURSDAY — Personal Intelligence</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="static/auth-gate.css?v=1"><link rel="stylesheet" href="static/style.css"><link rel="stylesheet" href="static/thursday-interface.css"><link rel="stylesheet" href="static/thursday-premium.css"><link rel="stylesheet" href="static/premium-controls.css"><link rel="stylesheet" href="static/signature-experience.css"><link rel="stylesheet" href="static/calendar.css?v=5"><link rel="stylesheet" href="static/sonar-interface.css?v=1">
+  <link rel="stylesheet" href="static/auth-gate.css?v=1"><link rel="stylesheet" href="static/style.css"><link rel="stylesheet" href="static/thursday-interface.css"><link rel="stylesheet" href="static/thursday-premium.css"><link rel="stylesheet" href="static/premium-controls.css"><link rel="stylesheet" href="static/signature-experience.css"><link rel="stylesheet" href="static/calendar.css?v=5"><link rel="stylesheet" href="static/sonar-interface.css?v=1"><link rel="stylesheet" href="static/workspace-refine.css?v=1">
 </head>
 <body>
 
@@ -35,13 +35,13 @@
   <aside class="rail">
     <a class="brand-lockup" href="#" aria-label="THURSDAY home"><span class="monogram"><img src="static/thursday-brand.webp" alt="THURSDAY emblem"></span><span class="brand-copy"><strong>THURSDAY</strong><small>PERSONAL INTELLIGENCE</small></span></a>
     <div class="rail-section"><span class="rail-section-title">YOUR SPACE <i>01</i></span>
-      <button class="rail-link active" data-view="home"><i>⌂</i><span><b>Overview</b><small>Personal command</small></span></button>
-      <button class="rail-link" data-view="conversation"><i>◌</i><span><b>Conversation</b><small>Voice and messages</small></span></button>
-      <button class="rail-link" data-view="calendar"><i>▦</i><span><b>Calendar</b><small>Events and time blocks</small></span></button>
+      <button class="rail-link active" data-view="home"><i><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7"/><path d="M5 9v12h14V9"/><path d="M9 21v-7h6v7"/></svg></i><span><b>Overview</b><small>Personal command</small></span></button>
+      <button class="rail-link" data-view="conversation"><i><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8z"/></svg></i><span><b>Conversation</b><small>Voice and messages</small></span></button>
+      <button class="rail-link" data-view="calendar"><i><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 14h3M8 17h3M14 14h3"/></svg></i><span><b>Calendar</b><small>Events and time blocks</small></span></button>
     </div>
     <div class="rail-section"><span class="rail-section-title">INTELLIGENCE <i>02</i></span>
-      <button class="rail-link" data-view="systems"><i>⌘</i><span><b>Systems</b><small>Providers and status</small></span></button>
-      <a class="rail-link" href="data-lab.html" style="text-decoration:none"><i>∑</i><span><b>Data Laboratory</b><small>Browser Python</small></span></a>
+      <button class="rail-link" data-view="systems"><i><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M10 6.5h4M17.5 10v4M14 17.5h-4M6.5 14v-4"/></svg></i><span><b>Systems</b><small>Providers and status</small></span></button>
+      <a class="rail-link" href="data-lab.html" style="text-decoration:none"><i><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M4 19h16M17 5 7 12l10 7"/></svg></i><span><b>Data Laboratory</b><small>Browser Python</small></span></a>
     </div>
     <div class="rail-spacer"></div>
     <div class="rail-footer">
@@ -83,7 +83,7 @@
       <div class="chat-window" id="chat" aria-live="polite"><div class="welcome-message"><span class="message-mark"><img src="static/thursday-icon.svg" alt="THURSDAY"></span><div><strong>Good to have you here.</strong><p>Tell me what you're thinking about. We can work through a question, plan something, or simply talk.</p><small>YOUR ASSISTANT IS READY WHEN YOU ARE</small></div></div></div>
       <div class="composer-shell">
         <div class="composer-tools"><div class="route-control"><span>RESPONSE ENGINE</span><select id="providerSelect"><option value="groq">GROQ</option><option value="openrouter">OPENROUTER</option><option value="nvidia">NVIDIA</option><option value="ollama">OLLAMA · LOCAL</option></select></div>
-          <div class="composer-right"><button id="micButton" class="mic-button" type="button" aria-label="Start a continuous voice conversation" aria-pressed="false"><span class="mic-glyph" aria-hidden="true">◉</span><span class="mic-label">START VOICE SESSION</span></button><button id="speakToggle" class="toggle-button active" aria-pressed="true"><span class="toggle-dot"></span> SPOKEN REPLIES</button></div>
+          <div class="composer-right"><button id="micButton" class="mic-button" type="button" aria-label="Start a continuous voice conversation" aria-pressed="false"><span class="mic-glyph" aria-hidden="true">◉</span><span class="mic-label">START VOICE SESSION</span></button><button id="speakToggle" class="toggle-button active" role="switch" aria-checked="true" aria-pressed="true"><span class="toggle-dot"></span> SPOKEN REPLIES</button></div>
         </div>
         <form id="commandForm" class="command-form"><textarea id="messageInput" rows="1" maxlength="12000" placeholder="Talk to THURSDAY…" required aria-label="Message THURSDAY"></textarea><button id="sendButton" type="submit" aria-label="Send message">↑</button></form>
         <span id="voiceWave" hidden aria-hidden="true"></span><div class="composer-foot"><span id="micHint">START VOICE SESSION FOR HANDS-FREE TURN-TAKING · MICROPHONE PERMISSION REQUIRED</span><span id="messageCounter">0 MESSAGES</span></div>
@@ -210,5 +210,5 @@
     </form>
   </section>
 </div>
-<script src="static/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script><script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script><script src="static/auth-gate.js?v=2"></script><script src="static/script.js?v=7"></script><script src="static/premium-controls.js"></script><script src="static/sonar-interface.js?v=1"></script><script src="static/calendar.js?v=7"></script>
+<script src="static/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script><script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script><script src="static/auth-gate.js?v=2"></script><script src="static/script.js?v=8"></script><script src="static/premium-controls.js"></script><script src="static/sonar-interface.js?v=1"></script><script src="static/calendar.js?v=7"></script>
 </body></html>
