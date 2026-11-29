@@ -197,10 +197,11 @@ async function boot() {
     showGate({
       title: "Let's secure your THURSDAY.",
       message: "Choose a display name and verify an email first. This upgrades the existing private workspace before a passkey is registered.",
+      signIn: true,
       setup: true,
       family: true
     });
-    status("FIRST-TIME SECURE IDENTITY SETUP");
+    status("FIRST-TIME SETUP OR EXISTING PASSKEY SIGN-IN");
     return;
   }
 
