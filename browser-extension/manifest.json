@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "THURSDAY Background Tab Helper",
+  "version": "1.0.0",
+  "description": "Lets THURSDAY open a requested website in an inactive background tab.",
+  "host_permissions": [
+    "https://muhamadroshan07-coder.github.io/*"
+  ],
+  "background": {
+    "service_worker": "thursday-helper.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://muhamadroshan07-coder.github.io/THURSDAY/*"
+      ],
+      "js": [
+        "thursday-helper.js"
+      ],
+      "run_at": "document_start"
+    }
+  ]
+}
