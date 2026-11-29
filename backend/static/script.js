@@ -2,7 +2,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const cfg=window.THURSDAY_CONFIG||{};
-const API_BASE=(window.THURSDAY_API_BASE||(location.hostname.endsWith("onrender.com")?location.origin:"https://thursday-api-muhamadroshan07.onrender.com")).replace(/\/$/,"");
+const API_BASE=(cfg.apiBaseUrl||window.THURSDAY_API_BASE||((location.hostname.endsWith("github.io")||["localhost","127.0.0.1"].includes(location.hostname))?"https://thursday-api-muhamadroshan07.onrender.com":location.origin)).replace(/\/$/,"");
 const providerNames={groq:"GROQ",openrouter:"OPENROUTER",nvidia:"NVIDIA",ollama:"OLLAMA"};
 let providerStatus={},messages=[],apiOnline=false,speakingEnabled=true,busy=false,recognition=null,listening=false,voiceSessionActive=false;
 let tasks=load("thursday.tasks",[]),greetingEnabled=load("thursday.greetingEnabled",false),focusStream=null,focusTimer=null,voicePc=null,voiceStream=null,voiceChannel=null,voiceAudio=null,voiceConnected=false,voiceConnecting=false,supabaseClient=null,supabaseUser=null,cloudReady=false,syncTimer=null;

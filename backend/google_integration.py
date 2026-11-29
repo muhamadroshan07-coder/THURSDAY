@@ -86,9 +86,12 @@ def _read_session(request: Request) -> dict[str, Any] | None:
 def set_google_session_cookie(response: JSONResponse | RedirectResponse,
                               session: dict[str, Any], request: Request) -> None:
     token = _fernet().encrypt(json.dumps(session, separators=(",", ":")).encode()).decode("ascii")
+    cross_site = os.getenv("THURSDAY_CROSS_SITE_COOKIES", "").strip().lower() in {"1", "true", "yes"}
     response.set_cookie(
         SESSION_COOKIE, token, max_age=SESSION_TTL, httponly=True,
-        secure=True if os.getenv("RENDER") else _secure(request), samesite="none" if os.getenv("RENDER") else "lax", path="/",
+        secure=True if cross_site or os.getenv("RENDER") else _secure(request),
+        samesite="none" if cross_site or os.getenv("RENDER") else "lax",
+        path="/",
     )
 
 

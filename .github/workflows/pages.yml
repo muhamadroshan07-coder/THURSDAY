@@ -58,6 +58,7 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          THURSDAY_API_BASE: ${{ vars.THURSDAY_API_BASE }}
         run: |
           mkdir -p _site/static
           cp backend/static/index.html _site/index.html
@@ -70,6 +71,7 @@ jobs:
             "supabaseUrl": supabase_url,
             "supabasePublishableKey": publishable_key,
             "supabaseConfigured": bool(supabase_url and publishable_key),
+            "apiBaseUrl": os.environ.get("THURSDAY_API_BASE", "").strip(),
           }
           with open("_site/static/config.js", "w", encoding="utf-8") as f:
             f.write("window.THURSDAY_CONFIG = " + json.dumps(cfg) + ";" + chr(10))

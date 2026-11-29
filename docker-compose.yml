@@ -1,0 +1,55 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      THURSDAY_ALLOWED_HOSTS: "${THURSDAY_DOMAIN},thursday-api-muhamadroshan07.onrender.com,localhost,127.0.0.1"
+      THURSDAY_CROSS_SITE_COOKIES: "true"
+      THURSDAY_GOOGLE_REDIRECT_URI: "https://${THURSDAY_DOMAIN}/api/google/callback"
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/status', timeout=4).read()"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+      retries: 3
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    networks:
+      - thursday-net
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      THURSDAY_DOMAIN: "${THURSDAY_DOMAIN:?Set THURSDAY_DOMAIN in .env}"
+      CADDY_EMAIL: "${CADDY_EMAIL:?Set CADDY_EMAIL in .env}"
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/oracle-cloud/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - thursday-net
+
+networks:
+  thursday-net:
+
+volumes:
+  caddy_data:
+  caddy_config:
