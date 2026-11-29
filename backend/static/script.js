@@ -48,59 +48,119 @@ function syncRecognitionLocale(){
     try{recognition.lang=effectiveRecognitionLocale();}catch(_){}
   }
 }
-function parseSpotifyCommand(input){
+function parseMediaCommand(input){
   const text=String(input||"").trim();
-  const lower=text.toLowerCase();
   if(!text)return null;
-  const hasSpotify=/spotify|ஸ்பாட்டிஃபை/i.test(text);
+  const lower=text.toLowerCase();
+  const spotify=/spotify|ஸ்பாட்டிஃபை/i.test(text);
+  const youtube=/youtube|you tube|யூடியூப்/i.test(text);
+  const target=spotify?"spotify":youtube?"youtube":null;
+  const name=target==="spotify"?"Spotify":"YouTube";
   const openIntent=/(?:open|launch|start|திற|ஓபன்|open\s*pannu|open\s*pan|thira)/i.test(text);
-  if(hasSpotify&&openIntent){
-    return {url:"https://open.spotify.com/",message:"Sure, Boss. Opening Spotify."};
+  if(target&&openIntent&&!/(?:pause|resume|stop|play|ப்ளே)/i.test(text)){
+    return {kind:"open",target,url:target==="spotify"?"https://open.spotify.com/":"https://www.youtube.com/",message:"Sure, Boss. Opening "+name+"."};
+  }
+  const pauseIntent=/(?:pause|stop|hold|mute|நிறுத்து|நிப்பாட்டு|பாஸ்)/i.test(text);
+  const resumeIntent=/(?:resume|unpause|continue|start music|play music|play it|தொடங்கு|மீண்டும் ப்ளே|ப்ளே பண்ணு)/i.test(text);
+  if((pauseIntent||resumeIntent)&&/(?:music|song|audio|spotify|youtube|you tube|பாட்டு|பாடல்|ப்ளே)/i.test(text)){
+    if(!target)return {kind:"need-target",message:"Which one should I control, Boss — Spotify or YouTube?"};
+    return {kind:"control",target,action:pauseIntent?"pause":"play",message:(pauseIntent?"Pausing ":"Resuming ")+name+", Boss."};
   }
   const playlistIntent=/(?:playlist|playlists|my songs|liked songs|என்னோட பிளேலிஸ்ட்|என் பிளேலிஸ்ட்|என்னுடைய பிளேலிஸ்ட்)/i.test(text);
   const playIntent=/(?:play|open|start|ப்ளே|பாடு|பண்ணு|pannu|panunga)/i.test(text);
-  if(playlistIntent&&playIntent){
-    return {url:"https://open.spotify.com/collection/playlists",message:"Opening your Spotify playlists, Boss. Choose your playlist and press Play."};
-  }
-  if(hasSpotify&&/\b(my music|my library|my playlists|library)\b/i.test(text)){
-    return {url:"https://open.spotify.com/collection/playlists",message:"Opening your Spotify playlists, Boss."};
+  if(spotify&&playlistIntent&&playIntent){
+    return {kind:"open",target,url:"https://open.spotify.com/collection/playlists",message:"Opening your Spotify playlists, Boss. Select a playlist and press Play."};
   }
   let query="";
-  const englishMatch=text.match(/^(?:hey\s+)?(?:spotify\s+)?(?:please\s+)?(?:play|search for|find)\s+(.+?)(?:\s+(?:on|in)\s+spotify)?[.!?]*$/i);
-  const tanglishMatch=text.match(/^(?:spotify[- ]?la\s+)?(.+?)\s+(?:play|ப்ளே)\s+(?:pannu|pan|பண்ணு|பண்ணுங்க)[.!?]*$/i);
+  const englishMatch=text.match(/^(?:hey\s+)?(?:spotify|youtube|you\s+tube)?\s*(?:please\s+)?(?:play|search for|find)\s+(.+?)(?:\s+(?:on|in)\s+(?:spotify|youtube|you\s+tube))?[.!?]*$/i);
+  const tanglishMatch=text.match(/^(?:spotify[- ]?la|youtube[- ]?la)?\s*(.+?)\s+(?:play|ப்ளே)\s+(?:pannu|pan|பண்ணு|பண்ணுங்க)[.!?]*$/i);
   if(englishMatch)query=englishMatch[1].trim();
   else if(tanglishMatch)query=tanglishMatch[1].trim();
-  else if(hasSpotify){
-    const spotifySearch=text.match(/spotify\s+(?:search|find|play)\s+(.+)$/i);
-    if(spotifySearch)query=spotifySearch[1].trim();
+  else if(target){
+    const searchMatch=text.match(/(?:spotify|youtube|you\s+tube)\s+(?:search|find|play)\s+(.+)$/i);
+    if(searchMatch)query=searchMatch[1].trim();
   }
   query=query.replace(/^(?:the song|song|track)\s+/i,"").replace(/[.!?]+$/,"").trim();
-  if(query&&query.length>=2&&!/^(my playlist|my playlists|playlist|music|songs)$/i.test(query)){
-    return {url:"https://open.spotify.com/search/"+encodeURIComponent(query),message:"Searching Spotify for "+query+", Boss. Choose the correct track and press Play."};
+  if(target&&query&&query.length>=2&&!/^(my playlist|my playlists|playlist|music|songs)$/i.test(query)){
+    const url=target==="spotify"
+      ?"https://open.spotify.com/search/"+encodeURIComponent(query)
+      :"https://www.youtube.com/results?search_query="+encodeURIComponent(query);
+    return {kind:"open",target,url,message:"Searching "+name+" for "+query+", Boss. Choose the correct result and press Play."};
   }
-  if(hasSpotify&&/(?:play|music|song|பாட்டு|பாடல்)/i.test(text)){
-    return {url:"https://open.spotify.com/",message:"Opening Spotify, Boss. Tell me the song name to search for it."};
+  if(target&&/(?:play|music|song|பாட்டு|பாடல்)/i.test(text)){
+    return {kind:"open",target,url:target==="spotify"?"https://open.spotify.com/":"https://www.youtube.com/",message:"Opening "+name+", Boss. Tell me the song name and I'll search for it."};
   }
   return null;
 }
-function handleSpotifyCommand(input){
-  const action=parseSpotifyCommand(input);
+function requestExtensionOpen(url){
+  if(document.documentElement?.dataset.thursdayExtension==="ready"){
+    const requestId="open-"+Date.now()+"-"+Math.random().toString(36).slice(2,8);
+    window.postMessage({source:"THURSDAY_PAGE",type:"OPEN_URL",url,requestId},location.origin);
+    return true;
+  }
+  return false;
+}
+function requestMediaControl(target,action){
+  return new Promise(resolve=>{
+    const requestId="media-"+Date.now()+"-"+Math.random().toString(36).slice(2,8);
+    let finished=false;
+    const finish=result=>{
+      if(finished)return;finished=true;
+      window.removeEventListener("message",onMessage);
+      window.clearTimeout(timeout);
+      resolve(result);
+    };
+    const onMessage=event=>{
+      if(event.source!==window||event.origin!==location.origin)return;
+      const data=event.data;
+      if(data?.source==="THURSDAY_EXTENSION"&&data?.type==="MEDIA_RESULT"&&data.requestId===requestId)finish(data);
+    };
+    window.addEventListener("message",onMessage);
+    const timeout=window.setTimeout(()=>finish({ok:false,error:"The THURSDAY browser helper did not respond. Install or reload the background-tab helper extension, then try again."}),5000);
+    if(document.documentElement?.dataset.thursdayExtension!=="ready"){
+      finish({ok:false,error:"The THURSDAY browser helper is not installed or active. Install or reload the background-tab helper extension first."});
+      return;
+    }
+    window.postMessage({source:"THURSDAY_PAGE",type:"MEDIA_CONTROL",target,action,requestId},location.origin);
+  });
+}
+function handleMediaCommand(input){
+  const action=parseMediaCommand(input);
   if(!action)return false;
+  messages.push({role:"user",content:input});
+  addMessage("user",input);
   const row=addMessage("assistant",action.message);
-  const link=document.createElement("a");
-  link.className="thursday-open-website";
-  link.href=action.url;
-  link.target="_blank";
-  link.rel="noopener noreferrer";
-  link.textContent="♫ OPEN IN SPOTIFY";
-  link.setAttribute("aria-label","Open Spotify");
-  row.querySelector(".message-bubble")?.appendChild(link);
-  // Attempt to open immediately while the command still has a user gesture.
-  // Keep the visible link as a fallback when the browser blocks pop-ups.
-  try{window.open(action.url,"_blank","noopener,noreferrer");}catch(_){}
   messages.push({role:"assistant",content:action.message});
   refreshCount();
-  if(speakingEnabled)speakText(action.message);
+  if(action.kind==="open"){
+    const link=document.createElement("a");
+    link.className="thursday-open-website";
+    link.href=action.url;link.target="_blank";link.rel="noopener noreferrer";
+    link.textContent="♫ OPEN IN "+(action.target==="spotify"?"SPOTIFY":"YOUTUBE");
+    row.querySelector(".message-bubble")?.appendChild(link);
+    if(!requestExtensionOpen(action.url)){
+      try{window.open(action.url,"_blank","noopener,noreferrer");}catch(_){}
+    }
+    if(speakingEnabled)speakText(action.message);
+    return true;
+  }
+  if(action.kind==="need-target"){
+    if(speakingEnabled)speakText(action.message);
+    return true;
+  }
+  requestMediaControl(action.target,action.action).then(result=>{
+    const bubble=row.querySelector(".message-bubble");
+    const message=result.ok
+      ?(action.action==="pause"?"Paused ":"Resumed ")+(action.target==="spotify"?"Spotify":"YouTube")+", Boss."
+      :"I couldn't control "+(action.target==="spotify"?"Spotify":"YouTube")+". "+(result.error||"");
+    if(bubble)bubble.textContent=message;
+    const last=messages[messages.length-1];
+    if(last?.role==="assistant")last.content=message;
+    if(speakingEnabled)speakText(message);
+  }).catch(error=>{
+    const message="I couldn't control the music, Boss. "+(error?.message||"Please try again.");
+    const bubble=row.querySelector(".message-bubble");if(bubble)bubble.textContent=message;
+  });
   return true;
 }
 function bestSpeechTranscript(result){
@@ -456,7 +516,7 @@ function initCsvAttachments(){
 
 async function sendMessage(content){
   if(!content||busy)return;
-  if(handleSpotifyCommand(content))return;
+  if(handleMediaCommand(content))return;
   const requestedStyle=detectReplyStyleCommand(content);
   if(requestedStyle){applyReplyStyle(requestedStyle,true);return;}
   if(!supabaseClient||!apiOnline){
@@ -560,7 +620,7 @@ function toggleVoice(){
 }
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(SpeechRecognition){
-  recognition=new SpeechRecognition();recognition.lang=effectiveRecognitionLocale();recognition.interimResults=true;recognition.continuous=true;recognition.maxAlternatives=4;
+  recognition=new SpeechRecognition();recognition.lang=effectiveRecognitionLocale();recognition.interimResults=true;recognition.continuous=true;recognition.maxAlternatives=8;\n  try{if("phrases" in recognition&&"SpeechRecognitionPhrase" in window){recognition.phrases=["THURSDAY","Spotify","YouTube","my playlist","play music","pause music","resume music","open Spotify","open YouTube","search for a song","Tamil","Tanglish","calendar","Python","HTML","Boss"].map(phrase=>new window.SpeechRecognitionPhrase(phrase,8));}}catch(error){console.debug("Speech phrase hints unavailable:",error?.message||error);}
   recognition.onstart=()=>{
     listening=true;$("micButton").classList.add("listening","session-active");
     $("micButton").setAttribute("aria-pressed","true");$("voiceState").textContent="LISTENING";
@@ -585,7 +645,10 @@ if(SpeechRecognition){
       voiceSessionActive=false;$("voiceState").textContent="VOICE STANDBY";
       $("micHint").textContent="MICROPHONE PERMISSION DENIED · ALLOW ACCESS IN YOUR BROWSER";
       setState("idle","READY");
-    }else if(event.error!=="aborted"&&event.error!=="no-speech")$("micHint").textContent="VOICE INPUT ERROR · "+String(event.error||"TRY AGAIN").toUpperCase();
+    }else if(event.error==="no-speech")$("micHint").textContent="I DIDN'T CATCH THAT · MOVE CLOSER TO THE MIC AND TRY AGAIN";
+    else if(event.error==="audio-capture")$("micHint").textContent="MICROPHONE NOT FOUND · CHECK YOUR INPUT DEVICE";
+    else if(event.error==="network")$("micHint").textContent="VOICE NETWORK ISSUE · CHECK YOUR CONNECTION";
+    else if(event.error!=="aborted")$("micHint").textContent="VOICE INPUT ERROR · "+String(event.error||"TRY AGAIN").toUpperCase();
   };
   recognition.onend=()=>{
     listening=false;$("micButton").classList.remove("listening");$("voiceWave").classList.remove("active");
