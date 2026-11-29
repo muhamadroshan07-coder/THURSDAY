@@ -96,3 +96,21 @@ The site opens to a webcam face-match screen. On first use, allow camera access 
 - Supabase continues to use the existing anonymous session for cloud features; no email address or passkey is requested by this face screen.
 
 The THURSDAY website does not enrol or recognise any other family member in this version.
+
+
+## Spotify account connection (optional)
+
+THURSDAY connects to Spotify with Authorization Code with PKCE. The website never asks for a Spotify password or uses a client secret. The public Spotify Client ID is included in the static site configuration, as expected for a browser-based PKCE client. OAuth tokens stay in the current browser tab's session storage and can be cleared with **DISCONNECT**.
+
+### One-time setup
+
+1. Have a parent or guardian manage the Spotify Developer app and review Spotify's developer terms.
+2. Create a Spotify Developer app with the Web API and register this exact redirect URI: `https://muhamadroshan07-coder.github.io/THURSDAY/`.
+3. In GitHub, open **Settings → Secrets and variables → Actions → Variables** and create `SPOTIFY_CLIENT_ID` with the app's public Client ID. Do not add a Spotify client secret.
+4. Ensure the Spotify account being connected is permitted in the app's user access settings.
+5. After the Pages deployment finishes, reload THURSDAY, click **CONNECT SPOTIFY**, and approve playlist and playback permissions.
+6. Select your default playlist in the Spotify Music selector. Then say “THURSDAY, play my playlist”.
+
+Spotify's current Development Mode requires the app owner to have Premium and limits a new app to five users. Playback-control endpoints also require Premium on the playback account and an available Spotify device. These app-owner and user-access rules are controlled by Spotify. This is a private personal integration, not a public streaming service.
+
+Disconnecting in THURSDAY clears the session from this browser tab. To revoke permission completely, also remove THURSDAY from the account's connected apps in Spotify.
