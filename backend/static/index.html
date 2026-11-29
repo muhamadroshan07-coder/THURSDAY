@@ -55,11 +55,18 @@
   <main class="main-view">
     <header class="topbar">
       <div class="brand-line"><img class="brand-emblem" src="static/thursday-brand.webp" alt="THURSDAY emblem"><div><strong>THURSDAY</strong><small>ADAPTIVE INTELLIGENCE SYSTEM</small></div></div>
-      <div class="topbar-center"><span class="top-status"><i></i><b id="connectionLabel">INITIALISING</b></span><span class="top-divider"></span><span id="clockTime">--:--:--</span></div>
+      <div class="topbar-center"><span class="top-status"><i></i><b id="connectionLabel">INITIALISING</b></span><span class="top-divider"></span><span id="clockTime">--:--:--</span><button class="world-clock-toggle" id="worldClockToggle" type="button" aria-expanded="false" aria-controls="worldClockPanel">WORLD CLOCK</button></div>
       <button id="greetingButton" class="greeting-button" type="button">ENABLE SPOKEN GREETING</button><button id="lockButton" class="greeting-button lock-button" type="button" aria-label="Lock THURSDAY">LOCK</button>
       <button class="profile-chip" id="voiceStatus" type="button" aria-label="Voice status"><span class="profile-avatar"><img src="static/thursday-icon.svg" alt=""></span><span><b>VOICE CHANNEL</b><small id="voiceState">VOICE STANDBY</small></span><span class="profile-dot"></span></button>
     </header>
-
+    <section class="world-clock-panel" id="worldClockPanel" hidden aria-label="World clock">
+      <div class="world-clock-panel-heading"><div><span class="overline">THURSDAY / GLOBAL TIME</span><h2>World Clock</h2><p>Live time in different countries, automatically adjusted for daylight-saving changes.</p></div>
+      <label class="world-clock-format-label" for="worldClockFormat">TIME FORMAT<select id="worldClockFormat"><option value="24h">24-hour</option><option value="12h">12-hour AM/PM</option></select></label></div>
+      <div class="world-clock-controls"><label for="worldClockAddSelect">ADD A CITY<select id="worldClockAddSelect">
+        <option value="">Choose a city…</option><option value="Asia/Dubai">Dubai · UAE</option><option value="Asia/Singapore">Singapore</option><option value="Asia/Tokyo">Tokyo · Japan</option><option value="Europe/London">London · UK</option><option value="Europe/Paris">Paris · France</option><option value="Europe/Berlin">Berlin · Germany</option><option value="America/New_York">New York · USA</option><option value="America/Los_Angeles">Los Angeles · USA</option><option value="America/Toronto">Toronto · Canada</option><option value="Australia/Sydney">Sydney · Australia</option><option value="Pacific/Auckland">Auckland · New Zealand</option><option value="Asia/Colombo">Colombo · Sri Lanka</option><option value="Asia/Riyadh">Riyadh · Saudi Arabia</option>
+      </select></label><button class="quiet-button" id="worldClockAddButton" type="button">＋ ADD CLOCK</button><small id="worldClockSyncStatus">Using device time · check automatic date/time if incorrect</small></div>
+      <div class="world-clock-grid" id="worldClockGrid" aria-live="polite"></div>
+    </section>
     <section class="hero" id="heroView">
       <div class="hero-copy"><span class="overline"><span class="tiny-pulse"></span> PERSONAL INTELLIGENCE / ONLINE</span><h1 id="greetingText">Good evening.</h1><p id="greetingSub">I'm here. What would you like to work on?</p></div>
       <div class="core-wrap" id="coreWrap" role="button" tabindex="0" title="Start or end a voice session" aria-label="Start or end a voice session">
@@ -219,5 +226,5 @@
     </form>
   </section>
 </div>
-<script src="static/csv-analysis.js?v=1"></script><script src="static/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script><script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script><script src="static/auth-gate.js?v=3"></script><script src="static/script.js?v=18"></script><script src="static/premium-controls.js"></script><script src="static/sonar-interface.js?v=1"></script><script src="static/calendar.js?v=7"></script>
+<script src="static/csv-analysis.js?v=1"></script><script src="static/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script><script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script><script src="static/auth-gate.js?v=3"></script><script src="static/script.js?v=19"></script><script src="static/premium-controls.js"></script><script src="static/sonar-interface.js?v=1"></script><script src="static/calendar.js?v=7"></script>
 </body></html>
