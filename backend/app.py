@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from backend.providers import ProviderClient, ProviderError
 from backend.config import PROVIDERS
-from backend.google_integration import build_google_assistant_context, router as google_router, set_google_session_cookie
+from backend.google_integration import build_google_assistant_context, google_is_configured, router as google_router, set_google_session_cookie
 
 app = FastAPI(title="THURSDAY", version="0.2.0")
 static_dir = Path(__file__).resolve().parent / "static"
