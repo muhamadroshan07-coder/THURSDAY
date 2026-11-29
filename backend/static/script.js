@@ -432,12 +432,82 @@ function setState(state,label){
   if($("coreState"))$("coreState").textContent=label||state.toUpperCase();
   if($("orbStateLabel"))$("orbStateLabel").textContent=(label||state).toUpperCase();
 }
+const WC_CITIES=[
+ {z:"Asia/Kolkata",n:"Chennai / India",a:["india","chennai","mumbai","delhi","kolkata","bengaluru"]},
+ {z:"Asia/Dubai",n:"Dubai / UAE",a:["dubai","uae"]},
+ {z:"Asia/Singapore",n:"Singapore",a:["singapore"]},
+ {z:"Asia/Tokyo",n:"Tokyo / Japan",a:["tokyo","japan"]},
+ {z:"Europe/London",n:"London / UK",a:["london","uk","britain","england"]},
+ {z:"Europe/Paris",n:"Paris / France",a:["paris","france"]},
+ {z:"Europe/Berlin",n:"Berlin / Germany",a:["berlin","germany"]},
+ {z:"America/New_York",n:"New York / USA",a:["new york","usa","united states"]},
+ {z:"America/Los_Angeles",n:"Los Angeles / USA",a:["los angeles","california"]},
+ {z:"America/Toronto",n:"Toronto / Canada",a:["toronto","canada"]},
+ {z:"Australia/Sydney",n:"Sydney / Australia",a:["sydney","australia"]},
+ {z:"Pacific/Auckland",n:"Auckland / New Zealand",a:["auckland","new zealand"]},
+ {z:"Asia/Colombo",n:"Colombo / Sri Lanka",a:["colombo","sri lanka"]},
+ {z:"Asia/Riyadh",n:"Riyadh / Saudi Arabia",a:["riyadh","saudi arabia"]}
+];
+const WC_KEY="thursday.world-clock-cities";
+const WC_FMT_KEY="thursday.world-clock-format";
+const localZone=()=>Intl.DateTimeFormat().resolvedOptions().timeZone||"Asia/Kolkata";
+let wcFormat=(()=>{try{return localStorage.getItem(WC_FMT_KEY)==="12h"?"12h":"24h"}catch(_){return "24h"}})();
+let wcZones=(()=>{try{const v=JSON.parse(localStorage.getItem(WC_KEY)||"null");if(Array.isArray(v))return [...new Set(v.filter(z=>WC_CITIES.some(c=>c.z===z)&&z!==localZone()))].slice(0,8)}catch(_){}return ["Europe/London","America/New_York","Asia/Dubai","Asia/Singapore","Asia/Tokyo"]})();
+function wcTime(zone){
+ const now=new Date();
+ return {
+  time:new Intl.DateTimeFormat(undefined,{timeZone:zone,hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:wcFormat==="12h"?"h12":"h23"}).format(now),
+  date:new Intl.DateTimeFormat(undefined,{timeZone:zone,weekday:"short",day:"numeric",month:"short",year:"numeric"}).format(now),
+  offset:new Intl.DateTimeFormat("en",{timeZone:zone,timeZoneName:"shortOffset"}).formatToParts(now).find(p=>p.type==="timeZoneName")?.value||zone
+ };
+}
+function wcSave(){try{localStorage.setItem(WC_KEY,JSON.stringify(wcZones));localStorage.setItem(WC_FMT_KEY,wcFormat)}catch(_){}}
+function wcRender(){
+ const grid=$("worldClockGrid");if(!grid)return;grid.replaceChildren();
+ const entries=[{z:localZone(),n:"YOUR LOCAL TIME",local:true},...wcZones.map(z=>({z,n:WC_CITIES.find(c=>c.z===z)?.n||z}))];
+ for(const entry of entries){
+  const card=document.createElement("article");card.className="world-clock-card"+(entry.local?" local-clock-card":"");
+  const head=document.createElement("div");head.className="world-clock-card-head";
+  const name=document.createElement("strong");name.textContent=entry.n;
+  const remove=document.createElement("button");
+  if(!entry.local){remove.type="button";remove.className="world-clock-remove";remove.textContent="×";remove.setAttribute("aria-label","Remove "+entry.n);remove.addEventListener("click",()=>{wcZones=wcZones.filter(z=>z!==entry.z);wcSave();wcRender()});}
+  head.append(name);if(!entry.local)head.append(remove);
+  const time=document.createElement("strong");time.className="world-clock-time";time.dataset.zoneTime=entry.z;
+  const meta=document.createElement("div");meta.className="world-clock-meta";
+  const date=document.createElement("span");date.dataset.zoneDate=entry.z;
+  const offset=document.createElement("span");offset.dataset.zoneOffset=entry.z;
+  meta.append(date,offset);card.append(head,time,meta);grid.append(card);
+ }
+ wcUpdate();
+ const select=$("worldClockAddSelect");if(select){const used=new Set(wcZones);used.add(localZone());Array.from(select.options).forEach(o=>{if(o.value)o.disabled=used.has(o.value)})}
+}
+function wcUpdate(){
+ document.querySelectorAll("[data-zone-time]").forEach(n=>{const v=wcTime(n.dataset.zoneTime);n.textContent=v.time});
+ document.querySelectorAll("[data-zone-date]").forEach(n=>{n.textContent=wcTime(n.dataset.zoneDate).date});
+ document.querySelectorAll("[data-zone-offset]").forEach(n=>{n.textContent=wcTime(n.dataset.zoneOffset).offset});
+}
+function initWorldClock(){
+ const toggle=$("worldClockToggle"),panel=$("worldClockPanel"),select=$("worldClockAddSelect"),add=$("worldClockAddButton"),format=$("worldClockFormat");
+ if(!toggle||!panel)return;
+ toggle.addEventListener("click",()=>{panel.hidden=!panel.hidden;toggle.setAttribute("aria-expanded",String(!panel.hidden));if(!panel.hidden)wcRender()});
+ if(add&&select)add.addEventListener("click",()=>{const z=select.value;if(!z||wcZones.includes(z)||z===localZone())return;if(wcZones.length>=8){const status=$("worldClockSyncStatus");if(status)status.textContent="You can add up to 8 cities.";return}wcZones.push(z);wcSave();wcRender();select.value=""});
+ if(format){format.value=wcFormat;format.addEventListener("change",()=>{wcFormat=format.value==="12h"?"12h":"24h";wcSave();wcUpdate();clock()})}
+ wcRender();window.setInterval(wcUpdate,1000);
+}
+function handleTimeQuery(text){
+ const q=String(text||"").toLowerCase();
+ if(!/\b(time|clock|மணி|நேரம்)\b/.test(q))return false;
+ const match=WC_CITIES.flatMap(c=>c.a.map(alias=>({c,alias}))).sort((x,y)=>y.alias.length-x.alias.length).find(x=>q.includes(x.alias));
+ if(!match)return false;
+ const v=wcTime(match.c.z),answer="It's "+v.time+" on "+v.date+" in "+match.c.n+" ("+v.offset+"), Boss.";
+ messages.push({role:"user",content:text});addMessage("user",text);messages.push({role:"assistant",content:answer});addMessage("assistant",answer);refreshCount();if(speakingEnabled)speakText(answer);return true;
+}
 function clock(){
-  const now=new Date();
-  if($("clockTime"))$("clockTime").textContent=now.toLocaleTimeString([],{hour12:false});
-  const hour=now.getHours();
-  const identityName=window.THURSDAY_IDENTITY?.displayName;
-  if($("greetingText"))$("greetingText").textContent=identityName?`Welcome home, ${identityName}.`:hour<12?"Good morning.":hour<17?"Good afternoon.":"Good evening.";
+ const now=new Date();
+ if($("clockTime"))$("clockTime").textContent=new Intl.DateTimeFormat(undefined,{hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:wcFormat==="12h"?"h12":"h23"}).format(now);
+ const hour=now.getHours(),identityName=window.THURSDAY_IDENTITY?.displayName;
+ if($("greetingText"))$("greetingText").textContent=identityName?"Welcome home, "+identityName+".":hour<12?"Good morning.":hour<17?"Good afternoon.":"Good evening.";
+ wcUpdate();
 }
 function addMessage(role,text,error=false){
   const chat=$("chat"),welcome=chat.querySelector(".welcome-message");
@@ -765,6 +835,7 @@ function initCsvAttachments(){
 async function sendMessage(content){
   if(!content||busy)return;
   if(await handleMediaCommand(content))return;
+  if(handleTimeQuery(content))return;
   const requestedStyle=detectReplyStyleCommand(content);
   if(requestedStyle){applyReplyStyle(requestedStyle,true);return;}
   if(!supabaseClient||!apiOnline){
@@ -956,6 +1027,7 @@ $("voiceStatus").addEventListener("click",toggleVoice);
 $("coreWrap").addEventListener("click",toggleVoice);
 $("coreWrap").addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();toggleVoice();}});
 initCsvAttachments();
+initWorldClock();
 $("commandForm").addEventListener("submit",event=>{event.preventDefault();const value=$("messageInput").value.trim();if(!value)return;$("messageInput").value="";sendMessage(value);});
 $("messageInput").addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();$("commandForm").requestSubmit();}});
 $("clearBtn").addEventListener("click",()=>{
