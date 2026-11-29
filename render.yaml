@@ -16,7 +16,14 @@ services:
         sync: false
       - key: NVIDIA_API_KEY
         sync: false
-      - key: THURSDAY_GOOGLE_CLIENT_ID\n        sync: false\n      - key: THURSDAY_GOOGLE_CLIENT_SECRET\n        sync: false\n      - key: THURSDAY_GOOGLE_TOKEN_KEY\n        sync: false\n      - key: THURSDAY_GOOGLE_REDIRECT_URI\n        value: https://thursday-api-muhamadroshan07.onrender.com/api/google/callback\n      - key: GROQ_MODEL
+      - key: THURSDAY_GOOGLE_CLIENT_ID
+        sync: false
+      - key: THURSDAY_GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: THURSDAY_GOOGLE_TOKEN_KEY
+        sync: false
+      - key: THURSDAY_GOOGLE_REDIRECT_URI
+        value: https://thursday-api-muhamadroshan07.onrender.com/api/google/callback\n      - key: GROQ_MODEL
         value: openai/gpt-oss-120b
       - key: OPENROUTER_MODEL
         value: meta-llama/llama-3.3-70b-instruct
