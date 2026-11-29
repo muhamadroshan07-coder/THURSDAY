@@ -71,19 +71,21 @@ function addMessage(role,text,error=false){
   return row;
 }
 function refreshCount(){if($("messageCounter"))$("messageCounter").textContent=messages.length+" MESSAGES";}
+const VOICE_ACCENT_KEY="thursday.voice-accent.v1";
+let voiceAccent=(()=>{try{const v=localStorage.getItem(VOICE_ACCENT_KEY);return ["auto","ta-IN","en-GB","en-US"].includes(v)?v:"auto"}catch(_){return "auto"}})();
+function effectiveVoiceLocale(style){
+  if(style==="tamil"||style==="tanglish")return "ta-IN";
+  return voiceAccent==="auto"?"en-IN":voiceAccent;
+}
 function voiceQualityScore(voice,style){
   const name=String(voice.name||"").toLowerCase();
   const lang=String(voice.lang||"");
+  const target=effectiveVoiceLocale(style);
   let score=0;
-  if(style==="tamil"){
-    if(/^ta(-IN)?/i.test(lang))score+=100;
-    else if(/^ta/i.test(lang))score+=80;
-  }else{
-    if(/^en-IN/i.test(lang))score+=100;
-    else if(/^en-GB/i.test(lang))score+=85;
-    else if(/^en-US/i.test(lang))score+=75;
-    else if(/^en/i.test(lang))score+=50;
-  }
+  if(target==="ta-IN"){if(/^ta-IN/i.test(lang))score+=120;else if(/^ta/i.test(lang))score+=100;}
+  else if(target==="en-GB"){if(/^en-GB/i.test(lang))score+=120;else if(/^en/i.test(lang))score+=25;}
+  else if(target==="en-US"){if(/^en-US/i.test(lang))score+=120;else if(/^en/i.test(lang))score+=25;}
+  else {if(/^en-IN/i.test(lang))score+=120;else if(/^en/i.test(lang))score+=45;}
   if(/natural|neural|premium|enhanced/.test(name))score+=45;
   if(/google|microsoft|samantha|aria|jenny|sonia|priya|zira/.test(name))score+=20;
   if(/compact|espeak|festival|robot|novelty/.test(name))score-=100;
@@ -97,20 +99,17 @@ function getAvailableSpeechVoices(){
 function refreshVoiceOptions(){
   const select=$("voiceSelect");
   if(!select)return;
-  const voices=getAvailableSpeechVoices();
-  const style=replyStyle;
-  const relevant=voices.filter(v=>style==="tamil"?/^ta/i.test(v.lang):/^en/i.test(v.lang));
+  const voices=getAvailableSpeechVoices(),style=replyStyle,target=effectiveVoiceLocale(style);
+  const relevant=voices.filter(v=>target==="ta-IN"?/^ta/i.test(v.lang):/^en/i.test(v.lang));
   const current=select.value||"auto";
   select.innerHTML="";
-  const auto=document.createElement("option");auto.value="auto";auto.textContent="NATURAL · AUTO";select.appendChild(auto);
-  relevant.sort((a,b)=>voiceQualityScore(b,style)-voiceQualityScore(a,style)).forEach((v)=>{
-    const option=document.createElement("option");
-    option.value=v.name+"|"+v.lang;
-    option.textContent=v.name+" · "+v.lang;
-    select.appendChild(option);
+  const auto=document.createElement("option");auto.value="auto";auto.textContent="BEST AVAILABLE · AUTO";select.appendChild(auto);
+  relevant.sort((a,b)=>voiceQualityScore(b,style)-voiceQualityScore(a,style)).forEach(v=>{
+    const option=document.createElement("option");option.value=v.name+"|"+v.lang;option.textContent=v.name+" · "+v.lang;select.appendChild(option);
   });
-  if([...select.options].some(o=>o.value===current))select.value=current;
-  else select.value="auto";
+  select.value=[...select.options].some(o=>o.value===current)?current:"auto";
+  const accent=$("voiceAccentSelect");
+  if(accent){accent.value=style==="tamil"||style==="tanglish"?"ta-IN":voiceAccent;accent.disabled=style==="tamil"||style==="tanglish";accent.title=accent.disabled?"Tamil voice is selected automatically for Tamil and Tanglish.":"Choose British, American, or automatic English voice.";}
 }
 function chooseFriendlyVoice(voices,style){
   const select=$("voiceSelect");
@@ -129,7 +128,7 @@ function speakText(text,force=false){
   utterance.rate=0.96;
   utterance.pitch=1.0;
   utterance.volume=1;
-  utterance.lang=replyStyle==="tamil"?"ta-IN":"en-IN";
+  utterance.lang=effectiveVoiceLocale(replyStyle);
   const voices=getAvailableSpeechVoices();
   const voice=chooseFriendlyVoice(voices,replyStyle);
   if(voice){utterance.voice=voice;utterance.lang=voice.lang||utterance.lang;}
@@ -524,7 +523,8 @@ document.querySelectorAll(".rail-link[data-view]").forEach(button=>button.addEve
   else if(view==="home")window.scrollTo({top:0,behavior:"smooth"});
 }));
 $("refreshSystems").addEventListener("click",()=>{checkStatus();});
-$("responseStyleSelect")?.addEventListener("change",()=>applyReplyStyle($("responseStyleSelect").value));
+$("responseStyleSelect")?.addEventListener("change",()=>{applyReplyStyle($("responseStyleSelect").value);refreshVoiceOptions();});
+$("voiceAccentSelect")?.addEventListener("change",()=>{voiceAccent=$("voiceAccentSelect").value;try{localStorage.setItem(VOICE_ACCENT_KEY,voiceAccent)}catch(_){}refreshVoiceOptions();if($("voiceSelect"))$("voiceSelect").value="auto";});
 $("voiceSelect")?.addEventListener("change",()=>{try{localStorage.setItem("thursday.voice-choice.v1",$("voiceSelect").value)}catch(_){}});
 if("speechSynthesis" in window){
   window.speechSynthesis.addEventListener?.("voiceschanged",refreshVoiceOptions);
@@ -535,6 +535,7 @@ if("speechSynthesis" in window){
   }catch(_){}
 }
 applyReplyStyle(replyStyle);
+refreshVoiceOptions();
 $("providerSelect").addEventListener("change",syncModelControl);
 $("modelSelect").addEventListener("change",saveModelPreference);
 syncModelControl();
