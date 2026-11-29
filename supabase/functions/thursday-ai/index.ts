@@ -52,12 +52,12 @@ const PROVIDERS = {
   aimlapi: {
     env: "AIML_API_KEY",
     url: "https://api.aimlapi.com/v1/chat/completions",
-    model: "google/gemma-3-4b-it",
+    model: "gpt-4o",
   },
   groq: {
     env: "GROQ_API_KEY",
     url: "https://api.groq.com/openai/v1/chat/completions",
-    model: "openai/gpt-oss-120b",
+    model: "llama-3.3-70b-versatile",
   },
   openrouter: {
     env: "OPENROUTER_API_KEY",
@@ -67,12 +67,12 @@ const PROVIDERS = {
   requesty: {
     env: "REQUESTY_API_KEY",
     url: "https://router.requesty.ai/v1/chat/completions",
-    model: "openai/gpt-4o",
+    model: "openai/gpt-4.1-mini",
   },
   vercel: {
     env: "VERCEL_AI_GATEWAY_API_KEY",
     url: "https://ai-gateway.vercel.sh/v1/chat/completions",
-    model: "anthropic/claude-sonnet-4.6",
+    model: "openai/gpt-4o-mini",
   },
 };
 
