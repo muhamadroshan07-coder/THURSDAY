@@ -1,47 +1,49 @@
 name: Deploy THURSDAY website
-
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: read
   pages: write
   id-token: write
-
 concurrency:
   group: pages
   cancel-in-progress: true
-
 jobs:
   deploy:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
         with:
           enablement: true
-
-      - name: Prepare website files
+      - name: Prepare website and public Supabase config
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
         run: |
           mkdir -p _site/static
           cp backend/static/index.html _site/index.html
           cp backend/static/style.css backend/static/script.js _site/static/
-
+          python - <<'PY'
+          import json, os
+          cfg = {
+            "supabaseUrl": os.environ.get("SUPABASE_URL", ""),
+            "supabasePublishableKey": os.environ.get("SUPABASE_PUBLISHABLE_KEY", ""),
+          }
+          with open("_site/static/config.js", "w", encoding="utf-8") as f:
+            f.write("window.THURSDAY_CONFIG = " + json.dumps(cfg) + ";\\n")
+          PY
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
         with:
           path: _site
-
       - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v4
