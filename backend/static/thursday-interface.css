@@ -33,3 +33,27 @@ body[data-state="listening"] .signal-aperture{filter:drop-shadow(0 0 22px rgba(9
 @media(max-width:850px){.main-view{grid-template-columns:minmax(0,1fr);grid-template-rows:70px auto auto;gap:0;padding:0 22px 28px}.topbar{grid-column:1;grid-row:1;height:70px}.hero{grid-column:1;grid-row:2;height:auto;min-height:560px;padding:28px 0 18px}.hero-copy{text-align:center}.hero-copy .overline{justify-content:center}.hero p{margin:0 auto}.core-wrap{max-width:650px;align-self:center}.conversation{grid-column:1;grid-row:3;height:700px;min-height:680px;padding:23px 0 0;border-left:0;border-top:1px solid var(--line)}.chat-window{min-height:300px}}
 @media(max-width:640px){.app-shell{display:block}.rail{position:sticky;top:0;z-index:30;width:auto;height:62px;min-height:62px;flex-direction:row;justify-content:space-between;align-items:center;padding:8px 14px;border-right:0;border-bottom:1px solid rgba(132,190,180,.14)}.brand-lockup{justify-content:flex-start;padding:0}.monogram{width:39px;height:39px}.brand-copy{display:block}.rail-section,.rail-spacer{display:none}.rail-footer{width:auto;display:flex;align-items:center;gap:7px;padding:0;border:0}.rail-connection{display:none}.rail-theme{font-size:13px}.rail-version{display:none}.main-view{padding:0 14px 22px;grid-template-rows:64px auto auto}.topbar{height:64px;gap:7px}.brand-line{gap:6px}.brand-line strong{font-size:9px;letter-spacing:1.5px}.brand-line small{font-size:5px;letter-spacing:.7px}.brand-emblem{width:23px;height:23px}.topbar-center{display:none}.greeting-button{padding:7px 8px;font-size:5px;letter-spacing:.5px}.profile-chip{padding:4px 6px;gap:5px}.profile-chip>span:nth-child(2){display:none}.profile-avatar{width:25px;height:25px}.hero{min-height:510px;padding:26px 0 13px;gap:13px}.hero h1{font-size:33px}.hero p{font-size:11px}.core-wrap{min-height:345px;padding:10px 0}.field-heading,.field-footer{padding:0 5px;font-size:5px;letter-spacing:.8px}.signal-stage{height:295px}.signal-rings{width:245px;height:200px}.signal-aperture{width:188px;height:127px}.signal-spine{height:85px}.field-marker{padding:6px 7px}.field-marker span,.field-marker small{font-size:5px}.field-marker b{font-size:5px}.marker-left{left:0;top:48px}.marker-right{right:0;top:58px}.marker-bottom{left:2px;bottom:14px}.field-coordinates{right:2px;bottom:12px;font-size:5px}.quick-prompts{justify-content:center}.quick-prompts button{font-size:8px;padding:8px}.conversation{height:720px;min-height:700px;padding-top:18px}.conversation-head{align-items:flex-start;gap:8px}.conversation-head h2{font-size:19px}.conversation-head p{max-width:220px;font-size:8px}.quiet-button{padding:7px 8px;font-size:6px}.chat-window{min-height:350px;padding-top:17px}.composer-shell{padding:10px;border-radius:11px}.composer-tools{align-items:flex-start;flex-wrap:wrap}.route-control{width:100%;justify-content:space-between}.composer-right{width:100%;justify-content:space-between}.mic-button{flex:1}.toggle-button{flex:none}.command-form textarea{min-height:48px;padding:12px 10px;font-size:11px}.command-form button{width:43px;height:43px}.composer-foot{font-size:5px;letter-spacing:.4px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+/* Native Google account controls */
+.brand-emblem{width:42px;height:42px;border-radius:50%;object-fit:cover;filter:drop-shadow(0 0 12px rgba(95,157,255,.34))}
+.monogram{width:49px;height:49px;border-radius:50%;border-color:rgba(121,161,255,.55);box-shadow:0 0 26px rgba(82,116,255,.18)}
+.monogram img{padding:0;object-fit:cover}
+.google-card{display:grid;gap:12px}
+.google-account-state{display:flex;align-items:center;gap:10px;padding:4px 0}
+.google-status-dot{width:8px;height:8px;border-radius:50%;background:#e2a35b;box-shadow:0 0 12px rgba(226,163,91,.45)}
+.google-status-dot.connected{background:#76e5b0;box-shadow:0 0 12px rgba(118,229,176,.55)}
+.google-account-state strong{display:block;font-size:9px;letter-spacing:1px}
+.google-account-state small{display:block;margin-top:4px;color:#78918d;font-size:8px;letter-spacing:.8px}
+.google-connect-button,.google-actions button{width:100%;padding:10px;border:1px solid rgba(118,229,209,.25);border-radius:9px;background:rgba(45,128,118,.12);color:#c5eee6;font-size:8px;letter-spacing:1px}
+.google-connect-button:hover,.google-actions button:hover{background:rgba(45,128,118,.22);border-color:rgba(118,229,209,.5)}
+.google-connect-button:disabled{opacity:.5;cursor:not-allowed}
+.google-actions{display:grid;gap:7px}
+.google-actions[hidden],.google-connect-button[hidden]{display:none}
+.google-actions button:last-child{border-color:rgba(220,130,130,.2);color:#dba6a6;background:rgba(120,48,48,.08)}
+.google-footnote{margin:0;color:#738a86;font-size:8px;line-height:1.65}
+.google-results{max-height:240px;overflow:auto}
+.google-result-list{display:grid;gap:8px}
+.google-result-item{padding:9px;border:1px solid var(--line);border-radius:9px;background:rgba(4,13,18,.5)}
+.google-result-item strong{display:block;color:#dcebe6;font-size:9px;line-height:1.5}
+.google-result-item small{display:block;margin-top:4px;color:#7f9b94;font-size:8px}
+.google-result-item p{margin:6px 0 0;color:#9ab0a9;font-size:8px;line-height:1.5}
+.google-results>p{color:#a9c1ba;font-size:9px;line-height:1.5}
