@@ -21,7 +21,7 @@ CLIENT_SECRET = "THURSDAY_GOOGLE_CLIENT_SECRET"
 TOKEN_KEY = "THURSDAY_GOOGLE_TOKEN_KEY"
 REDIRECT_URI = os.getenv(
     "THURSDAY_GOOGLE_REDIRECT_URI",
-    "https://thursday-api-muhamadroshan07.onrender.com/api/google/callback",
+    "http://127.0.0.1:8000/api/google/callback",
 ).strip()
 AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -86,12 +86,9 @@ def _read_session(request: Request) -> dict[str, Any] | None:
 def set_google_session_cookie(response: JSONResponse | RedirectResponse,
                               session: dict[str, Any], request: Request) -> None:
     token = _fernet().encrypt(json.dumps(session, separators=(",", ":")).encode()).decode("ascii")
-    cross_site = os.getenv("THURSDAY_CROSS_SITE_COOKIES", "").strip().lower() in {"1", "true", "yes"}
     response.set_cookie(
         SESSION_COOKIE, token, max_age=SESSION_TTL, httponly=True,
-        secure=True if cross_site or os.getenv("RENDER") else _secure(request),
-        samesite="none" if cross_site or os.getenv("RENDER") else "lax",
-        path="/",
+        secure=_secure(request), samesite="lax", path="/",
     )
 
 
@@ -162,7 +159,7 @@ async def google_connect(request: Request):
         raise HTTPException(
             503,
             "Add THURSDAY_GOOGLE_CLIENT_ID, THURSDAY_GOOGLE_CLIENT_SECRET, and "
-            "THURSDAY_GOOGLE_TOKEN_KEY to the private Render environment first.",
+            "THURSDAY_GOOGLE_TOKEN_KEY to the private local backend environment first.",
         )
     state = secrets.token_urlsafe(32)
     signed_state = _signer().dumps({"state": state, "created": int(time.time())})
