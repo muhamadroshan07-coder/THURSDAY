@@ -61,7 +61,7 @@ jobs:
         run: |
           mkdir -p _site/static
           cp backend/static/index.html _site/index.html
-          cp backend/static/style.css backend/static/script.js backend/static/thursday-icon.svg _site/static/
+          cp backend/static/style.css backend/static/thursday-interface.css backend/static/script.js backend/static/thursday-icon.svg _site/static/
           python - <<'PY'
           import json, os
           supabase_url = os.environ.get("SUPABASE_URL", "").strip()
