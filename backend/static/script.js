@@ -27,6 +27,7 @@ function applyReplyStyle(value,announce=false){
   const control=$("responseStyleSelect");if(control)control.value=replyStyle;
   const labels={simple:"Simple English",tanglish:"Tanglish",tamil:"Tamil"};
   if($("micHint"))$("micHint").textContent="REPLY STYLE · "+labels[replyStyle].toUpperCase();
+  syncRecognitionLocale();
   if(announce)addMessage("assistant",replyStyle==="tanglish"?"Seri Boss! Inime Tanglish-la simple-ah pesuren.":"Okay, Boss. Reply style changed to "+labels[replyStyle]+".");
 }
 function detectReplyStyleCommand(text){
@@ -35,6 +36,84 @@ function detectReplyStyleCommand(text){
   if(/\b(talk in tamil|speak in tamil|reply in tamil|தமிழில் பேசு)\b/.test(t))return "tamil";
   if(/\b(talk in english|speak in english|reply in english|simple english)\b/.test(t))return "simple";
   return null;
+}
+
+function effectiveRecognitionLocale(){
+  if(replyStyle==="tamil")return "ta-IN";
+  if(replyStyle==="tanglish")return "en-IN";
+  return voiceAccent==="auto"?"en-IN":voiceAccent;
+}
+function syncRecognitionLocale(){
+  if(recognition){
+    try{recognition.lang=effectiveRecognitionLocale();}catch(_){}
+  }
+}
+function parseSpotifyCommand(input){
+  const text=String(input||"").trim();
+  const lower=text.toLowerCase();
+  if(!text)return null;
+  const hasSpotify=/spotify|ஸ்பாட்டிஃபை/i.test(text);
+  const openIntent=/(?:open|launch|start|திற|ஓபன்|open\s*pannu|open\s*pan|thira)/i.test(text);
+  if(hasSpotify&&openIntent){
+    return {url:"https://open.spotify.com/",message:"Sure, Boss. Opening Spotify."};
+  }
+  const playlistIntent=/(?:playlist|playlists|my songs|liked songs|என்னோட பிளேலிஸ்ட்|என் பிளேலிஸ்ட்|என்னுடைய பிளேலிஸ்ட்)/i.test(text);
+  const playIntent=/(?:play|open|start|ப்ளே|பாடு|பண்ணு|pannu|panunga)/i.test(text);
+  if(playlistIntent&&playIntent){
+    return {url:"https://open.spotify.com/collection/playlists",message:"Opening your Spotify playlists, Boss. Choose your playlist and press Play."};
+  }
+  if(hasSpotify&&/\b(my music|my library|my playlists|library)\b/i.test(text)){
+    return {url:"https://open.spotify.com/collection/playlists",message:"Opening your Spotify playlists, Boss."};
+  }
+  let query="";
+  const englishMatch=text.match(/^(?:hey\s+)?(?:spotify\s+)?(?:please\s+)?(?:play|search for|find)\s+(.+?)(?:\s+(?:on|in)\s+spotify)?[.!?]*$/i);
+  const tanglishMatch=text.match(/^(?:spotify[- ]?la\s+)?(.+?)\s+(?:play|ப்ளே)\s+(?:pannu|pan|பண்ணு|பண்ணுங்க)[.!?]*$/i);
+  if(englishMatch)query=englishMatch[1].trim();
+  else if(tanglishMatch)query=tanglishMatch[1].trim();
+  else if(hasSpotify){
+    const spotifySearch=text.match(/spotify\s+(?:search|find|play)\s+(.+)$/i);
+    if(spotifySearch)query=spotifySearch[1].trim();
+  }
+  query=query.replace(/^(?:the song|song|track)\s+/i,"").replace(/[.!?]+$/,"").trim();
+  if(query&&query.length>=2&&!/^(my playlist|my playlists|playlist|music|songs)$/i.test(query)){
+    return {url:"https://open.spotify.com/search/"+encodeURIComponent(query),message:"Searching Spotify for "+query+", Boss. Choose the correct track and press Play."};
+  }
+  if(hasSpotify&&/(?:play|music|song|பாட்டு|பாடல்)/i.test(text)){
+    return {url:"https://open.spotify.com/",message:"Opening Spotify, Boss. Tell me the song name to search for it."};
+  }
+  return null;
+}
+function handleSpotifyCommand(input){
+  const action=parseSpotifyCommand(input);
+  if(!action)return false;
+  const row=addMessage("assistant",action.message);
+  const link=document.createElement("a");
+  link.className="thursday-open-website";
+  link.href=action.url;
+  link.target="_blank";
+  link.rel="noopener noreferrer";
+  link.textContent="♫ OPEN IN SPOTIFY";
+  link.setAttribute("aria-label","Open Spotify");
+  row.querySelector(".message-bubble")?.appendChild(link);
+  // Attempt to open immediately while the command still has a user gesture.
+  // Keep the visible link as a fallback when the browser blocks pop-ups.
+  try{window.open(action.url,"_blank","noopener,noreferrer");}catch(_){}
+  messages.push({role:"assistant",content:action.message});
+  refreshCount();
+  if(speakingEnabled)speakText(action.message);
+  return true;
+}
+function bestSpeechTranscript(result){
+  const candidates=[];
+  for(let i=0;i<result.length;i++){
+    const item=result[i];
+    const text=String(item?.transcript||"").trim();
+    if(!text)continue;
+    const command=/spotify|play|playlist|song|music|open|pause|next|search|ப்ளே|பாட்டு|பாடல்|ஸ்பாட்டிஃபை|ஓபன்|பண்ணு/i.test(text)?0.35:0;
+    candidates.push({text,score:(Number(item.confidence)||0)+command});
+  }
+  candidates.sort((a,b)=>b.score-a.score);
+  return candidates[0]?.text||"";
 }
 
 let supabaseClient = null;
@@ -377,6 +456,7 @@ function initCsvAttachments(){
 
 async function sendMessage(content){
   if(!content||busy)return;
+  if(handleSpotifyCommand(content))return;
   const requestedStyle=detectReplyStyleCommand(content);
   if(requestedStyle){applyReplyStyle(requestedStyle,true);return;}
   if(!supabaseClient||!apiOnline){
@@ -480,7 +560,7 @@ function toggleVoice(){
 }
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(SpeechRecognition){
-  recognition=new SpeechRecognition();recognition.lang="en-IN";recognition.interimResults=true;recognition.continuous=true;
+  recognition=new SpeechRecognition();recognition.lang=effectiveRecognitionLocale();recognition.interimResults=true;recognition.continuous=true;recognition.maxAlternatives=4;
   recognition.onstart=()=>{
     listening=true;$("micButton").classList.add("listening","session-active");
     $("micButton").setAttribute("aria-pressed","true");$("voiceState").textContent="LISTENING";
@@ -490,7 +570,7 @@ if(SpeechRecognition){
   recognition.onresult=event=>{
     let finalText="",interim="";
     for(let i=event.resultIndex;i<event.results.length;i++){
-      if(event.results[i].isFinal)finalText+=event.results[i][0].transcript;else interim+=event.results[i][0].transcript;
+      if(event.results[i].isFinal)finalText+=bestSpeechTranscript(event.results[i]);else interim+=bestSpeechTranscript(event.results[i]);
     }
     if(interim)$("micHint").textContent="HEARING · "+interim.slice(0,100);
     if(finalText.trim()){
