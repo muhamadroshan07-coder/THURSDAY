@@ -21,6 +21,8 @@ jobs:
         run: |
           node --check backend/static/auth-gate.js
           node --check backend/static/script.js
+          node --check browser-extension/thursday-helper.js
+          python -m json.tool browser-extension/manifest.json > /dev/null
           node --check backend/static/csv-analysis.js
           node --check backend/static/csv-analysis-worker.js
           node --check backend/static/calendar.js
@@ -62,7 +64,9 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
         run: |
-          mkdir -p _site/static
+          mkdir -p _site/static _site/browser-extension
+          cp browser-extension/manifest.json browser-extension/thursday-helper.js browser-extension/README.md _site/browser-extension/
+          (cd browser-extension && zip -q -r ../_site/thursday-browser-helper.zip manifest.json thursday-helper.js README.md)
           cp backend/static/index.html _site/index.html
           cp backend/static/calendar-view.html _site/calendar-view.html
           cp backend/static/data-lab.html _site/data-lab.html
