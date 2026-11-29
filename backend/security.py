@@ -1,6 +1,6 @@
 """Small application-layer firewall for THURSDAY.
 
-This is defence in depth for the Free Render deployment; it is not a network
+This is defence in depth for THURSDAY's local FastAPI API; it is not a network
 firewall or a replacement for an upstream WAF.
 """
 from collections import deque
@@ -63,7 +63,6 @@ def _client_ip(scope: dict) -> str:
 
 def _allowed_origins() -> set[str]:
     values = {
-        "https://muhamadroshan07-coder.github.io",
         "http://127.0.0.1:8000",
         "http://localhost:8000",
     }
@@ -164,7 +163,7 @@ class FirewallMiddleware:
                     "form-action 'self' https://accounts.google.com; "
                     "base-uri 'self'; object-src 'none'; frame-ancestors 'none'"
                 )
-                if request.url.scheme == "https" or os.getenv("RENDER"):
+                if request.url.scheme == "https":
                     headers["Strict-Transport-Security"] = (
                         "max-age=31536000; includeSubDomains"
                     )
