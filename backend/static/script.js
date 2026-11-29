@@ -110,5 +110,5 @@ loadGoogleStatus();setInterval(loadGoogleStatus,60000);
 refreshGreetingButton();if(greetingEnabled&&speakingEnabled){window.setTimeout(()=>speakText(greetingLine()),1200);}
 
 window.addEventListener("online",checkStatus);window.addEventListener("offline",renderProviders);
-renderTasks();clock();setInterval(clock,1000);checkStatus();setInterval(checkStatus,60000);initSupabase();
+renderTasks();clock();setInterval(clock,1000);checkStatus();setInterval(checkStatus,60000);window.THURSDAY_SUPABASE_READY=initSupabase();
 })();
