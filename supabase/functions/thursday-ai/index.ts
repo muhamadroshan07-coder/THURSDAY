@@ -535,6 +535,52 @@ Deno.serve(async (request: Request) => {
   if (body.action === "status") {
     return respond({ ok: true, providers: providerStatus() }, 200, origin);
   }
+  if (body.action === "market") {
+    if (!rateLimit(userId)) return respond({ ok: false, error: "Market refresh limit reached. Wait one minute and try again." }, 429, origin);
+    const apiKey = Deno.env.get("TWELVE_DATA_API_KEY");
+    if (!apiKey) return respond({
+      ok: false,
+      error: "TWELVE_DATA_API_KEY is not configured on the THURSDAY server. Add it as a GitHub Actions secret and redeploy the AI gateway."
+    }, 503, origin);
+    const requested = Array.isArray(body.symbols) ? body.symbols.slice(0, 8) : [];
+    const symbols = [...new Set(requested.map((value) => typeof value === "string" ? value.trim().toUpperCase() : "")
+      .filter((value) => /^[A-Z0-9.-]{1,15}$/.test(value)))];
+    if (!symbols.length) return respond({ ok: false, error: "Provide at least one valid stock ticker symbol." }, 400, origin);
+    const quotes = await Promise.all(symbols.map(async (symbol) => {
+      try {
+        const url = new URL("https://api.twelvedata.com/quote");
+        url.searchParams.set("symbol", symbol);
+        url.searchParams.set("apikey", apiKey);
+        const response = await fetch(url, { headers: { "Accept": "application/json" }, signal: AbortSignal.timeout(9000) });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok || payload.status === "error" || payload.code || payload.close == null) {
+          const reason = typeof payload.message === "string" ? payload.message.slice(0, 180) : "Quote unavailable for this symbol or plan.";
+          return { symbol, ok: false, error: reason };
+        }
+        const timestamp = Number(payload.timestamp) || (payload.datetime ? Math.floor(Date.parse(payload.datetime) / 1000) : null);
+        return {
+          symbol,
+          ok: true,
+          price: Number(payload.close),
+          change: Number(payload.change),
+          percentChange: Number(payload.percent_change),
+          currency: typeof payload.currency === "string" ? payload.currency : "USD",
+          exchange: typeof payload.exchange === "string" ? payload.exchange : "—",
+          timestamp: Number.isFinite(timestamp) ? timestamp : null,
+          source: "Twelve Data"
+        };
+      } catch (_error) {
+        return { symbol, ok: false, error: "Quote request timed out or provider unavailable." };
+      }
+    }));
+    return respond({
+      ok: true,
+      source: "Twelve Data",
+      checkedAt: new Date().toISOString(),
+      dataStatus: "provider_quote",
+      quotes
+    }, 200, origin);
+  }
   if (body.action !== "chat") return respond({ ok: false, error: "Unknown action." }, 400, origin);
   if (!rateLimit(userId)) return respond({ ok: false, error: "THURSDAY rate limit reached. Wait one minute and try again." }, 429, origin);
 
