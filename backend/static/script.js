@@ -764,7 +764,7 @@ function initCsvAttachments(){
 
 async function sendMessage(content){
   if(!content||busy)return;
-  if(handleMediaCommand(content))return;
+  if(await handleMediaCommand(content))return;
   const requestedStyle=detectReplyStyleCommand(content);
   if(requestedStyle){applyReplyStyle(requestedStyle,true);return;}
   if(!supabaseClient||!apiOnline){
