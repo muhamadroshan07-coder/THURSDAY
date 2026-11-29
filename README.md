@@ -21,6 +21,25 @@ The Pages frontend is configured to call `https://thursday-api-muhamadroshan07.o
 
 **Free-host note:** Render free web services sleep after 15 minutes without traffic and can take about a minute to wake up. This is suitable for testing, not reliable always-on production use. See [Render's free instance limits](https://render.com/docs/free).
 
+## GitHub Actions configuration
+
+The Pages workflow reads these repository Actions secrets and injects them into the generated browser config at deployment time:
+- `SUPABASE_URL` — THURSDAY's dedicated Supabase project URL.
+- `SUPABASE_PUBLISHABLE_KEY` — that project's public publishable key. Never use a service-role key here.
+
+The workflow now reports whether each name is present in the Actions run summary without displaying either value. The site can still deploy when these are absent, but Supabase-backed memory and live-voice setup will remain unavailable.
+
+The separate, manually triggered Supabase workflow expects:
+- `SUPABASE_ACCESS_TOKEN`
+- `SUPABASE_PROJECT_REF`
+- `SUPABASE_DB_PASSWORD`
+- `OPENAI_API_KEY` (used only by the realtime voice Edge Function)
+- `THURSDAY_VOICE_ACCESS_CODE`
+
+Do not run that backend workflow until the secrets point to a dedicated THURSDAY Supabase project. It applies the THURSDAY schema and deploys the voice function.
+
+Groq, OpenRouter, and NVIDIA API keys belong in the Render service's environment because Render hosts the Python chat API. Adding them only as GitHub Actions secrets does not configure that running Render service. Never publish provider keys in the Pages config.
+
 ## Current capabilities
 - GitHub Pages serves the static THURSDAY interface; the FastAPI chat API runs separately on Render.
 - Text chat supports Groq, OpenRouter and NVIDIA through OpenAI-compatible APIs.

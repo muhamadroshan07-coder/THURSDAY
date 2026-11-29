@@ -23,6 +23,33 @@ jobs:
         run: |
           node --check backend/static/script.js
           python -m compileall -q backend
+      - name: Check website Supabase secrets (names only)
+        id: supabase_secrets
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        shell: bash
+        run: |
+          missing=0
+          if [[ -n "${SUPABASE_URL:-}" ]]; then
+            echo "- `SUPABASE_URL`: configured" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- `SUPABASE_URL`: **missing**" >> "$GITHUB_STEP_SUMMARY"
+            missing=1
+          fi
+          if [[ -n "${SUPABASE_PUBLISHABLE_KEY:-}" ]]; then
+            echo "- `SUPABASE_PUBLISHABLE_KEY`: configured" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- `SUPABASE_PUBLISHABLE_KEY`: **missing**" >> "$GITHUB_STEP_SUMMARY"
+            missing=1
+          fi
+          if [[ "$missing" -eq 0 ]]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+            echo "Both website Supabase settings are available. Values were not printed."
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "One or more website Supabase settings are missing. Pages will still deploy; cloud features remain disabled."
+          fi
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v6
         with:
@@ -37,9 +64,12 @@ jobs:
           cp backend/static/style.css backend/static/script.js backend/static/thursday-icon.svg _site/static/
           python - <<'PY'
           import json, os
+          supabase_url = os.environ.get("SUPABASE_URL", "").strip()
+          publishable_key = os.environ.get("SUPABASE_PUBLISHABLE_KEY", "").strip()
           cfg = {
-            "supabaseUrl": os.environ.get("SUPABASE_URL", ""),
-            "supabasePublishableKey": os.environ.get("SUPABASE_PUBLISHABLE_KEY", ""),
+            "supabaseUrl": supabase_url,
+            "supabasePublishableKey": publishable_key,
+            "supabaseConfigured": bool(supabase_url and publishable_key),
           }
           with open("_site/static/config.js", "w", encoding="utf-8") as f:
             f.write("window.THURSDAY_CONFIG = " + json.dumps(cfg) + ";" + chr(10))
