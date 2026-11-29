@@ -197,55 +197,6 @@ function parseCalendarAction(reply){
   catch(_){throw new Error("THURSDAY could not read the calendar action. Please rephrase the request.");}
 }
 
-function parseCsvRows(text){
-  const rows=[];let row=[],value="",quoted=false;
-  for(let i=0;i<text.length;i++){
-    const c=text[i];
-    if(c==='"'&&quoted&&text[i+1]==='"'){value+='"';i++;}
-    else if(c==='"')quoted=!quoted;
-    else if(c===","&&!quoted){row.push(value);value="";}
-    else if((c==="\n"||c==="\r")&&!quoted){
-      if(c==="\r"&&text[i+1]==="\n")i++;
-      row.push(value);value="";
-      if(row.some(cell=>cell.trim()!==""))rows.push(row);
-      row=[];
-    }else value+=c;
-  }
-  row.push(value);if(row.some(cell=>cell.trim()!==""))rows.push(row);
-  return rows;
-}
-function summarizeCsvFile(file,text){
-  const rows=parseCsvRows(text);
-  if(rows.length<2)throw new Error("The CSV needs a header row and at least one data row.");
-  const headers=rows[0].map((h,i)=>(h.trim()||"column_"+(i+1)).slice(0,100));
-  if(headers.length>100)throw new Error("This CSV has more than 100 columns.");
-  const body=rows.slice(1);
-  if(body.length>100000)throw new Error("This starter upload supports up to 100,000 data rows per CSV.");
-  const columns=headers.map((name,index)=>{
-    const vals=body.map(row=>(row[index]??"").trim());
-    const nonempty=vals.filter(v=>v!=="");
-    const nums=nonempty.map(Number);
-    const numeric=nonempty.length>0&&nums.every(Number.isFinite);
-    const stats=numeric?(()=>{
-      const sorted=[...nums].sort((a,b)=>a-b);
-      const sum=nums.reduce((a,b)=>a+b,0);
-      const q=p=>sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*p))];
-      return {count:nums.length,mean:Number((sum/nums.length).toFixed(4)),min:sorted[0],max:sorted[sorted.length-1],median:q(.5)};
-    })():null;
-    return {name,nonEmpty:nonempty.length,missing:body.length-nonempty.length,numeric,stats};
-  });
-  const sample=body.slice(0,8).map(row=>headers.map((_,i)=>(row[i]??"").slice(0,180)));
-  const summary=[
-    "CSV FILE: "+file.name,
-    "DATA ROWS: "+body.length,
-    "COLUMNS: "+headers.length,
-    "COLUMN SUMMARY:",
-    ...columns.map(c=>"- "+c.name+": "+(c.numeric?"numeric":"text/date")+", missing="+c.missing+(c.stats?", mean="+c.stats.mean+", min="+c.stats.min+", max="+c.stats.max+", median="+c.stats.median:"")),
-    "SAMPLE ROWS (first "+sample.length+"):",
-    JSON.stringify({headers,rows:sample})
-  ].join("\n");
-  return {fileName:file.name,summary:summary.slice(0,7000)};
-}
 function renderDatasetStatus(){
   const label=$("datasetAttachStatus"),clear=$("clearDatasetBtn");
   if(!label||!clear)return;
@@ -258,20 +209,29 @@ function initCsvAttachments(){
   const input=$("datasetCsvInput"),clear=$("clearDatasetBtn");
   if(!input||!clear)return;
   input.addEventListener("change",async()=>{
-    const files=Array.from(input.files||[]);
+    const files=Array.from(input.files||[]).slice(0,3);
     if(!files.length)return;
+    const incoming=[];
     try{
-      const incoming=[];
-      for(const file of files.slice(0,3)){
-        if(file.size>5*1024*1024)throw new Error(file.name+" exceeds the 5 MB per-file limit.");
-        const text=await file.text();
-        incoming.push(summarizeCsvFile(file,text));
+      for(let i=0;i<files.length;i++){
+        const file=files[i];
+        if(!/\.csv$/i.test(file.name))throw new Error(file.name+" is not a CSV file.");
+        if($("micHint"))$("micHint").textContent="STREAMING "+file.name+" · 0%";
+        const result=await window.THURSDAY_CSV_ANALYZER.analyze(file,progress=>{
+          if($("micHint"))$("micHint").textContent="ANALYSING "+file.name+" · "+progress.percent.toFixed(0)+"% · "+progress.rows.toLocaleString()+" ROWS";
+        });
+        incoming.push({
+          fileName:file.name,
+          summary:window.THURSDAY_CSV_ANALYZER.buildContext(result,"general data analysis"),
+          analysis:result
+        });
       }
       uploadedDatasets=incoming;
       renderDatasetStatus();
-      if($("micHint"))$("micHint").textContent="CSV DATA READY · "+uploadedDatasets.length+" FILE(S) WILL BE INCLUDED WITH YOUR NEXT QUESTION";
+      if($("micHint"))$("micHint").textContent=uploadedDatasets.length+" CSV FILE(S) ANALYSED · ASK THURSDAY TO EXPLAIN OR GRAPH THEM";
     }catch(error){
-      addMessage("assistant","I couldn't attach that CSV: "+error.message,true);
+      if($("micHint"))$("micHint").textContent="CSV ANALYSIS FAILED";
+      addMessage("assistant","I couldn't analyse that CSV: "+error.message,true);
     }finally{input.value="";}
   });
   clear.addEventListener("click",()=>{
@@ -305,7 +265,7 @@ async function sendMessage(content){
   try{
     const calendarContext=await getCalendarContext();
     const {data,error}=await supabaseClient.functions.invoke("thursday-ai",{
-      body:{action:"chat",provider,model,messages:messages.slice(-60),calendarContext,datasetContext:uploadedDatasets}
+      body:{action:"chat",provider,model,messages:messages.slice(-60),calendarContext,datasetContext:uploadedDatasets.map(({fileName,summary})=>({fileName,summary}))}
     });
     if(error){
       let detail=error.message||"AI request failed.";
@@ -333,7 +293,14 @@ async function sendMessage(content){
         reply="I couldn't add that calendar block: "+(result.error||"please check the date and time")+".";
       }
     }
-    messages.push({role:"assistant",content:reply});addMessage("assistant",reply);refreshCount();
+    messages.push({role:"assistant",content:reply});const assistantRow=addMessage("assistant",reply);refreshCount();
+    if(uploadedDatasets.length&&window.THURSDAY_CSV_ANALYZER){
+      const report=document.createElement("div");report.className="thursday-attached-data-reports";
+      uploadedDatasets.forEach(dataset=>{
+        if(dataset.analysis)window.THURSDAY_CSV_ANALYZER.createReport(report,dataset.analysis,{title:dataset.fileName});
+      });
+      assistantRow.querySelector(".message-bubble")?.append(report);
+    }
     if($("micHint")&&data.model)$("micHint").textContent="MODEL · "+String(data.model).slice(0,100);
     if(data.provider&&providerNames[data.provider]&&data.provider!==provider&&$("micHint"))$("micHint").textContent="RESPONSE ROUTED THROUGH "+providerNames[data.provider];
     if(speakingEnabled)speakText(reply);else setState("idle","READY");
