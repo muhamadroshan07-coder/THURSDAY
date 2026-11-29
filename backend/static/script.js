@@ -18,6 +18,25 @@ const modelPreferences = (() => {
 })();
 let providerStatus = {}, messages = [], apiOnline = false, busy = false;
 let speakingEnabled = true, voiceSessionActive = false, recognition = null, listening = false;
+const REPLY_STYLE_KEY="thursday.reply-style.v1";
+const REPLY_STYLES={simple:"simple",tanglish:"tanglish",tamil:"tamil"};
+let replyStyle=(()=>{try{const v=localStorage.getItem(REPLY_STYLE_KEY);return REPLY_STYLES[v]?v:"simple"}catch(_){return "simple"}})();
+function applyReplyStyle(value,announce=false){
+  replyStyle=REPLY_STYLES[value]?value:"simple";
+  try{localStorage.setItem(REPLY_STYLE_KEY,replyStyle)}catch(_){}
+  const control=$("responseStyleSelect");if(control)control.value=replyStyle;
+  const labels={simple:"Simple English",tanglish:"Tanglish",tamil:"Tamil"};
+  if($("micHint"))$("micHint").textContent="REPLY STYLE · "+labels[replyStyle].toUpperCase();
+  if(announce)addMessage("assistant",replyStyle==="tanglish"?"Seri Boss! Inime Tanglish-la simple-ah pesuren.":"Okay, Boss. Reply style changed to "+labels[replyStyle]+".");
+}
+function detectReplyStyleCommand(text){
+  const t=String(text||"").toLowerCase().trim();
+  if(/\\b(tanglish|tamil english|talk in tanglish|speak in tanglish)\\b/.test(t)||/தங்கிலீஷ்|டாங்க்லிஷ்/.test(t))return "tanglish";
+  if(/\\b(talk in tamil|speak in tamil|reply in tamil|தமிழில் பேசு)\\b/.test(t))return "tamil";
+  if(/\\b(talk in english|speak in english|reply in english|simple english)\\b/.test(t))return "simple";
+  return null;
+}
+
 let supabaseClient = null;
 let uploadedDatasets = [];
 
@@ -58,8 +77,11 @@ function speakText(text,force=false){
   const utterance=new SpeechSynthesisUtterance(text);
   utterance.rate=.96;utterance.pitch=1;utterance.volume=1;
   const voices=window.speechSynthesis.getVoices();
-  const voice=voices.find(v=>/^en-GB/i.test(v.lang)&&/sonia|daniel|kate|natural|premium|enhanced/i.test(v.name))||
-    voices.find(v=>/^en-GB/i.test(v.lang))||voices.find(v=>/^en-IN/i.test(v.lang));
+  const voice=replyStyle==="tamil"
+    ?(voices.find(v=>/^ta-IN/i.test(v.lang))||voices.find(v=>/^ta/i.test(v.lang)))
+    :replyStyle==="tanglish"
+      ?(voices.find(v=>/^en-IN/i.test(v.lang)&&/natural|premium|enhanced/i.test(v.name))||voices.find(v=>/^en-IN/i.test(v.lang))||voices.find(v=>/^en-GB/i.test(v.lang)))
+      :(voices.find(v=>/^en-GB/i.test(v.lang)&&/sonia|daniel|kate|natural|premium|enhanced/i.test(v.name))||voices.find(v=>/^en-GB/i.test(v.lang))||voices.find(v=>/^en-IN/i.test(v.lang)));
   if(voice)utterance.voice=voice;
   utterance.onstart=()=>{setState("speaking","SPEAKING");if($("voiceState"))$("voiceState").textContent="SPEAKING";if($("stopSpeakingBtn"))$("stopSpeakingBtn").disabled=false;};
   const finish=()=>{if($("stopSpeakingBtn"))$("stopSpeakingBtn").disabled=true;if(voiceSessionActive){setState("listening","LISTENING");if($("voiceState"))$("voiceState").textContent="LISTENING";window.setTimeout(resumeVoice,450);}else{setState("idle","READY");if($("voiceState"))$("voiceState").textContent="VOICE STANDBY";}};
@@ -244,6 +266,8 @@ function initCsvAttachments(){
 
 async function sendMessage(content){
   if(!content||busy)return;
+  const requestedStyle=detectReplyStyleCommand(content);
+  if(requestedStyle){applyReplyStyle(requestedStyle,true);return;}
   if(!supabaseClient||!apiOnline){
     addMessage("assistant","THURSDAY's cloud AI gateway is not connected yet. Check the System connections panel.",true);
     return;
@@ -265,7 +289,7 @@ async function sendMessage(content){
   try{
     const calendarContext=await getCalendarContext();
     const {data,error}=await supabaseClient.functions.invoke("thursday-ai",{
-      body:{action:"chat",provider,model,messages:messages.slice(-60),calendarContext,datasetContext:uploadedDatasets.map(({fileName,summary})=>({fileName,summary}))}
+      body:{action:"chat",provider,model,language:replyStyle,messages:messages.slice(-60),calendarContext,datasetContext:uploadedDatasets.map(({fileName,summary})=>({fileName,summary}))}
     });
     if(error){
       let detail=error.message||"AI request failed.";
@@ -410,6 +434,8 @@ document.querySelectorAll(".rail-link[data-view]").forEach(button=>button.addEve
   else if(view==="home")window.scrollTo({top:0,behavior:"smooth"});
 }));
 $("refreshSystems").addEventListener("click",()=>{checkStatus();});
+$("responseStyleSelect")?.addEventListener("change",()=>applyReplyStyle($("responseStyleSelect").value));
+applyReplyStyle(replyStyle);
 $("providerSelect").addEventListener("change",syncModelControl);
 $("modelSelect").addEventListener("change",saveModelPreference);
 syncModelControl();
@@ -432,12 +458,12 @@ async function initSupabase(){
 let welcomeSpokenForUnlock=false;
 window.addEventListener("thursday:unlocked",()=>{
   welcomeSpokenForUnlock=true;
-  window.setTimeout(()=>speakText("Welcome home, Boss. THURSDAY is ready. What shall we work on today?",true),250);
+  window.setTimeout(()=>speakText(replyStyle==="tanglish"?"Welcome home, Boss! THURSDAY ready-ah irukku. Enna pannalaam?":replyStyle==="tamil"?"வீட்டிற்கு வரவேற்கிறேன், Boss. THURSDAY தயார். என்ன செய்யலாம்?":"Welcome home, Boss. THURSDAY is ready. What shall we work on today?",true),250);
 });
 window.addEventListener("thursday:locked",()=>{welcomeSpokenForUnlock=false;});
 if(window.THURSDAY_UNLOCKED&&!welcomeSpokenForUnlock){
   welcomeSpokenForUnlock=true;
-  window.setTimeout(()=>speakText("Welcome home, Boss. THURSDAY is ready. What shall we work on today?",true),450);
+  window.setTimeout(()=>speakText(replyStyle==="tanglish"?"Welcome home, Boss! THURSDAY ready-ah irukku. Enna pannalaam?":replyStyle==="tamil"?"வீட்டிற்கு வரவேற்கிறேன், Boss. THURSDAY தயார். என்ன செய்யலாம்?":"Welcome home, Boss. THURSDAY is ready. What shall we work on today?",true),450);
 }
 clock();window.setInterval(clock,1000);
 window.THURSDAY_SUPABASE_READY=initSupabase();
