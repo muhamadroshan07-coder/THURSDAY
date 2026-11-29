@@ -21,8 +21,8 @@ jobs:
         run: |
           node --check backend/static/auth-gate.js
           node --check backend/static/script.js
-node --check backend/static/csv-analysis.js
-node --check backend/static/csv-analysis-worker.js
+          node --check backend/static/csv-analysis.js
+          node --check backend/static/csv-analysis-worker.js
           node --check backend/static/calendar.js
           node --check backend/static/sonar-interface.js
           python -m compileall -q backend
