@@ -60,6 +60,7 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          THURSDAY_API_BASE_URL: ${{ secrets.THURSDAY_API_BASE_URL }}
         run: |
           mkdir -p _site/static
           cp backend/static/index.html _site/index.html
