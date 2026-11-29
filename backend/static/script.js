@@ -2,13 +2,15 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const cfg = window.THURSDAY_CONFIG || {};
-const providerNames = {grok:"GROK · xAI",groq:"GROQ",openrouter:"OPENROUTER",nvidia:"NVIDIA",ollama:"OLLAMA"};
+const providerNames = {grok:"GROK · xAI",groq:"GROQ",openrouter:"OPENROUTER",nvidia:"NVIDIA",zai:"Z.AI · GLM",cohere:"COHERE",ollama:"OLLAMA"};
 const MODEL_PREFERENCES_KEY = "thursday.ai.model-preferences.v1";
 const fallbackModels = {
   grok:"grok-4.7",
   groq:"openai/gpt-oss-120b",
   openrouter:"meta-llama/llama-3.3-70b-instruct",
-  nvidia:"deepseek-ai/deepseek-v4-flash"
+  nvidia:"deepseek-ai/deepseek-v4-flash",
+  zai:"glm-5.2",
+  cohere:"command-a-plus-05-2026"
 };
 const modelPreferences = (() => {
   try {
