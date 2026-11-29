@@ -84,36 +84,15 @@ GitHub Pages does not run the Python server. The hosted website uses the Supabas
 - The old private voice-access-code feature has been removed and is not required by the current hosted voice flow.
 
 
-## Secure THURSDAY access (passkeys)
 
-The first page now opens with an identity gate. THURSDAY uses a **WebAuthn passkey** for the unlock step instead of matching a face from the webcam. The operating system may use Face ID, Touch ID, a fingerprint, a device PIN, or a hardware security key. The biometric template and private credential stay with the device/authenticator; the website receives only the signed WebAuthn result.
+## THURSDAY local face welcome screen
 
-### One-time Supabase configuration
+The site opens to a webcam face-match screen. On first use, allow camera access and select **Register my face on this device**. THURSDAY saves a face descriptor (not a photograph) to this browser's IndexedDB. On later visits, the camera checks the live face against that locally saved descriptor and then opens the assistant with **Access granted — Welcome home, Boss**.
 
-Open [THURSDAY Authentication settings](https://supabase.com/dashboard/project/uvggaaxpqispqfcwukmr/auth/providers) and:
+- Camera frames are processed in the browser and are not sent to Supabase or THURSDAY's AI gateway.
+- The face descriptor stays in this browser profile. Clearing site data or using another browser/device means enrolling again.
+- This is a convenience gate only, not Apple Face ID or strong authentication. A photograph/video may fool basic webcam matching. Do not use it to protect sensitive information or rely on it as a secure account login.
+- A browser camera prompt may appear the first time. Camera access requires the HTTPS GitHub Pages site and the user's permission.
+- Supabase continues to use the existing anonymous session for cloud features; no email address or passkey is requested by this face screen.
 
-1. Enable **Anonymous sign-ins** (needed to preserve the current anonymous workspace while it is being upgraded).
-2. Enable **Manual identity linking**.
-3. Make sure email confirmation is enabled and email delivery works.
-4. Add this exact GitHub Pages URL to the allowed redirect URLs: `https://muhamadroshan07-coder.github.io/THURSDAY/`.
-
-Then open [Authentication → Passkeys](https://supabase.com/dashboard/project/uvggaaxpqispqfcwukmr/auth/passkeys), enable passkey authentication, and configure:
-
-- Relying Party display name: `THURSDAY`
-- Relying Party ID: `muhamadroshan07-coder.github.io`
-- Relying Party origins: `https://muhamadroshan07-coder.github.io`
-
-Keep the RP ID stable after enrolling devices. Changing it invalidates previously registered passkeys.
-
-### First-time setup
-
-1. Open the THURSDAY website and enter a display name and email address.
-2. Verify the email using the message Supabase sends. Return to the same THURSDAY browser tab/device.
-3. Select **Register this device** and complete the system passkey prompt.
-4. THURSDAY will show **Access granted — Welcome home, [display name]**. Future visits require the passkey.
-
-### Another family member
-
-Choose **Set up another family member** and let that person enter their own display name and email, verify their own email, and register their own passkey. Your father should complete this himself and consent to using his account/device. A separate Supabase account gives each person a distinct identity; THURSDAY does not identify people by webcam.
-
-**Recovery:** If a device is lost, use another device where the passkey is synced, or the account's normal Supabase recovery process and enrol a replacement passkey. Do not share passkeys or email verification links.
+The THURSDAY website does not enrol or recognise any other family member in this version.

@@ -11,31 +11,26 @@
 </head>
 <body>
 
+
 <div class="identity-gate" id="identityGate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
-  <div class="identity-card">
+  <div class="identity-card face-card">
     <img class="identity-emblem" src="static/thursday-brand.webp" alt="THURSDAY">
-    <div class="identity-kicker"><span></span> PRIVATE ACCESS / PASSKEY AUTHENTICATION</div>
+    <div class="identity-kicker"><span></span> PRIVATE ACCESS / LOCAL FACE CHECK</div>
     <h1>THURSDAY</h1>
-    <h2 id="authTitle">Welcome back.</h2>
-    <p class="identity-description" id="authMessage">Use your device's secure passkey. Your device may verify you with Face ID, Touch ID, a fingerprint, or its PIN.</p>
-    <button class="identity-primary" id="passkeySignIn" type="button" hidden>AUTHENTICATE WITH PASSKEY <span>↗</span></button>
-    <div class="identity-setup" id="identitySetup" hidden>
-      <label for="identityName">DISPLAY NAME</label>
-      <input id="identityName" type="text" maxlength="40" autocomplete="nickname" placeholder="Boss">
-      <label for="identityEmail">EMAIL FOR ACCOUNT RECOVERY</label>
-      <input id="identityEmail" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com">
-      <button class="identity-primary" id="sendIdentityVerification" type="button">VERIFY EMAIL <span>↗</span></button>
+    <h2 id="authTitle">Welcome home, Boss.</h2>
+    <p class="identity-description" id="authMessage">THURSDAY is opening the camera to check the one face enrolled on this device.</p>
+    <div class="face-preview">
+      <video id="faceVideo" autoplay muted playsinline></video>
+      <div class="face-preview-overlay"><span></span> LIVE CAMERA · ON-DEVICE CHECK</div>
     </div>
-    <div class="identity-register" id="identityRegister" hidden>
-      <p class="identity-register-note">Email verified. Register a passkey on this device to unlock THURSDAY on future visits.</p>
-      <button class="identity-primary" id="registerIdentityPasskey" type="button">REGISTER THIS DEVICE <span>↗</span></button>
-    </div>
-    <button class="identity-secondary" id="familySetup" type="button" hidden>SET UP ANOTHER FAMILY MEMBER</button>
-    <div class="identity-status" id="identityStatus" role="status" aria-live="polite">SECURE AUTHENTICATION READY</div>
-    <p class="identity-privacy">Your device performs the biometric check. THURSDAY does not open your webcam, collect face images, or store biometric templates. Use a separate account and passkey for each family member, with their permission.</p>
+    <button class="identity-primary" id="cameraButton" type="button" hidden>ENABLE CAMERA <span>↗</span></button>
+    <button class="identity-primary" id="enrollFace" type="button" hidden>REGISTER MY FACE ON THIS DEVICE <span>↗</span></button>
+    <button class="identity-primary" id="retryFace" type="button" hidden>TRY FACE CHECK AGAIN <span>↗</span></button>
+    <button class="identity-secondary" id="resetFace" type="button" hidden>RESET MY FACE PROFILE</button>
+    <div class="identity-status" id="identityStatus" role="status" aria-live="polite">STARTING LOCAL FACE CHECK…</div>
+    <p class="identity-privacy">Your camera frames and face template stay in this browser; THURSDAY does not upload them. This is a convenience lock, not Apple Face ID or high-security authentication: photos or videos may fool webcam matching. Only enrol your own face, and do not use this to protect sensitive information.</p>
   </div>
 </div>
-
 <div class="app-shell" id="thursdayApp" hidden inert aria-hidden="true">
   <aside class="rail">
     <a class="brand-lockup" href="#" aria-label="THURSDAY home"><span class="monogram"><img src="static/thursday-brand.webp" alt="THURSDAY emblem"></span><span class="brand-copy"><strong>THURSDAY</strong><small>PERSONAL INTELLIGENCE</small></span></a>
@@ -215,5 +210,5 @@
     </form>
   </section>
 </div>
-<script src="static/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script><script src="static/auth-gate.js?v=1"></script><script src="static/script.js?v=6"></script><script src="static/premium-controls.js"></script><script src="static/sonar-interface.js?v=1"></script><script src="static/calendar.js?v=7"></script>
+<script src="static/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script><script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script><script src="static/auth-gate.js?v=2"></script><script src="static/script.js?v=7"></script><script src="static/premium-controls.js"></script><script src="static/sonar-interface.js?v=1"></script><script src="static/calendar.js?v=7"></script>
 </body></html>

@@ -2,11 +2,26 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const cfg = window.THURSDAY_CONFIG || {};
-const MARKER = "thursday.passkey.enrolled.v1";
+const DB_NAME = "THURSDAY_LOCAL_IDENTITY";
+const STORE_NAME = "face_profile";
+const PROFILE_KEY = "boss";
+const MODEL_URL = "https://cdn.jsdelivr.net/gh/cgarciagl/face-api.js@0.22.2/weights";
+const MATCH_LIMIT = 0.54;
 const app = $("thursdayApp");
+const gate = $("identityGate");
+const video = $("faceVideo");
+
 let supabase = null;
 let resolveAuthReady;
 let resolved = false;
+let cameraStream = null;
+let scanTimer = null;
+let scanBusy = false;
+let modelsReady = false;
+let savedDescriptor = null;
+let matchStreak = 0;
+let dbPromise = null;
+let isEnrolling = false;
 
 window.THURSDAY_AUTH_READY = new Promise((resolve) => { resolveAuthReady = resolve; });
 
@@ -20,230 +35,284 @@ function status(message, isError = false) {
   node.textContent = message;
   node.dataset.error = isError ? "true" : "false";
 }
-function showGate({title, message, signIn = false, setup = false, register = false, family = false} = {}) {
-  $("authTitle").textContent = title || "Welcome back.";
-  $("authMessage").textContent = message || "Authenticate with your device's secure passkey to continue.";
-  $("passkeySignIn").hidden = !signIn;
-  $("identitySetup").hidden = !setup;
-  $("identityRegister").hidden = !register;
-  $("familySetup").hidden = !family;
-  $("passkeySignIn").disabled = false;
-  $("sendIdentityVerification").disabled = false;
-  $("registerIdentityPasskey").disabled = false;
+function setButtons({camera=false,enroll=false,retry=false,reset=false}={}) {
+  $("cameraButton").hidden = !camera;
+  $("enrollFace").hidden = !enroll;
+  $("retryFace").hidden = !retry;
+  $("resetFace").hidden = !reset;
 }
-function errorText(error) {
-  const message = String(error?.message || error || "Something went wrong.");
-  if (/manual.*link|identity.*link/i.test(message)) {
-    return message + " — enable Manual identity linking in the THURSDAY Supabase Auth settings.";
-  }
-  if (/passkey_disabled/i.test(message)) {
-    return "Passkeys are not enabled yet. Enable them in the THURSDAY Supabase Authentication → Passkeys settings.";
-  }
-  return message;
-}
-function displayName(user) {
-  const name = user?.user_metadata?.display_name;
-  return typeof name === "string" && name.trim() ? name.trim().slice(0, 40) : "Boss";
-}
-async function getSession() {
-  const {data, error} = await supabase.auth.getSession();
-  if (error) throw error;
-  return data.session || null;
-}
-async function ensureAnonymousSession() {
-  let session = await getSession();
-  if (!session) {
-    const {data, error} = await supabase.auth.signInAnonymously();
-    if (error) throw error;
-    session = data.session;
-  }
-  if (!session) throw new Error("Supabase did not create a setup session.");
-  return session;
-}
-function unlock(user) {
-  const name = displayName(user);
-  window.THURSDAY_IDENTITY = {displayName: name, email: user?.email || null};
-  $("identityGate").classList.add("identity-success");
-  $("authTitle").textContent = "Access granted.";
-  $("authMessage").textContent = "Welcome home, " + name + ".";
-  status("IDENTITY VERIFIED · THURSDAY UNLOCKED");
-  window.setTimeout(() => {
-    $("identityGate").hidden = true;
-    app.hidden = false;
-    app.inert = false;
-    app.setAttribute("aria-hidden", "false");
-    release(supabase);
-    window.dispatchEvent(new CustomEvent("thursday:unlocked"));
-  }, 1050);
-}
-async function beginFamilySetup() {
-  status("CREATING A SEPARATE FAMILY ACCOUNT…");
-  await supabase.auth.signOut({scope: "local"});
-  localStorage.removeItem(MARKER);
-  const session = await ensureAnonymousSession();
-  if (!session.user?.is_anonymous) {
-    throw new Error("A separate setup session could not be created. Sign out of the current account and try again.");
-  }
-  showGate({
-    title: "Set up a family member.",
-    message: "They should complete this step themselves and use their own email and passkey.",
-    setup: true,
-    family: true
+function openDatabase() {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve,reject) => {
+    if (!("indexedDB" in window)) return reject(new Error("This browser cannot store a local face profile."));
+    const request = indexedDB.open(DB_NAME,1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Could not open local face storage."));
   });
-  status("SEPARATE ACCOUNT · FAMILY MEMBER SETUP");
+  return dbPromise;
 }
-async function submitEmailVerification() {
-  const name = $("identityName").value.trim();
-  const email = $("identityEmail").value.trim();
-  if (!name || !email) {
-    status("ENTER A DISPLAY NAME AND EMAIL ADDRESS.", true);
-    return;
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    status("ENTER A VALID EMAIL ADDRESS.", true);
-    return;
-  }
-  const {data: sessionData, error: sessionError} = await supabase.auth.getSession();
-  if (sessionError) throw sessionError;
-  if (!sessionData.session?.user?.is_anonymous) {
-    throw new Error("This setup session is not anonymous. Use the passkey sign-in button for an existing account.");
-  }
-  $("sendIdentityVerification").disabled = true;
-  status("SENDING EMAIL VERIFICATION…");
-  const {error} = await supabase.auth.updateUser(
-    {email, data: {display_name: name}},
-    {emailRedirectTo: window.location.origin + window.location.pathname}
-  );
-  if (error) throw error;
-  showGate({
-    title: "Check your email.",
-    message: "Open the verification message from Supabase on this same device/browser. Return here after verifying; THURSDAY will then let you register a passkey."
+async function readProfile() {
+  const db = await openDatabase();
+  return new Promise((resolve,reject) => {
+    const tx=db.transaction(STORE_NAME,"readonly");
+    const request=tx.objectStore(STORE_NAME).get(PROFILE_KEY);
+    request.onsuccess=()=>resolve(request.result || null);
+    request.onerror=()=>reject(request.error || new Error("Could not read the local face profile."));
   });
-  status("VERIFICATION EMAIL SENT · CHECK YOUR INBOX");
 }
-async function registerPasskey() {
-  $("registerIdentityPasskey").disabled = true;
-  status("WAITING FOR YOUR DEVICE'S SECURE AUTHENTICATOR…");
-  const {data, error} = await supabase.auth.registerPasskey();
-  if (error) throw error;
-  const session = await getSession();
-  if (!session?.user) throw new Error("Passkey registered, but the authenticated session could not be restored. Sign in with your new passkey.");
-  localStorage.setItem(MARKER, "1");
-  status(data?.friendly_name ? "REGISTERED · " + data.friendly_name.toUpperCase() : "PASSKEY REGISTERED");
-  unlock(session.user);
+async function writeProfile(descriptor) {
+  const db=await openDatabase();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(STORE_NAME,"readwrite");
+    tx.objectStore(STORE_NAME).put({descriptor:Array.from(descriptor),createdAt:new Date().toISOString()},PROFILE_KEY);
+    tx.oncomplete=()=>resolve();
+    tx.onerror=()=>reject(tx.error || new Error("Could not save the local face profile."));
+  });
 }
-async function signInWithPasskey() {
-  $("passkeySignIn").disabled = true;
-  status("REQUESTING PASSKEY…");
-  const {data, error} = await supabase.auth.signInWithPasskey();
-  if (error) throw error;
-  if (!data?.user) throw new Error("Passkey authentication completed without a user session.");
-  localStorage.setItem(MARKER, "1");
-  unlock(data.user);
+async function deleteProfile() {
+  const db=await openDatabase();
+  return new Promise((resolve,reject)=>{
+    const tx=db.transaction(STORE_NAME,"readwrite");
+    tx.objectStore(STORE_NAME).delete(PROFILE_KEY);
+    tx.oncomplete=()=>resolve();
+    tx.onerror=()=>reject(tx.error || new Error("Could not reset the local face profile."));
+  });
+}
+function stopCamera() {
+  if(scanTimer) window.clearTimeout(scanTimer);
+  scanTimer=null;
+  if(cameraStream) cameraStream.getTracks().forEach(track=>track.stop());
+  cameraStream=null;
+  video.srcObject=null;
+}
+async function loadModels() {
+  if(modelsReady) return;
+  if(!window.faceapi) throw new Error("The face-matching library did not load. Refresh the page and try again.");
+  status("LOADING FACE-MATCHING MODELS…");
+  await Promise.all([
+    faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+    faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_URL),
+    faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+  ]);
+  modelsReady=true;
+}
+async function startCamera() {
+  if(cameraStream) return;
+  if(!navigator.mediaDevices?.getUserMedia) {
+    throw new Error("Camera access requires HTTPS and a supported browser.");
+  }
+  status("REQUESTING CAMERA PERMISSION…");
+  cameraStream=await navigator.mediaDevices.getUserMedia({
+    audio:false,
+    video:{facingMode:"user",width:{ideal:640},height:{ideal:480}}
+  });
+  video.srcObject=cameraStream;
+  await video.play();
+  status("CAMERA READY · CHECKING FOR ONE FACE…");
+}
+async function detectOneFace() {
+  if(!modelsReady || video.readyState<2 || !video.videoWidth) return null;
+  const detections=await faceapi
+    .detectAllFaces(video,new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:0.55}))
+    .withFaceLandmarks(true)
+    .withFaceDescriptors();
+  if(detections.length!==1) return {count:detections.length};
+  return {count:1,descriptor:detections[0].descriptor};
+}
+function descriptorDistance(a,b) {
+  if(!a || !b || a.length!==b.length) return Infinity;
+  let sum=0;
+  for(let i=0;i<a.length;i++) {
+    const delta=a[i]-b[i];
+    sum+=delta*delta;
+  }
+  return Math.sqrt(sum);
+}
+function delay(ms) { return new Promise(resolve=>window.setTimeout(resolve,ms)); }
+
+async function ensureCloudSession() {
+  if(!cfg.supabaseUrl || !cfg.supabasePublishableKey || !window.supabase?.createClient) {
+    throw new Error("THURSDAY's cloud settings are missing. The face check passed, but the assistant session cannot start yet.");
+  }
+  if(!supabase) {
+    supabase=window.supabase.createClient(cfg.supabaseUrl,cfg.supabasePublishableKey,{
+      auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}
+    });
+  }
+  const {data,error}=await supabase.auth.getSession();
+  if(error) throw error;
+  if(!data.session) {
+    const {data:authData,error:authError}=await supabase.auth.signInAnonymously();
+    if(authError) throw authError;
+    if(!authData.session) throw new Error("THURSDAY could not create its private local workspace session.");
+  }
+  return supabase;
+}
+async function unlock() {
+  stopCamera();
+  status("IDENTITY MATCHED · OPENING THURSDAY");
+  $("authTitle").textContent="Access granted.";
+  $("authMessage").textContent="Welcome home, Boss.";
+  gate.classList.add("identity-success");
+  window.THURSDAY_IDENTITY={displayName:"Boss"};
+  try {
+    await ensureCloudSession();
+    window.THURSDAY_AUTH_CLIENT=supabase;
+    window.setTimeout(()=>{
+      gate.hidden=true;
+      app.hidden=false;
+      app.inert=false;
+      app.setAttribute("aria-hidden","false");
+      release(supabase);
+      window.dispatchEvent(new CustomEvent("thursday:unlocked"));
+    },850);
+  } catch(error) {
+    status(error.message || "THURSDAY could not open its cloud session.",true);
+    $("authTitle").textContent="Face recognised.";
+    $("authMessage").textContent="Your face matched, but THURSDAY's cloud session is not available.";
+    setButtons({retry:true,reset:Boolean(savedDescriptor)});
+  }
+}
+async function scanLoop() {
+  if(!cameraStream || !savedDescriptor || isEnrolling || scanBusy) return;
+  scanBusy=true;
+  try {
+    const result=await detectOneFace();
+    if(!result) {
+      status("POSITION YOUR FACE IN THE CAMERA FRAME…");
+      matchStreak=0;
+    } else if(result.count===0) {
+      status("LOOKING FOR YOUR FACE…");
+      matchStreak=0;
+    } else if(result.count>1) {
+      status("PLEASE STAND ALONE IN THE CAMERA FRAME.");
+      matchStreak=0;
+    } else {
+      const distance=descriptorDistance(savedDescriptor,result.descriptor);
+      if(distance<=MATCH_LIMIT) {
+        matchStreak++;
+        status(matchStreak>=2?"FACE MATCH CONFIRMED…":"FACE MATCH FOUND · VERIFYING…");
+        if(matchStreak>=2) {
+          scanBusy=false;
+          await unlock();
+          return;
+        }
+      } else {
+        matchStreak=0;
+        status("FACE NOT RECOGNISED · TRY AGAIN OR RESET YOUR PROFILE.",true);
+        setButtons({retry:true,reset:true});
+      }
+    }
+  } catch(error) {
+    status(error.message || "Face check failed. Please try again.",true);
+  } finally {
+    scanBusy=false;
+    if(cameraStream && savedDescriptor && !isEnrolling && !gate.hidden) {
+      scanTimer=window.setTimeout(scanLoop,750);
+    }
+  }
+}
+async function beginEnrollment() {
+  if(!cameraStream) await startCamera();
+  isEnrolling=true;
+  setButtons();
+  status("ENROLLING YOUR FACE · KEEP YOUR FACE IN FRAME…");
+  const samples=[];
+  try {
+    for(let i=0;i<5;i++) {
+      await delay(550);
+      const result=await detectOneFace();
+      if(!result || result.count!==1) {
+        throw new Error(result?.count>1?"Only one face should be visible during enrolment.":"No clear face found. Look towards the camera and try again.");
+      }
+      samples.push(Array.from(result.descriptor));
+    }
+    const average=samples[0].map((_,index)=>samples.reduce((sum,row)=>sum+row[index],0)/samples.length);
+    await writeProfile(average);
+    savedDescriptor=average;
+    isEnrolling=false;
+    matchStreak=0;
+    status("FACE PROFILE SAVED ON THIS DEVICE · CHECKING…");
+    setButtons({reset:true});
+    scanLoop();
+  } catch(error) {
+    isEnrolling=false;
+    status(error.message || "Face enrolment failed. Please try again.",true);
+    setButtons({enroll:true,retry:true});
+  }
+}
+async function startOrRetry() {
+  $("cameraButton").disabled=true;
+  $("retryFace").disabled=true;
+  try {
+    await Promise.all([loadModels(),startCamera()]);
+    if(savedDescriptor) {
+      status("CAMERA READY · LOOKING FOR YOUR ENROLLED FACE…");
+      setButtons({reset:true});
+      scanLoop();
+    } else {
+      status("CAMERA READY · ENROL YOUR FACE ONCE.");
+      setButtons({enroll:true});
+    }
+  } catch(error) {
+    status(error.message || "Camera could not start.",true);
+    setButtons({camera:true,retry:true,reset:Boolean(savedDescriptor)});
+  } finally {
+    $("cameraButton").disabled=false;
+    $("retryFace").disabled=false;
+  }
 }
 async function lock() {
-  if (!supabase) return;
-  app.hidden = true;
-  app.inert = true;
-  app.setAttribute("aria-hidden", "true");
-  $("identityGate").hidden = false;
-  $("identityGate").classList.remove("identity-success");
-  await supabase.auth.signOut({scope: "local"});
-  showGate({
-    title: "THURSDAY is locked.",
-    message: "Authenticate with your registered passkey to return to your private workspace.",
-    signIn: true,
-    family: true
-  });
-  status("LOCKED · PASSKEY REQUIRED");
+  if(!supabase) return;
+  app.hidden=true;
+  app.inert=true;
+  app.setAttribute("aria-hidden","true");
+  gate.hidden=false;
+  gate.classList.remove("identity-success");
+  $("authTitle").textContent="Welcome home, Boss.";
+  $("authMessage").textContent="THURSDAY is checking your enrolled face on this device.";
+  matchStreak=0;
+  try {
+    if(!savedDescriptor) savedDescriptor=(await readProfile())?.descriptor || null;
+    await startOrRetry();
+  } catch(error) {
+    status(error.message || "Could not reopen the face check.",true);
+    setButtons({camera:true,enroll:!savedDescriptor,reset:Boolean(savedDescriptor)});
+  }
 }
 async function boot() {
-  if (!cfg.supabaseUrl || !cfg.supabasePublishableKey || !window.supabase?.createClient) {
-    showGate({title: "Connection required.", message: "THURSDAY's Supabase configuration is missing. The site will remain locked until the GitHub Pages build receives the project's public URL and publishable key."});
-    status("SUPABASE CONFIGURATION MISSING", true);
-    $("familySetup").hidden = true;
-    release(null);
-    return;
+  status("STARTING LOCAL FACE CHECK…");
+  try {
+    savedDescriptor=(await readProfile())?.descriptor || null;
+    await startOrRetry();
+    window.THURSDAY_LOCK=lock;
+  } catch(error) {
+    status(error.message || "THURSDAY face access could not start.",true);
+    setButtons({camera:true,enroll:!savedDescriptor,reset:Boolean(savedDescriptor)});
   }
-  supabase = window.supabase.createClient(cfg.supabaseUrl, cfg.supabasePublishableKey, {
-    auth: {
-      persistSession: true,
-      autoRefreshToken: true,
-      detectSessionInUrl: true,
-      experimental: {passkey: true}
-    }
-  });
-  window.THURSDAY_AUTH_CLIENT = supabase;
-  window.THURSDAY_LOCK = lock;
-  $("lockButton")?.addEventListener("click", () => lock().catch((error) => status(errorText(error), true)));
-
-  const hasPasskeyOnThisBrowser = localStorage.getItem(MARKER) === "1";
-  let session = await getSession();
-  if (hasPasskeyOnThisBrowser) {
-    if (session) await supabase.auth.signOut({scope: "local"});
-    showGate({
-      title: "Welcome back.",
-      message: "Use the passkey registered to your THURSDAY account. Your device may verify with Face ID, Touch ID, fingerprint, or PIN.",
-      signIn: true,
-      family: true
-    });
-    status("PASSKEY REQUIRED · PRIVATE WORKSPACE LOCKED");
-    return;
-  }
-
-  if (!session) session = await ensureAnonymousSession();
-  const user = session.user;
-  if (user?.is_anonymous || !user?.email_confirmed_at) {
-    showGate({
-      title: "Let's secure your THURSDAY.",
-      message: "Choose a display name and verify an email first. This upgrades the existing private workspace before a passkey is registered.",
-      signIn: true,
-      setup: true,
-      family: true
-    });
-    status("FIRST-TIME SETUP OR EXISTING PASSKEY SIGN-IN");
-    return;
-  }
-
-  const {data: passkeys, error} = await supabase.auth.passkey.list();
-  if (!error && Array.isArray(passkeys) && passkeys.length) {
-    localStorage.setItem(MARKER, "1");
-    await supabase.auth.signOut({scope: "local"});
-    showGate({title: "Welcome back.", message: "Use your registered passkey to unlock THURSDAY.", signIn: true, family: true});
-    status("PASSKEY REQUIRED · PRIVATE WORKSPACE LOCKED");
-    return;
-  }
-  showGate({
-    title: "One last step.",
-    message: "Your email is verified. Register a device passkey to protect THURSDAY on future visits.",
-    register: true,
-    family: true
-  });
-  status("EMAIL VERIFIED · PASSKEY ENROLMENT READY");
 }
-
-$("sendIdentityVerification").addEventListener("click", () => {
-  submitEmailVerification().catch((error) => status(errorText(error), true));
+$("cameraButton").addEventListener("click",()=>startOrRetry());
+$("retryFace").addEventListener("click",()=>startOrRetry());
+$("enrollFace").addEventListener("click",()=>beginEnrollment());
+$("resetFace").addEventListener("click",async()=>{
+  if(!window.confirm("Delete the face profile stored on this browser and enrol your face again?")) return;
+  try {
+    await deleteProfile();
+    savedDescriptor=null;
+    matchStreak=0;
+    status("LOCAL FACE PROFILE DELETED · ENROL YOUR FACE AGAIN.");
+    setButtons({enroll:true});
+  } catch(error) {
+    status(error.message || "Could not reset the face profile.",true);
+  }
 });
-$("registerIdentityPasskey").addEventListener("click", () => {
-  registerPasskey().catch((error) => {
-    $("registerIdentityPasskey").disabled = false;
-    status(errorText(error), true);
-  });
-});
-$("passkeySignIn").addEventListener("click", () => {
-  signInWithPasskey().catch((error) => {
-    $("passkeySignIn").disabled = false;
-    status(errorText(error), true);
-  });
-});
-$("familySetup").addEventListener("click", () => {
-  beginFamilySetup().catch((error) => status(errorText(error), true));
-});
-
-boot().catch((error) => {
-  showGate({title: "THURSDAY could not start.", message: errorText(error)});
-  status(errorText(error), true);
-  release(null);
+$("lockButton")?.addEventListener("click",()=>lock().catch(error=>status(error.message,true)));
+boot().catch(error=>{
+  status(error.message || "THURSDAY face check could not start.",true);
+  setButtons({camera:true,enroll:!savedDescriptor,reset:Boolean(savedDescriptor)});
 });
 })();
