@@ -17,27 +17,105 @@
   const categories = ["personal", "study", "work", "project", "block"];
   const categoryLabels = {personal:"Personal",study:"Study",work:"Work",project:"Project",block:"Time block"};
 
-  // Storage adapter. Replace with authenticated THURSDAY API calls in the Supabase stage.
+  // Cloud-first storage when the THURSDAY FastAPI and Supabase session are configured.
+  // Local storage remains a fallback so calendar entries remain visible offline.
   const CalendarStore = {
+    async client() {
+      if (window.THURSDAY_SUPABASE_READY) await window.THURSDAY_SUPABASE_READY;
+      return window.THURSDAY_SUPABASE_CLIENT || null;
+    },
+    async request(path, options = {}) {
+      const client = await this.client();
+      const sessionResult = await client?.auth.getSession();
+      const token = sessionResult?.data?.session?.access_token;
+      const apiBase = (window.THURSDAY_CONFIG?.apiBaseUrl || "").replace(/\\/$/, "");
+      if (!client || !token || !apiBase) throw new Error("Cloud calendar is not configured.");
+      const response = await fetch(apiBase + path, {
+        ...options,
+        headers: {
+          "Authorization": "Bearer " + token,
+          "Content-Type": "application/json",
+          ...(options.headers || {})
+        }
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.detail || "Calendar API request failed.");
+      return body;
+    },
+    fromCloud(row) {
+      const local = value => {
+        const d = new Date(value);
+        const pad = n => String(n).padStart(2,"0");
+        return pad(d.getFullYear())+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes());
+      };
+      return {
+        id: row.id, title: row.title, startAt: local(row.start_at), endAt: local(row.end_at),
+        allDay: !!row.all_day, category: row.category, reminderMinutes: row.reminder_minutes || 0,
+        notes: row.notes || "", createdAt: row.created_at, updatedAt: row.updated_at
+      };
+    },
+    toCloud(record) {
+      return {
+        id: record.id,
+        title: record.title,
+        start_at: new Date(record.startAt).toISOString(),
+        end_at: new Date(record.endAt).toISOString(),
+        all_day: !!record.allDay,
+        category: record.category,
+        reminder_minutes: Number(record.reminderMinutes) || 0,
+        notes: record.notes || ""
+      };
+    },
     async list() {
       try {
-        const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-        return Array.isArray(value) ? value : [];
+        const result = await this.request("/api/calendar/events");
+        const cloud = (result.events || []).map(row => this.fromCloud(row));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(cloud));
+        return cloud;
       } catch (error) {
-        console.warn("THURSDAY Calendar: unable to read local events.", error);
+        try {
+          const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+          if (Array.isArray(value)) return value;
+        } catch (_) {}
         return [];
       }
     },
     async save(record) {
-      const items = await this.list();
-      const index = items.findIndex(item => item.id === record.id);
-      if (index < 0) items.push(record); else items[index] = record;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-      return record;
+      try {
+        const result = await this.request("/api/calendar/events", {
+          method: "POST", body: JSON.stringify(this.toCloud(record))
+        });
+        const saved = this.fromCloud(result.event);
+        const items = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        const index = items.findIndex(item => item.id === saved.id);
+        if (index < 0) items.push(saved); else items[index] = saved;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+        return saved;
+      } catch (error) {
+        const items = await this.localList();
+        const index = items.findIndex(item => item.id === record.id);
+        if (index < 0) items.push(record); else items[index] = record;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+        if (window.THURSDAY_CONFIG?.apiBaseUrl) throw error;
+        return record;
+      }
+    },
+    async localList() {
+      try {
+        const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+        return Array.isArray(value) ? value : [];
+      } catch (_) { return []; }
     },
     async remove(id) {
-      const items = await this.list();
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(items.filter(item => item.id !== id)));
+      try {
+        await this.request("/api/calendar/events/" + encodeURIComponent(id), {method:"DELETE"});
+        const items = await this.localList();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items.filter(item => item.id !== id)));
+      } catch (error) {
+        if (window.THURSDAY_CONFIG?.apiBaseUrl) throw error;
+        const items = await this.localList();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items.filter(item => item.id !== id)));
+      }
     }
   };
 
