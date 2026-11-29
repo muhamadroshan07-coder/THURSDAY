@@ -7,10 +7,36 @@
   <title>THURSDAY — Personal Intelligence</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="static/style.css"><link rel="stylesheet" href="static/thursday-interface.css"><link rel="stylesheet" href="static/thursday-premium.css"><link rel="stylesheet" href="static/premium-controls.css"><link rel="stylesheet" href="static/signature-experience.css"><link rel="stylesheet" href="static/calendar.css?v=5"><link rel="stylesheet" href="static/sonar-interface.css?v=1">
+  <link rel="stylesheet" href="static/auth-gate.css?v=1"><link rel="stylesheet" href="static/style.css"><link rel="stylesheet" href="static/thursday-interface.css"><link rel="stylesheet" href="static/thursday-premium.css"><link rel="stylesheet" href="static/premium-controls.css"><link rel="stylesheet" href="static/signature-experience.css"><link rel="stylesheet" href="static/calendar.css?v=5"><link rel="stylesheet" href="static/sonar-interface.css?v=1">
 </head>
 <body>
-<div class="app-shell">
+
+<div class="identity-gate" id="identityGate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="identity-card">
+    <img class="identity-emblem" src="static/thursday-brand.webp" alt="THURSDAY">
+    <div class="identity-kicker"><span></span> PRIVATE ACCESS / PASSKEY AUTHENTICATION</div>
+    <h1>THURSDAY</h1>
+    <h2 id="authTitle">Welcome back.</h2>
+    <p class="identity-description" id="authMessage">Use your device's secure passkey. Your device may verify you with Face ID, Touch ID, a fingerprint, or its PIN.</p>
+    <button class="identity-primary" id="passkeySignIn" type="button" hidden>AUTHENTICATE WITH PASSKEY <span>↗</span></button>
+    <div class="identity-setup" id="identitySetup" hidden>
+      <label for="identityName">DISPLAY NAME</label>
+      <input id="identityName" type="text" maxlength="40" autocomplete="nickname" placeholder="Boss">
+      <label for="identityEmail">EMAIL FOR ACCOUNT RECOVERY</label>
+      <input id="identityEmail" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com">
+      <button class="identity-primary" id="sendIdentityVerification" type="button">VERIFY EMAIL <span>↗</span></button>
+    </div>
+    <div class="identity-register" id="identityRegister" hidden>
+      <p class="identity-register-note">Email verified. Register a passkey on this device to unlock THURSDAY on future visits.</p>
+      <button class="identity-primary" id="registerIdentityPasskey" type="button">REGISTER THIS DEVICE <span>↗</span></button>
+    </div>
+    <button class="identity-secondary" id="familySetup" type="button" hidden>SET UP ANOTHER FAMILY MEMBER</button>
+    <div class="identity-status" id="identityStatus" role="status" aria-live="polite">SECURE AUTHENTICATION READY</div>
+    <p class="identity-privacy">Your device performs the biometric check. THURSDAY does not open your webcam, collect face images, or store biometric templates. Use a separate account and passkey for each family member, with their permission.</p>
+  </div>
+</div>
+
+<div class="app-shell" id="thursdayApp" hidden inert aria-hidden="true">
   <aside class="rail">
     <a class="brand-lockup" href="#" aria-label="THURSDAY home"><span class="monogram"><img src="static/thursday-brand.webp" alt="THURSDAY emblem"></span><span class="brand-copy"><strong>THURSDAY</strong><small>PERSONAL INTELLIGENCE</small></span></a>
     <div class="rail-section"><span class="rail-section-title">YOUR SPACE <i>01</i></span>
@@ -34,7 +60,7 @@
     <header class="topbar">
       <div class="brand-line"><img class="brand-emblem" src="static/thursday-brand.webp" alt="THURSDAY emblem"><div><strong>THURSDAY</strong><small>ADAPTIVE INTELLIGENCE SYSTEM</small></div></div>
       <div class="topbar-center"><span class="top-status"><i></i><b id="connectionLabel">INITIALISING</b></span><span class="top-divider"></span><span id="clockTime">--:--:--</span></div>
-      <button id="greetingButton" class="greeting-button" type="button">ENABLE SPOKEN GREETING</button>
+      <button id="greetingButton" class="greeting-button" type="button">ENABLE SPOKEN GREETING</button><button id="lockButton" class="greeting-button lock-button" type="button" aria-label="Lock THURSDAY">LOCK</button>
       <button class="profile-chip" id="voiceStatus" type="button" aria-label="Voice status"><span class="profile-avatar"><img src="static/thursday-icon.svg" alt=""></span><span><b>VOICE CHANNEL</b><small id="voiceState">VOICE STANDBY</small></span><span class="profile-dot"></span></button>
     </header>
 
@@ -189,5 +215,5 @@
     </form>
   </section>
 </div>
-<script src="static/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0"></script><script src="static/script.js?v=5"></script><script src="static/premium-controls.js"></script><script src="static/sonar-interface.js?v=1"></script><script src="static/calendar.js?v=7"></script>
+<script src="static/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script><script src="static/auth-gate.js?v=1"></script><script src="static/script.js?v=6"></script><script src="static/premium-controls.js"></script><script src="static/sonar-interface.js?v=1"></script><script src="static/calendar.js?v=7"></script>
 </body></html>

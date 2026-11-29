@@ -16,7 +16,8 @@ function clock(){
   const now=new Date();
   if($("clockTime"))$("clockTime").textContent=now.toLocaleTimeString([],{hour12:false});
   const hour=now.getHours();
-  if($("greetingText"))$("greetingText").textContent=hour<12?"Good morning.":hour<17?"Good afternoon.":"Good evening.";
+  const identityName=window.THURSDAY_IDENTITY?.displayName;
+  if($("greetingText"))$("greetingText").textContent=identityName?`Welcome home, ${identityName}.`:hour<12?"Good morning.":hour<17?"Good afternoon.":"Good evening.";
 }
 function addMessage(role,text,error=false){
   const chat=$("chat"),welcome=chat.querySelector(".welcome-message");
@@ -233,35 +234,20 @@ document.querySelectorAll(".rail-link[data-view]").forEach(button=>button.addEve
 }));
 $("refreshSystems").addEventListener("click",()=>{checkStatus();});
 async function initSupabase(){
-  if(!cfg.supabaseUrl||!cfg.supabasePublishableKey||!window.supabase?.createClient){
-    $("supabaseStatus").textContent="NOT CONFIGURED";
-    $("supabaseDetail").textContent="The Pages build did not receive the THURSDAY Supabase URL and publishable key.";
-    window.THURSDAY_SUPABASE_READY=Promise.resolve(null);return null;
-  }
-  try{
-    if(!supabaseClient)supabaseClient=window.supabase.createClient(cfg.supabaseUrl,cfg.supabasePublishableKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
-    const result=await supabaseClient.auth.getSession();
-    if(result.error)throw result.error;
-    let session=result.data?.session;
-    if(!session){
-      const auth=await supabaseClient.auth.signInAnonymously();
-      if(auth.error)throw auth.error;
-      session=auth.data.session;
-    }
-    if(!session)throw new Error("Supabase did not return a session.");
-    window.THURSDAY_SUPABASE_CLIENT=supabaseClient;
-    window.THURSDAY_SUPABASE_READY=Promise.resolve(supabaseClient);
-    $("supabaseStatus").textContent="CONNECTED";
-    $("supabaseDetail").textContent="Authenticated private workspace session ready for RLS-protected calendar access.";
-    $("railConnectionText").textContent=apiOnline?"AI API + CLOUD":"CLOUD SESSION";
-    return supabaseClient;
-  }catch(error){
+  const gatedClient=await (window.THURSDAY_AUTH_READY||Promise.resolve(null));
+  if(!gatedClient){
+    $("supabaseStatus").textContent="LOCKED";
+    $("supabaseDetail").textContent="Authenticate with your THURSDAY passkey to open this workspace.";
     window.THURSDAY_SUPABASE_READY=Promise.resolve(null);
-    $("supabaseStatus").textContent="SYNC ERROR";
-    const message=String(error.message||"Supabase connection failed.");
-    $("supabaseDetail").textContent=message.toLowerCase().includes("anonymous")?"Anonymous sign-ins are disabled. Enable them in Supabase Authentication settings.":message+" · Check the THURSDAY project URL, publishable key and RLS.";
-    console.warn("THURSDAY Supabase:",error.message);return null;
+    return null;
   }
+  supabaseClient=gatedClient;
+  window.THURSDAY_SUPABASE_CLIENT=supabaseClient;
+  window.THURSDAY_SUPABASE_READY=Promise.resolve(supabaseClient);
+  $("supabaseStatus").textContent="CONNECTED";
+  $("supabaseDetail").textContent="Passkey-authenticated THURSDAY workspace. Cloud data remains protected by Supabase Auth and RLS.";
+  $("railConnectionText").textContent="SECURE CLOUD SESSION";
+  return supabaseClient;
 }
 clock();window.setInterval(clock,1000);
 window.THURSDAY_SUPABASE_READY=initSupabase();
