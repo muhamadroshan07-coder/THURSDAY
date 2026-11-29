@@ -77,7 +77,7 @@ async def status():
     return {
         "status": "ready",
         "hosted": hosted,
-        "google": {"configured": __import__("backend.google_integration", fromlist=["google_is_configured"]).google_is_configured()},
+        "google": {"configured": google_is_configured()},
         "providers": {
             name: {
                 "configured": (
@@ -132,7 +132,7 @@ Be helpful and proactive without being servile, manipulative, possessive, or pre
         http_request, latest_user_text
     )
     if google_context:
-        system_prompt += "\\n\\nGOOGLE ACCOUNT CONTEXT (retrieved for this explicit request):\\n" + google_context
+        system_prompt += "\n\nGOOGLE ACCOUNT CONTEXT (retrieved for this explicit request):\n" + google_context
     conversation = [{"role": "system", "content": system_prompt}, *request.messages]
     try:
         reply = await client.chat(request.provider, conversation, request.model)
