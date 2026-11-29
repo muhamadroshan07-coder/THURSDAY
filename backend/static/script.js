@@ -509,6 +509,50 @@ function clock(){
  if($("greetingText"))$("greetingText").textContent=identityName?"Welcome home, "+identityName+".":hour<12?"Good morning.":hour<17?"Good afternoon.":"Good evening.";
  wcUpdate();
 }
+function openCodeLab(code,language,title="generated-code"){
+  const datasets=[];let totalBytes=0;
+  for(const item of uploadedDatasets){
+    if(typeof item.sourceText!=="string"||!item.sourceText)continue;
+    const size=new Blob([item.sourceText]).size;
+    if(size>1500000||totalBytes+size>2500000)continue;
+    datasets.push({fileName:String(item.fileName||"dataset.csv").slice(0,120),text:item.sourceText});
+    totalBytes+=size;
+  }
+  const payload={version:1,code:String(code||""),language:String(language||"text").toLowerCase(),title:String(title||"generated-code").slice(0,120),datasets,autoRun:true};
+  try{sessionStorage.setItem("thursday.code-lab.transfer.v1",JSON.stringify(payload));}
+  catch(_){addMessage("assistant","The code is ready, but the browser could not transfer it to Code Laboratory. Open Data Laboratory and paste the code there.",true);return;}
+  const tab=window.open("data-lab.html?from=chat","_blank");
+  if(tab){try{tab.opener=null}catch(_){}}
+  else window.location.href="data-lab.html?from=chat";
+}
+function renderCodeBlocks(bubble,text){
+  const pattern=/```([a-zA-Z0-9_+.#-]+)(?:[ \t]+([^\r\n]+))?[ \t]*\r?\n([\s\S]*?)```/g;
+  let match,last=0,count=0;
+  while((match=pattern.exec(text))!==null){
+    if(match.index>last){
+      const prose=document.createElement("div");prose.className="code-response-prose";
+      prose.textContent=text.slice(last,match.index);bubble.append(prose);
+    }
+    const language=String(match[1]||"text").toLowerCase();
+    const filename=String(match[2]||"").trim();
+    const code=match[3].replace(/\r?\n$/,"");
+    const card=document.createElement("section");card.className="code-response-card";
+    const head=document.createElement("div");head.className="code-response-head";
+    const label=document.createElement("span");label.textContent=(language||"CODE").toUpperCase()+(filename?" · "+filename:"");
+    const action=document.createElement("button");action.type="button";action.className="code-lab-open";
+    action.textContent=language==="html"||language==="htm"?"PREVIEW HTML":language==="python"||language==="py"?"RUN PYTHON":language==="javascript"||language==="js"||language==="css"?"OPEN CODE LAB":"OPEN CODE LAB";
+    action.addEventListener("click",()=>openCodeLab(code,language,filename||"generated-code"));
+    head.append(label,action);
+    const pre=document.createElement("pre");const codeNode=document.createElement("code");codeNode.textContent=code;pre.append(codeNode);
+    card.append(head,pre);bubble.append(card);last=pattern.lastIndex;count++;
+  }
+  if(!count){bubble.textContent=text;return false;}
+  if(last<text.length){
+    const prose=document.createElement("div");prose.className="code-response-prose";
+    prose.textContent=text.slice(last);bubble.append(prose);
+  }
+  return true;
+}
 function addMessage(role,text,error=false){
   const chat=$("chat"),welcome=chat.querySelector(".welcome-message");
   if(welcome)welcome.remove();
@@ -516,13 +560,15 @@ function addMessage(role,text,error=false){
   const avatar=document.createElement("span");avatar.className="message-avatar "+(role==="assistant"?"assistant-avatar":"user-avatar");
   if(role==="assistant"){const img=document.createElement("img");img.src="static/thursday-icon.svg";img.alt="THURSDAY";avatar.append(img);}
   else avatar.textContent="YOU";
-  const bubble=document.createElement("div");bubble.className="message-bubble";bubble.textContent=text;
+  const bubble=document.createElement("div");bubble.className="message-bubble";
+  const hasCode=role==="assistant"&&!error?renderCodeBlocks(bubble,String(text)):false;
+  if(!hasCode)bubble.textContent=String(text);
   row.append(avatar,bubble);chat.append(row);
   if(role==="assistant"&&!error){
     const tools=document.createElement("div");tools.className="message-tools";
-    const play=document.createElement("button");play.type="button";play.textContent="▶ PLAY";play.addEventListener("click",()=>speakText(text));
+    if(!hasCode){const play=document.createElement("button");play.type="button";play.textContent="▶ PLAY";play.addEventListener("click",()=>speakText(text));tools.append(play);}
     const copy=document.createElement("button");copy.type="button";copy.textContent="COPY";copy.addEventListener("click",()=>navigator.clipboard?.writeText(text));
-    tools.append(play,copy);chat.append(tools);
+    tools.append(copy);chat.append(tools);
   }
   chat.scrollTop=chat.scrollHeight;
   return row;
@@ -813,7 +859,8 @@ function initCsvAttachments(){
         incoming.push({
           fileName:file.name,
           summary:window.THURSDAY_CSV_ANALYZER.buildContext(result,"general data analysis"),
-          analysis:result
+          analysis:result,
+          sourceText:file.size<=1500000?await file.text():""
         });
       }
       uploadedDatasets=incoming;
