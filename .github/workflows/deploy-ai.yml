@@ -43,4 +43,4 @@ jobs:
           done
           supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" --env-file "$secret_file" --yes
       - name: Deploy JWT-protected AI function
-        run: supabase functions deploy thursday-ai --project-ref "$SUPABASE_PROJECT_REF" --use-api
+        run: supabase functions deploy thursday-ai --project-ref "$SUPABASE_PROJECT_REF" --use-api --yes
