@@ -38,11 +38,16 @@ The AI gateway deployment workflow additionally needs:
 
 - `SUPABASE_ACCESS_TOKEN` — a scoped Supabase personal access token
 
-The AI provider keys already expected in GitHub Actions are:
+The AI provider keys supported by the hosted gateway are:
 
 - `GROQ_API_KEY`
 - `NVIDIA_API_KEY`
 - `OPENROUTER_API_KEY`
+- `XAI_API_KEY`
+- `ZAI_API_KEY` — Z.AI GLM API
+- `COHERE_API_KEY` — Cohere Chat API v2
+
+Add provider keys under **Settings → Secrets and variables → Actions → Repository secrets**. The deployment workflow copies any configured provider keys into Supabase Edge Function Secrets without printing their values.
 
 Never put provider keys, Supabase access tokens, service-role keys or other private credentials in browser JavaScript or committed files.
 
