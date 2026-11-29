@@ -164,6 +164,7 @@ async function sendMessage(content){
     let reply=String(data.reply||"The provider returned an empty response.");
     const action=parseCalendarAction(reply);
     if(action){
+      reply=reply.slice(0,reply.indexOf("THURSDAY_CALENDAR_ACTION:")).trim();
       if(!window.THURSDAY_CALENDAR?.createEventFromAssistant)throw new Error("The THURSDAY calendar is not ready yet. Open Calendar and try again.");
       const result=await window.THURSDAY_CALENDAR.createEventFromAssistant(action);
       if(result.conflicts?.length){
