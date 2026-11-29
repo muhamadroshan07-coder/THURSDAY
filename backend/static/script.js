@@ -895,7 +895,17 @@ async function toggleVoice(){
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(SpeechRecognition){
   recognition=new SpeechRecognition();recognition.lang=effectiveRecognitionLocale();recognition.interimResults=true;recognition.continuous=true;recognition.maxAlternatives=8;
-  try{if("phrases" in recognition&&"SpeechRecognitionPhrase" in window){recognition.phrases=["THURSDAY","Spotify","YouTube","my playlist","play music","pause music","resume music","open Spotify","open YouTube","search for a song","Tamil","Tanglish","calendar","Python","HTML","Boss"].map(phrase=>new window.SpeechRecognitionPhrase(phrase,8));}}catch(error){console.debug("Speech phrase hints unavailable:",error?.message||error);}
+  // Phrase hints are an experimental API and may throw in supported browsers.
+  // They are optional; voice recognition must work without them.
+  try{
+    if("phrases" in recognition && typeof window.SpeechRecognitionPhrase==="function"){
+      recognition.phrases=["THURSDAY","Spotify","YouTube","my playlist","play music","pause music","resume music","open Spotify","open YouTube","search for a song","Tamil","Tanglish","calendar","Python","HTML","Boss"]
+        .map(phrase=>new window.SpeechRecognitionPhrase(phrase,8));
+    }
+  }catch(error){
+    console.debug("Optional speech phrase hints skipped:",error?.message||error);
+    try{recognition.phrases=[];}catch(_){}
+  }
   recognition.onstart=()=>{
     listening=true;$("micButton").classList.add("listening","session-active");
     $("micButton").setAttribute("aria-pressed","true");$("voiceState").textContent="LISTENING";
