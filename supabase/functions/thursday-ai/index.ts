@@ -143,6 +143,60 @@ function providerStatus() {
   };
 }
 
+function providerReply(provider: string, result: Record<string, any>): unknown {
+  if (provider === "cohere") {
+    const content = result?.message?.content;
+    return Array.isArray(content)
+      ? content
+        .filter((item: unknown) => Boolean(item && typeof item === "object" && (item as Record<string, unknown>).type === "text"))
+        .map((item: unknown) => String((item as Record<string, unknown>).text || ""))
+        .join("")
+      : content;
+  }
+  return result?.choices?.[0]?.message?.content;
+}
+
+function providerErrorText(result: Record<string, any>, raw: string, apiKey: string): string {
+  const candidate = result?.error?.message
+    || result?.error?.detail
+    || result?.message
+    || result?.detail
+    || result?.error_description
+    || raw
+    || "The provider returned no error details.";
+  return String(candidate)
+    .replaceAll(apiKey, "[REDACTED]")
+    .replace(/[\\r\\n\\t]+/g, " ")
+    .replace(/\\s{2,}/g, " ")
+    .trim()
+    .slice(0, 420);
+}
+
+function providerRequestBody(provider: string, model: string, messages: unknown[], test = false): Record<string, unknown> {
+  const base: Record<string, unknown> = {
+    model,
+    messages,
+    temperature: test ? 0.2 : 0.7,
+    max_tokens: test ? 128 : 4096,
+  };
+  if (provider === "cohere") base.stream = false;
+  // NVIDIA documents this option for DeepSeek V4; disable long reasoning in
+  // the connection probe so the test is small and fast.
+  if (provider === "nvidia" && test) base.reasoning_effort = "none";
+  return base;
+}
+
+function providerFailure(status: number, detail: string): string {
+  if (status === 401) return "HTTP 401 — the provider rejected this API key. Check that the key belongs to the selected provider.";
+  if (status === 403) return "HTTP 403 — the key is recognised but does not have permission or entitlement for this model/API.";
+  if (status === 402) return "HTTP 402 — the provider account needs an active balance, credits or billing entitlement.";
+  if (status === 404) return "HTTP 404 — the model ID or API endpoint was not found. Check the selected model.";
+  if (status === 422) return "HTTP 422 — the provider rejected the request parameters or model configuration.";
+  if (status === 429) return "HTTP 429 — provider rate limit or usage quota reached.";
+  if (status >= 500) return "HTTP " + status + " — the provider service is temporarily failing.";
+  return "HTTP " + status + " — " + detail;
+}
+
 function validMessages(value: unknown): Array<{ role: "user" | "assistant"; content: string }> | null {
   if (!Array.isArray(value) || value.length < 1 || value.length > 60) return null;
   const result: Array<{ role: "user" | "assistant"; content: string }> = [];
@@ -535,6 +589,57 @@ Deno.serve(async (request: Request) => {
   if (body.action === "status") {
     return respond({ ok: true, providers: providerStatus() }, 200, origin);
   }
+
+  if (body.action === "test-provider") {
+    const provider = typeof body.provider === "string" ? body.provider : "";
+    if (provider === "ollama") return respond({ ok: false, error: "Ollama is local-only and needs the private Mac bridge." }, 400, origin);
+    const config = PROVIDERS[provider as keyof typeof PROVIDERS];
+    if (!config) return respond({ ok: false, error: "Choose a supported AI provider." }, 400, origin);
+    const apiKey = Deno.env.get(config.env);
+    if (!apiKey) return respond({ ok: false, provider, error: provider.toUpperCase() + " API key is not configured on the THURSDAY server." }, 503, origin);
+    const requestedModel = typeof body.model === "string" ? body.model.trim() : "";
+    if (requestedModel.length > 160 || (requestedModel && !/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,159}$/.test(requestedModel))) {
+      return respond({ ok: false, provider, error: "The selected model ID is invalid." }, 400, origin);
+    }
+    if (!rateLimit(userId)) return respond({ ok: false, provider, error: "THURSDAY rate limit reached. Wait one minute and try again." }, 429, origin);
+    const model = requestedModel || config.model;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20_000);
+    try {
+      const headers = new Headers({ "Authorization": "Bearer " + apiKey, "Content-Type": "application/json", "Accept": "application/json" });
+      if (provider === "openrouter") {
+        headers.set("HTTP-Referer", "https://muhamadroshan07-coder.github.io/THURSDAY/");
+        headers.set("X-Title", "THURSDAY");
+      }
+      if (provider === "cohere") headers.set("X-Client-Name", "THURSDAY");
+      const response = await fetch(config.url, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(providerRequestBody(provider, model, [{ role: "user", content: "Reply with exactly: THURSDAY CONNECTION OK" }], true)),
+        signal: controller.signal,
+      });
+      const raw = await response.text();
+      let result: Record<string, any> = {};
+      try { result = raw ? JSON.parse(raw) : {}; } catch { result = {}; }
+      if (!response.ok) {
+        const detail = providerErrorText(result, raw, apiKey);
+        return respond({ ok: false, provider, model, httpStatus: response.status, error: providerFailure(response.status, detail), detail }, 502, origin);
+      }
+      const reply = providerReply(provider, result);
+      if (typeof reply !== "string" || !reply.trim()) {
+        return respond({ ok: false, provider, model, error: "The provider accepted the request but returned no text response.", detail: "Check the model's response format or selected model ID." }, 502, origin);
+      }
+      return respond({ ok: true, provider, model, verified: true, message: "API key and model responded successfully." }, 200, origin);
+    } catch (error) {
+      const detail = error instanceof Error && error.name === "AbortError"
+        ? "The provider did not respond within 20 seconds."
+        : "The provider endpoint could not be reached. Check its service status and try again.";
+      return respond({ ok: false, provider, model, error: detail }, 502, origin);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
   if (body.action !== "chat") return respond({ ok: false, error: "Unknown action." }, 400, origin);
   if (!rateLimit(userId)) return respond({ ok: false, error: "THURSDAY rate limit reached. Wait one minute and try again." }, 429, origin);
 
@@ -614,40 +719,27 @@ Deno.serve(async (request: Request) => {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 60_000);
   try {
-    const requestBody = provider === "cohere"
-      ? { model: selectedModel, messages: conversation, temperature: 0.7, stream: false }
-      : { model: selectedModel, messages: conversation, temperature: 0.7 };
+    const requestBody = providerRequestBody(provider, selectedModel, conversation);
     const upstream = await fetch(config.url, {
       method: "POST",
       headers: upstreamHeaders,
       body: JSON.stringify(requestBody),
       signal: controller.signal,
     });
+    const rawResponse = await upstream.text();
+    let result: Record<string, any> = {};
+    try { result = rawResponse ? JSON.parse(rawResponse) : {}; } catch { result = {}; }
     if (!upstream.ok) {
-      const status = upstream.status;
-      await upstream.body?.cancel();
-      const explanation = status === 401 || status === 403
-        ? "The provider rejected its saved API key. Recheck that provider's key."
-        : status === 404
-        ? "The provider did not recognise the configured model. Update the model setting."
-        : status === 429
-        ? "The provider rate limit was reached. Try again shortly or choose another provider."
-        : "The provider returned an error (HTTP " + status + "). Try another provider.";
-      return respond({ ok: false, error: explanation, provider }, 502, origin);
+      const detail = providerErrorText(result, rawResponse, apiKey);
+      return respond({
+        ok: false,
+        provider,
+        httpStatus: upstream.status,
+        error: providerFailure(upstream.status, detail),
+        detail,
+      }, 502, origin);
     }
-    const result = await upstream.json();
-    let reply: unknown;
-    if (provider === "cohere") {
-      const content = result?.message?.content;
-      reply = Array.isArray(content)
-        ? content
-          .filter((item: unknown) => Boolean(item && typeof item === "object" && (item as Record<string, unknown>).type === "text"))
-          .map((item: unknown) => String((item as Record<string, unknown>).text || ""))
-          .join("")
-        : content;
-    } else {
-      reply = result?.choices?.[0]?.message?.content;
-    }
+    const reply = providerReply(provider, result);
     if (typeof reply !== "string" || !reply.trim()) return respond({ ok: false, error: "The AI provider returned an empty response." }, 502, origin);
     return respond({ ok: true, reply, provider, model: selectedModel }, 200, origin);
   } catch (error) {
