@@ -7,7 +7,7 @@
   <title>THURSDAY — Personal Intelligence</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="static/style.css"><link rel="stylesheet" href="static/thursday-interface.css"><link rel="stylesheet" href="static/thursday-premium.css"><link rel="stylesheet" href="static/premium-controls.css"><link rel="stylesheet" href="static/signature-experience.css"><link rel="stylesheet" href="static/calendar.css">
+  <link rel="stylesheet" href="static/style.css"><link rel="stylesheet" href="static/thursday-interface.css"><link rel="stylesheet" href="static/thursday-premium.css"><link rel="stylesheet" href="static/premium-controls.css"><link rel="stylesheet" href="static/signature-experience.css"><link rel="stylesheet" href="static/calendar.css?v=4">
 </head>
 <body>
 <div class="app-shell">
@@ -78,13 +78,17 @@
     </section>
     <section class="calendar-view" id="calendarView" hidden aria-labelledby="calendarTitle">
   <div class="calendar-heading">
-    <div>
+    <div class="calendar-title-block">
       <span class="overline"><span class="tiny-pulse"></span> THURSDAY / PERSONAL TIME</span>
-      <h2 id="calendarTitle">Your calendar.</h2>
-      <p>Plan your days, block time, and keep everything in one place.</p>
+      <h2 id="calendarTitle">Your time, organised.</h2>
+      <p>One clear space for plans, focus sessions and everything you need to remember.</p>
     </div>
-    <button class="calendar-primary-button" id="calendarAddButton" type="button"><span aria-hidden="true">＋</span> New event</button>
+    <div class="calendar-heading-actions">
+      <button class="calendar-soft-button" id="calendarExportButton" type="button" title="Download an .ics calendar file"><span aria-hidden="true">↓</span> Export</button>
+      <button class="calendar-primary-button" id="calendarAddButton" type="button"><span aria-hidden="true">＋</span> Create event</button>
+    </div>
   </div>
+
   <div class="calendar-toolbar">
     <div class="calendar-date-navigation">
       <button class="calendar-icon-button" id="calendarPrev" type="button" aria-label="Previous period">‹</button>
@@ -93,42 +97,69 @@
       <strong id="calendarPeriodLabel" aria-live="polite">Calendar</strong>
     </div>
     <div class="calendar-toolbar-right">
-      <span class="calendar-save-status" id="calendarSaveStatus"><i></i> SAVED ON THIS DEVICE</span>
+      <span class="calendar-save-status" id="calendarSaveStatus"><i></i><span>SAVED ON THIS DEVICE</span></span>
       <div class="calendar-view-switch" role="group" aria-label="Calendar view">
         <button type="button" class="active" data-calendar-mode="month" aria-pressed="true">Month</button>
         <button type="button" data-calendar-mode="week" aria-pressed="false">Week</button>
+        <button type="button" data-calendar-mode="agenda" aria-pressed="false">Agenda</button>
       </div>
     </div>
   </div>
-  <div class="calendar-stats">
-    <div><span>UPCOMING</span><strong id="calendarUpcomingCount">0</strong></div>
-    <div><span>THIS MONTH</span><strong id="calendarMonthCount">0</strong></div>
-    <div><span>SELECTED DAY</span><strong id="calendarSelectedLabel">—</strong></div>
+
+  <div class="calendar-summary-row">
+    <article class="calendar-summary-card"><span class="calendar-summary-icon mint">◷</span><div><small>UPCOMING EVENTS</small><strong id="calendarUpcomingCount">0</strong></div><span class="calendar-summary-caption">Still to come</span></article>
+    <article class="calendar-summary-card"><span class="calendar-summary-icon blue">▦</span><div><small>THIS MONTH</small><strong id="calendarMonthCount">0</strong></div><span class="calendar-summary-caption">Scheduled items</span></article>
+    <article class="calendar-summary-card"><span class="calendar-summary-icon violet">✦</span><div><small>SELECTED DAY</small><strong id="calendarSelectedCount">0</strong></div><span class="calendar-summary-caption" id="calendarSelectedLabel">Today</span></article>
   </div>
+
   <div class="calendar-workspace">
-    <section class="calendar-board" aria-label="Calendar grid">
+    <section class="calendar-board" aria-label="Calendar">
+      <div class="calendar-board-head">
+        <div><span class="overline">YOUR SCHEDULE</span><strong id="calendarBoardTitle">Monthly overview</strong></div>
+        <span class="calendar-board-hint">Select a day to see its agenda · Double-click a date to add an event</span>
+      </div>
       <div class="calendar-weekdays" id="calendarWeekdays"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
       <div class="calendar-grid" id="calendarGrid" aria-live="polite"></div>
+      <div class="calendar-agenda-feed" id="calendarAgendaFeed" hidden></div>
       <div class="calendar-legend">
-        <span><i class="calendar-legend-dot personal"></i> Personal</span><span><i class="calendar-legend-dot study"></i> Study</span><span><i class="calendar-legend-dot work"></i> Work</span><span><i class="calendar-legend-dot project"></i> Project</span><span><i class="calendar-legend-dot block"></i> Time block</span>
+        <span><i class="calendar-legend-dot personal"></i> Personal</span>
+        <span><i class="calendar-legend-dot study"></i> Study</span>
+        <span><i class="calendar-legend-dot work"></i> Work</span>
+        <span><i class="calendar-legend-dot project"></i> Project</span>
+        <span><i class="calendar-legend-dot block"></i> Time block</span>
       </div>
     </section>
-    <aside class="calendar-agenda">
-      <div class="calendar-agenda-head">
-        <div><span class="overline">YOUR AGENDA</span><h3 id="calendarAgendaDate">Today</h3></div>
+
+    <aside class="calendar-side-panel">
+      <div class="calendar-side-panel-head">
+        <div><span class="overline">DAY DETAILS</span><h3 id="calendarAgendaDate">Today</h3></div>
         <button type="button" class="calendar-small-add" id="calendarAgendaAdd" aria-label="Add event to selected date">＋</button>
       </div>
+      <div class="calendar-filter">
+        <label for="calendarSearch">Find an event</label>
+        <div class="calendar-search-wrap"><span>⌕</span><input id="calendarSearch" type="search" placeholder="Search your calendar…" autocomplete="off"></div>
+        <label for="calendarCategoryFilter">Show category</label>
+        <select id="calendarCategoryFilter">
+          <option value="all">All categories</option><option value="personal">Personal</option><option value="study">Study</option><option value="work">Work</option><option value="project">Project</option><option value="block">Time blocks</option>
+        </select>
+      </div>
+      <div class="calendar-agenda-caption"><span>SELECTED DAY</span><span id="calendarDayEventCount">0 EVENTS</span></div>
       <div class="calendar-agenda-list" id="calendarAgendaList"></div>
-      <div class="calendar-empty-note" id="calendarEmptyNote"><span>◷</span><strong>Nothing scheduled</strong><p>This day is open. Add an event or block some time.</p></div>
-      <div class="calendar-agenda-foot"><span class="calendar-local-dot"></span><span>PRIVATE · STORED IN THIS BROWSER FOR NOW</span></div>
+      <div class="calendar-empty-note" id="calendarEmptyNote"><span>◷</span><strong>Your day is open</strong><p>Nothing scheduled yet. Add an event or reserve time for yourself.</p><button type="button" id="calendarEmptyAdd">Create an event</button></div>
+      <div class="calendar-reminder-panel">
+        <div><span class="calendar-reminder-icon">♢</span><div><strong>Browser reminders</strong><small id="calendarReminderStatus">Optional · works while THURSDAY is open</small></div></div>
+        <button type="button" id="calendarReminderButton">Enable</button>
+      </div>
+      <div class="calendar-agenda-foot"><span class="calendar-local-dot"></span><span>PRIVATE · THIS DEVICE</span></div>
     </aside>
   </div>
-  <p class="calendar-stage-note"><strong>Local calendar mode.</strong> Your events are saved on this device. Supabase sync and the Python API will be connected in the next setup stage.</p>
+  <p class="calendar-stage-note"><strong>THURSDAY Calendar · Local mode.</strong> Events are saved in this browser for now. Cloud sync will be connected through your dedicated THURSDAY Supabase project.</p>
 </section>
+
 <div class="calendar-modal-backdrop" id="calendarModal" hidden>
   <section class="calendar-modal" role="dialog" aria-modal="true" aria-labelledby="calendarModalTitle">
     <div class="calendar-modal-heading">
-      <div><span class="overline">THURSDAY / CALENDAR</span><h3 id="calendarModalTitle">Create event</h3></div>
+      <div><span class="overline">THURSDAY / PERSONAL PLANNER</span><h3 id="calendarModalTitle">Create event</h3><p>Give this time a purpose.</p></div>
       <button type="button" class="calendar-icon-button" id="calendarModalClose" aria-label="Close event form">×</button>
     </div>
     <form id="calendarEventForm">
@@ -140,22 +171,16 @@
         <label class="calendar-field">Starts<input id="calendarEventDate" name="date" type="date" required></label>
         <label class="calendar-field">Ends<input id="calendarEventEndDate" name="endDate" type="date" required></label>
       </div>
-      <label class="calendar-all-day"><input id="calendarEventAllDay" type="checkbox"> All-day event / block this date</label>
+      <label class="calendar-all-day"><input id="calendarEventAllDay" type="checkbox"> All-day event / block one or more dates</label>
       <div class="calendar-form-row" id="calendarTimeFields">
         <label class="calendar-field">Start time<input id="calendarEventStartTime" type="time" value="09:00" required></label>
         <label class="calendar-field">End time<input id="calendarEventEndTime" type="time" value="10:00" required></label>
       </div>
       <div class="calendar-form-row">
-        <label class="calendar-field">Category
-          <select id="calendarEventCategory"><option value="personal">Personal</option><option value="study">Study</option><option value="work">Work</option><option value="project">Project</option><option value="block">Time block</option></select>
-        </label>
-        <label class="calendar-field">Reminder preference
-          <select id="calendarEventReminder"><option value="0">No reminder</option><option value="5">5 minutes before</option><option value="15" selected>15 minutes before</option><option value="30">30 minutes before</option><option value="60">1 hour before</option><option value="1440">1 day before</option></select>
-        </label>
+        <label class="calendar-field">Category<select id="calendarEventCategory"><option value="personal">Personal</option><option value="study">Study</option><option value="work">Work</option><option value="project">Project</option><option value="block">Time block</option></select></label>
+        <label class="calendar-field">Reminder<select id="calendarEventReminder"><option value="0">No reminder</option><option value="5">5 minutes before</option><option value="15" selected>15 minutes before</option><option value="30">30 minutes before</option><option value="60">1 hour before</option><option value="1440">1 day before</option></select></label>
       </div>
-      <label class="calendar-field calendar-field-full">Notes <span class="calendar-optional">(optional)</span>
-        <textarea id="calendarEventNotes" rows="3" maxlength="1200" placeholder="Add details…"></textarea>
-      </label>
+      <label class="calendar-field calendar-field-full">Notes <span class="calendar-optional">(optional)</span><textarea id="calendarEventNotes" rows="3" maxlength="1200" placeholder="Add details, a checklist or a little context…"></textarea></label>
       <p class="calendar-form-error" id="calendarFormError" role="alert"></p>
       <div class="calendar-modal-actions">
         <button type="button" class="calendar-delete-button" id="calendarDeleteButton" hidden>Delete event</button><span class="calendar-actions-spacer"></span>
@@ -164,23 +189,5 @@
     </form>
   </section>
 </div>
-  </main>
-
-  <aside class="context-rail">
-    <div class="context-top"><span class="overline">SYSTEM OBSERVATORY</span><span class="live-indicator">LIVE</span></div>
-    <section class="context-card"><div class="card-label">ASSISTANT STATUS</div><div class="status-main"><span class="status-ring"></span><div><strong id="assistantStatus">READY</strong><small id="apiStatus">CHECKING CONNECTION</small></div></div><div class="card-divider"></div><div class="mini-stat"><span>LOCAL TIME</span><strong id="localTime">--:--</strong></div><div class="mini-stat"><span>TIME ZONE</span><strong id="timezoneValue">—</strong></div><div class="mini-stat"><span>NETWORK</span><strong id="networkValue">CHECKING</strong></div><div class="mini-stat"><span>MEMORY SYNC</span><strong id="supabaseStatus">LOCAL ONLY</strong></div></section>
-    <section class="context-card provider-card"><div class="card-label">AVAILABLE ROUTES</div><div id="providerList"><button class="provider-row" data-provider="groq"><span class="provider-dot"></span><span>GROQ</span><small>CHECKING</small></button><button class="provider-row" data-provider="openrouter"><span class="provider-dot"></span><span>OPENROUTER</span><small>CHECKING</small></button><button class="provider-row" data-provider="nvidia"><span class="provider-dot"></span><span>NVIDIA</span><small>CHECKING</small></button><button class="provider-row" data-provider="ollama"><span class="provider-dot"></span><span>OLLAMA</span><small>LOCAL</small></button></div></section>
-    <section class="context-card google-card" id="googleCard"><div class="card-label">GOOGLE CONNECTION</div><div class="google-account-state"><span class="google-status-dot" id="googleStatusDot"></span><div><strong id="googleStatusTitle">NOT CONNECTED</strong><small id="googleStatusDetail">GMAIL + CALENDAR</small></div></div><button class="google-connect-button" id="googleConnectButton" type="button">CONNECT GOOGLE ACCOUNT</button><div class="google-actions" id="googleActions" hidden><button type="button" id="googleInboxButton">VIEW GMAIL INBOX</button><button type="button" id="googleCalendarButton">UPCOMING CALENDAR</button><button type="button" id="googleDisconnectButton">DISCONNECT</button></div><div class="google-results" id="googleResults" aria-live="polite"></div><p class="google-footnote">THURSDAY uses Gmail read-only access and Calendar event access. It never sends email. Calendar changes require confirmation.</p></section>
-    <section class="context-card focus-card" aria-labelledby="focusTitle"><div class="card-label" id="focusTitle">FOCUS COMPANION</div><p class="focus-description">Start a session when you choose. THURSDAY can check in at your selected interval. Camera preview stays on this device; it is not recorded or uploaded.</p><div class="focus-preview-wrap" id="focusPreviewWrap" hidden><video id="focusPreview" autoplay muted playsinline aria-label="Local camera preview"></video><span class="camera-live-label"><i></i> CAMERA ACTIVE · LOCAL ONLY</span></div><label class="focus-interval-label" for="focusInterval">CHECK-IN INTERVAL<select id="focusInterval"><option value="25">25 MINUTES</option><option value="45">45 MINUTES</option><option value="60">60 MINUTES</option></select></label><button id="focusStart" class="focus-start" type="button">START FOCUS SESSION</button><button id="focusStop" class="focus-stop" type="button" disabled>END SESSION</button><p id="focusStatus" class="focus-status" aria-live="polite">Camera is off. Start a session when you're ready.</p></section>
-    <section class="context-card workspace-card" id="workspaceCard"><div class="card-label">WORKSPACE</div><div class="workspace-shortcut"><span>◷</span><div><strong>Reminders</strong><small id="taskSummary">0 open tasks</small></div><button data-open="tasks" aria-label="Open reminders">↗</button></div><div class="workspace-shortcut"><span>▤</span><div><strong>Quick notes</strong><small>Saved on this device</small></div><button data-open="notes" aria-label="Open notes">↗</button></div></section>
-    <div class="context-bottom"><span>THURSDAY / HOME OS</span><span>BUILD 03.0</span></div>
-  </aside>
-
-  <div class="drawer-backdrop" id="drawerBackdrop"></div>
-  <aside class="workspace-drawer" id="workspaceDrawer" aria-hidden="true"><div class="drawer-head"><div><span class="overline">PERSONAL WORKSPACE</span><h2 id="drawerTitle">Reminders</h2></div><button id="closeDrawer" class="close-button" aria-label="Close workspace">×</button></div>
-    <section id="tasksPane" class="drawer-pane"><p class="drawer-description">Keep track of the things you want to get done.</p><form id="taskForm" class="drawer-add"><input id="taskInput" maxlength="120" placeholder="Add a reminder…" aria-label="New reminder"><button type="submit">ADD</button></form><div id="taskList" class="task-list"></div></section>
-    <section id="notesPane" class="drawer-pane" hidden><p class="drawer-description">A private scratchpad saved in this browser.</p><textarea id="workspaceNote" maxlength="5000" placeholder="Write something worth remembering…"></textarea><div class="note-footer"><span id="noteCount">0 / 5000</span><span>AUTO-SAVED</span></div></section>
-  </aside>
-</div>
-<script src="static/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0"></script><script src="static/script.js"></script><script src="static/workspace-enhancements.js"></script><script src="static/premium-controls.js"></script><script src="static/calendar.js"></script>
+<script src="static/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.95.0"></script><script src="static/script.js"></script><script src="static/workspace-enhancements.js"></script><script src="static/premium-controls.js"></script><script src="static/calendar.js?v=4"></script>
 </body></html>
