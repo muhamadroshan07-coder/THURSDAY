@@ -48,32 +48,258 @@ function syncRecognitionLocale(){
     try{recognition.lang=effectiveRecognitionLocale();}catch(_){}
   }
 }
+const SPOTIFY_SCOPE_LIST=[
+  "playlist-read-private",
+  "playlist-read-collaborative",
+  "user-read-playback-state",
+  "user-modify-playback-state"
+];
+const SPOTIFY_SESSION_KEY="thursday.spotify.session.v1";
+const spotifyRuntime={playlists:[],selectedPlaylistId:"",ready:false};
+
+function spotifyClientId(){return String(cfg.spotifyClientId||"").trim();}
+function spotifyRedirectUri(){return window.location.origin+window.location.pathname;}
+function setSpotifyStatus(message,isError=false){
+  const node=$("spotifyConnectionStatus");
+  if(node){node.textContent=message;node.dataset.state=isError?"error":"normal";}
+}
+function readSpotifySession(){
+  try{const value=JSON.parse(sessionStorage.getItem(SPOTIFY_SESSION_KEY)||"null");return value&&typeof value==="object"?value:null;}
+  catch(_){return null;}
+}
+function saveSpotifySession(value){try{sessionStorage.setItem(SPOTIFY_SESSION_KEY,JSON.stringify(value));}catch(_){}}
+function clearSpotifySession(){
+  try{
+    sessionStorage.removeItem(SPOTIFY_SESSION_KEY);
+    sessionStorage.removeItem("thursday.spotify.pkce.verifier");
+    sessionStorage.removeItem("thursday.spotify.oauth.state");
+  }catch(_){}
+  spotifyRuntime.playlists=[];
+  spotifyRuntime.selectedPlaylistId="";
+  spotifyRuntime.ready=false;
+  const select=$("spotifyPlaylistSelect");
+  if(select){select.replaceChildren(new Option("Connect Spotify first",""));select.disabled=true;}
+  if($("disconnectSpotifyBtn"))$("disconnectSpotifyBtn").hidden=true;
+  if($("connectSpotifyBtn"))$("connectSpotifyBtn").hidden=false;
+  setSpotifyStatus("Not connected");
+}
+function randomBase64Url(byteLength=64){
+  const bytes=new Uint8Array(byteLength);crypto.getRandomValues(bytes);
+  let binary="";bytes.forEach(byte=>binary+=String.fromCharCode(byte));
+  return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+async function spotifySha256Base64Url(value){
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));
+  const bytes=new Uint8Array(digest);let binary="";
+  bytes.forEach(byte=>binary+=String.fromCharCode(byte));
+  return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+async function connectSpotify(){
+  const clientId=spotifyClientId();
+  if(!clientId){
+    setSpotifyStatus("Spotify app Client ID is not configured.",true);
+    addMessage("assistant","Boss, Spotify connection is not configured yet. Add the Spotify app's public Client ID as the GitHub Actions variable SPOTIFY_CLIENT_ID, and register THURSDAY's redirect address in the Spotify app.",true);
+    return;
+  }
+  try{
+    const verifier=randomBase64Url(64),state=randomBase64Url(24);
+    const challenge=await spotifySha256Base64Url(verifier);
+    sessionStorage.setItem("thursday.spotify.pkce.verifier",verifier);
+    sessionStorage.setItem("thursday.spotify.oauth.state",state);
+    const params=new URLSearchParams({
+      client_id:clientId,response_type:"code",redirect_uri:spotifyRedirectUri(),
+      code_challenge_method:"S256",code_challenge:challenge,state,
+      scope:SPOTIFY_SCOPE_LIST.join(" ")
+    });
+    window.location.assign("https://accounts.spotify.com/authorize?"+params.toString());
+  }catch(error){
+    setSpotifyStatus("Could not start Spotify connection.",true);
+    addMessage("assistant","I couldn't start Spotify sign-in: "+(error.message||"browser security setup failed")+".",true);
+  }
+}
+async function spotifyTokenRequest(body){
+  const response=await fetch("https://accounts.spotify.com/api/token",{
+    method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(body)
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error_description||data.error||"Spotify sign-in failed ("+response.status+").");
+  return data;
+}
+async function finishSpotifyOAuth(){
+  const params=new URLSearchParams(window.location.search);
+  const code=params.get("code"),error=params.get("error");
+  if(!code&&!error)return false;
+  const state=params.get("state")||"";
+  const expected=sessionStorage.getItem("thursday.spotify.oauth.state")||"";
+  const verifier=sessionStorage.getItem("thursday.spotify.pkce.verifier")||"";
+  window.history.replaceState({},document.title,spotifyRedirectUri()+window.location.hash);
+  if(error){
+    clearSpotifySession();
+    setSpotifyStatus(error==="access_denied"?"Spotify permission was not granted.":"Spotify sign-in returned an error.",true);
+    return true;
+  }
+  if(!state||!expected||state!==expected||!verifier){
+    clearSpotifySession();
+    setSpotifyStatus("Spotify sign-in check failed. Please connect again.",true);
+    return true;
+  }
+  try{
+    const token=await spotifyTokenRequest({
+      client_id:spotifyClientId(),grant_type:"authorization_code",code,
+      redirect_uri:spotifyRedirectUri(),code_verifier:verifier
+    });
+    saveSpotifySession({
+      access_token:token.access_token,refresh_token:token.refresh_token||"",
+      expires_at:Date.now()+(Number(token.expires_in)||3600)*1000,scope:token.scope||""
+    });
+    sessionStorage.removeItem("thursday.spotify.oauth.state");
+    sessionStorage.removeItem("thursday.spotify.pkce.verifier");
+    setSpotifyStatus("Spotify connected. Loading playlists…");
+    await loadSpotifyPlaylists();
+  }catch(error){
+    clearSpotifySession();
+    setSpotifyStatus("Spotify connection failed: "+(error.message||"Unknown error"),true);
+  }
+  return true;
+}
+async function spotifyAccessToken(forceRefresh=false){
+  let session=readSpotifySession();
+  if(!session?.access_token)throw new Error("Connect your Spotify account first using the Connect Spotify button.");
+  if(!forceRefresh&&Number(session.expires_at)>Date.now()+90000)return session.access_token;
+  if(!session.refresh_token)throw new Error("Spotify sign-in expired. Please connect again.");
+  const refreshed=await spotifyTokenRequest({
+    client_id:spotifyClientId(),grant_type:"refresh_token",refresh_token:session.refresh_token
+  });
+  session={
+    access_token:refreshed.access_token,refresh_token:refreshed.refresh_token||session.refresh_token,
+    expires_at:Date.now()+(Number(refreshed.expires_in)||3600)*1000,scope:refreshed.scope||session.scope||""
+  };
+  saveSpotifySession(session);
+  return session.access_token;
+}
+async function spotifyApi(path,options={},retried=false){
+  const token=await spotifyAccessToken();
+  const url=path.startsWith("https://api.spotify.com/")?path:"https://api.spotify.com/v1"+(path.startsWith("/")?path:"/"+path);
+  const headers={Authorization:"Bearer "+token,...(options.headers||{})};
+  let body=options.body;
+  if(body&&typeof body!=="string"){headers["Content-Type"]="application/json";body=JSON.stringify(body);}
+  const response=await fetch(url,{...options,headers,body});
+  if(response.status===401&&!retried){
+    await spotifyAccessToken(true);
+    return spotifyApi(path,options,true);
+  }
+  if(response.status===204)return null;
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok){
+    if(response.status===403)throw new Error("Spotify refused playback. Check Premium, app access and the permissions you approved.");
+    if(response.status===404)throw new Error("Spotify could not find an active playback device. Open Spotify on a device first.");
+    if(response.status===401)throw new Error("Spotify sign-in expired. Connect your account again.");
+    if(response.status===429)throw new Error("Spotify is receiving too many requests. Try again shortly.");
+    throw new Error(data.error?.message||data.error_description||"Spotify request failed ("+response.status+").");
+  }
+  return data;
+}
+async function loadSpotifyPlaylists(){
+  const select=$("spotifyPlaylistSelect");
+  const data=await spotifyApi("/me/playlists?limit=50");
+  spotifyRuntime.playlists=Array.isArray(data?.items)?data.items.filter(item=>item&&item.id&&item.uri):[];
+  if(select){
+    select.replaceChildren(new Option("Choose your default playlist…",""));
+    spotifyRuntime.playlists.forEach(item=>select.add(new Option(item.name+" · "+(item.items?.total??item.tracks?.total??"")+" tracks",item.id)));
+    select.disabled=false;
+    if(spotifyRuntime.selectedPlaylistId&&spotifyRuntime.playlists.some(item=>item.id===spotifyRuntime.selectedPlaylistId))select.value=spotifyRuntime.selectedPlaylistId;
+    else if(spotifyRuntime.playlists.length===1){select.value=spotifyRuntime.playlists[0].id;spotifyRuntime.selectedPlaylistId=select.value;}
+  }
+  if($("connectSpotifyBtn"))$("connectSpotifyBtn").hidden=true;
+  if($("disconnectSpotifyBtn"))$("disconnectSpotifyBtn").hidden=false;
+  setSpotifyStatus("Connected · "+spotifyRuntime.playlists.length+" playlists available");
+  spotifyRuntime.ready=true;
+  return spotifyRuntime.playlists;
+}
+async function getSpotifyPlaybackDevice(){
+  const data=await spotifyApi("/me/player/devices");
+  const devices=Array.isArray(data?.devices)?data.devices:[];
+  if(!devices.length)throw new Error("Open Spotify on your phone, computer or web player first. Then try again.");
+  return devices.find(device=>device.is_active)||devices[0];
+}
+async function spotifyStartPlayback(body){
+  const device=await getSpotifyPlaybackDevice();
+  await spotifyApi("/me/player/play?device_id="+encodeURIComponent(device.id),{method:"PUT",body});
+}
+async function spotifyPlayPlaylist(requestedName=""){
+  await spotifyAccessToken();
+  if(!spotifyRuntime.ready)await loadSpotifyPlaylists();
+  let playlist=null;
+  if(requestedName){
+    const needle=requestedName.toLocaleLowerCase().trim();
+    playlist=spotifyRuntime.playlists.find(item=>item.name.toLocaleLowerCase()===needle)
+      ||spotifyRuntime.playlists.find(item=>item.name.toLocaleLowerCase().includes(needle)||needle.includes(item.name.toLocaleLowerCase()));
+    if(!playlist)throw new Error("I couldn't find a playlist named "+requestedName+". Choose one from the playlist selector, Boss.");
+  }else{
+    playlist=spotifyRuntime.playlists.find(item=>item.id===spotifyRuntime.selectedPlaylistId);
+    if(!playlist&&spotifyRuntime.playlists.length===1)playlist=spotifyRuntime.playlists[0];
+  }
+  if(!playlist){
+    if($("spotifyPlaylistSelect"))$("spotifyPlaylistSelect").focus();
+    throw new Error("Choose your default playlist in the Spotify playlist selector first. Then say, ‘play my playlist’, Boss.");
+  }
+  spotifyRuntime.selectedPlaylistId=playlist.id;
+  if($("spotifyPlaylistSelect"))$("spotifyPlaylistSelect").value=playlist.id;
+  await spotifyStartPlayback({context_uri:playlist.uri});
+  return "Playing "+playlist.name+", Boss. Enjoy the music!";
+}
+async function spotifyPlayTrack(query){
+  if(!query)throw new Error("Tell me the song name, Boss.");
+  const data=await spotifyApi("/search?"+new URLSearchParams({q:query,type:"track",limit:"5"}).toString());
+  const tracks=Array.isArray(data?.tracks?.items)?data.tracks.items:[];
+  if(!tracks.length)throw new Error("I couldn't find that track on Spotify.");
+  const track=tracks[0];
+  await spotifyStartPlayback({uris:[track.uri]});
+  const artist=(track.artists||[]).map(item=>item.name).filter(Boolean).join(", ");
+  return "Playing "+track.name+(artist?" by "+artist:"")+", Boss.";
+}
+async function spotifyPlaybackControl(action){
+  if(action==="pause"){await spotifyApi("/me/player/pause",{method:"PUT"});return "Paused Spotify, Boss.";}
+  if(action==="play"){await spotifyApi("/me/player/play",{method:"PUT"});return "Resuming Spotify, Boss.";}
+  if(action==="next"){await spotifyApi("/me/player/next",{method:"POST"});return "Skipped to the next track, Boss.";}
+  if(action==="previous"){await spotifyApi("/me/player/previous",{method:"POST"});return "Going back to the previous track, Boss.";}
+  throw new Error("That Spotify control is not supported yet.");
+}
 function parseMediaCommand(input){
   const text=String(input||"").trim();
   if(!text)return null;
-  const lower=text.toLowerCase();
   const spotify=/spotify|ஸ்பாட்டிஃபை/i.test(text);
   const youtube=/youtube|you tube|யூடியூப்/i.test(text);
-  const target=spotify?"spotify":youtube?"youtube":null;
+  const playlistIntent=/(?:playlist|playlists|my songs|liked songs|என்னோட பிளேலிஸ்ட்|என் பிளேலிஸ்ட்|என்னுடைய பிளேலிஸ்ட்)/i.test(text);
+  const target=spotify?"spotify":youtube?"youtube":playlistIntent?"spotify":null;
   const name=target==="spotify"?"Spotify":"YouTube";
+  if(/(?:connect|link|pair)\s+spotify/i.test(text))return {kind:"spotify-connect",message:"Use the Connect Spotify button below to securely link your account, Boss."};
+  if(/(?:disconnect|unlink)\s+spotify/i.test(text))return {kind:"spotify-disconnect",message:"Disconnecting Spotify from THURSDAY, Boss."};
   const openIntent=/(?:open|launch|start|திற|ஓபன்|open\s*pannu|open\s*pan|thira)/i.test(text);
   if(target&&openIntent&&!/(?:pause|resume|stop|play|ப்ளே)/i.test(text)){
     return {kind:"open",target,url:target==="spotify"?"https://open.spotify.com/":"https://www.youtube.com/",message:"Sure, Boss. Opening "+name+"."};
   }
   const pauseIntent=/(?:pause|stop|hold|mute|நிறுத்து|நிப்பாட்டு|பாஸ்)/i.test(text);
   const resumeIntent=/(?:resume|unpause|continue|start music|play music|play it|தொடங்கு|மீண்டும் ப்ளே|ப்ளே பண்ணு)/i.test(text);
-  if((pauseIntent||resumeIntent)&&/(?:music|song|audio|spotify|youtube|you tube|பாட்டு|பாடல்|ப்ளே)/i.test(text)){
+  const nextIntent=/(?:next song|next track|skip|அடுத்த பாட்டு|அடுத்த பாடல்)/i.test(text);
+  const previousIntent=/(?:previous song|previous track|go back|முந்தைய பாட்டு)/i.test(text);
+  if((pauseIntent||resumeIntent||nextIntent||previousIntent)&&/(?:music|song|audio|spotify|youtube|you tube|பாட்டு|பாடல்|ப்ளே)/i.test(text)){
     if(!target)return {kind:"need-target",message:"Which one should I control, Boss — Spotify or YouTube?"};
-    return {kind:"control",target,action:pauseIntent?"pause":"play",message:(pauseIntent?"Pausing ":"Resuming ")+name+", Boss."};
+    return {kind:target==="spotify"?"spotify-control":"control",target,action:pauseIntent?"pause":nextIntent?"next":previousIntent?"previous":"play",message:"One moment, Boss."};
   }
-  const playlistIntent=/(?:playlist|playlists|my songs|liked songs|என்னோட பிளேலிஸ்ட்|என் பிளேலிஸ்ட்|என்னுடைய பிளேலிஸ்ட்)/i.test(text);
   const playIntent=/(?:play|open|start|ப்ளே|பாடு|பண்ணு|pannu|panunga)/i.test(text);
-  if(spotify&&playlistIntent&&playIntent){
-    return {kind:"open",target,url:"https://open.spotify.com/collection/playlists",message:"Opening your Spotify playlists, Boss. Select a playlist and press Play."};
+  if(target==="spotify"&&playlistIntent&&playIntent){
+    let requestedName=text
+      .replace(/^\s*(?:hey\s+)?(?:thursday[, ]*)?/i,"")
+      .replace(/\b(?:spotify|please|play|start|pannu|pan|ப்ளே|பாடு|பண்ணு|பண்ணுங்க|on|in)\b/ig," ")
+      .replace(/(?:என்னோட|என்|என்னுடைய)?\s*(?:பிளேலிஸ்ட்|playlist|playlists|my\s+playlist|the\s+playlist)/ig," ")
+      .replace(/\b(?:called|named)\b/ig," ")
+      .replace(/[.!?]/g," ").replace(/\s+/g," ").trim();
+    return {kind:"spotify-playlist",playlistName:requestedName,message:"Sure, Boss! I'll play your Spotify playlist."};
   }
   let query="";
-  const englishMatch=text.match(/^(?:hey\s+)?(?:spotify|youtube|you\s+tube)?\s*(?:please\s+)?(?:play|search for|find)\s+(.+?)(?:\s+(?:on|in)\s+(?:spotify|youtube|you\s+tube))?[.!?]*$/i);
-  const tanglishMatch=text.match(/^(?:spotify[- ]?la|youtube[- ]?la)?\s*(.+?)\s+(?:play|ப்ளே)\s+(?:pannu|pan|பண்ணு|பண்ணுங்க)[.!?]*$/i);
+  const englishMatch=text.match(/^(?:hey\s+)?(?:thursday[, ]*)?(?:spotify|youtube|you\s+tube)?\s*(?:please\s+)?(?:play|search for|find)\s+(.+?)(?:\s+(?:on|in)\s+(?:spotify|youtube|you\s+tube))?[.!?]*$/i);
+  const tanglishMatch=text.match(/^(?:thursday[, ]*)?(?:spotify[- ]?la|youtube[- ]?la)?\s*(.+?)\s+(?:play|ப்ளே)\s+(?:pannu|pan|பண்ணு|பண்ணுங்க)[.!?]*$/i);
   if(englishMatch)query=englishMatch[1].trim();
   else if(tanglishMatch)query=tanglishMatch[1].trim();
   else if(target){
@@ -82,13 +308,11 @@ function parseMediaCommand(input){
   }
   query=query.replace(/^(?:the song|song|track)\s+/i,"").replace(/[.!?]+$/,"").trim();
   if(target&&query&&query.length>=2&&!/^(my playlist|my playlists|playlist|music|songs)$/i.test(query)){
-    const url=target==="spotify"
-      ?"https://open.spotify.com/search/"+encodeURIComponent(query)
-      :"https://www.youtube.com/results?search_query="+encodeURIComponent(query);
-    return {kind:"open",target,url,message:"Searching "+name+" for "+query+", Boss. Choose the correct result and press Play."};
+    if(target==="spotify")return {kind:"spotify-track",query,message:"Finding "+query+" on Spotify, Boss."};
+    return {kind:"open",target,url:"https://www.youtube.com/results?search_query="+encodeURIComponent(query),message:"Searching YouTube for "+query+", Boss. Choose a result and press Play."};
   }
   if(target&&/(?:play|music|song|பாட்டு|பாடல்)/i.test(text)){
-    return {kind:"open",target,url:target==="spotify"?"https://open.spotify.com/":"https://www.youtube.com/",message:"Opening "+name+", Boss. Tell me the song name and I'll search for it."};
+    return {kind:target==="spotify"?"spotify-control":"open",target,action:"play",url:target==="youtube"?"https://www.youtube.com/":undefined,message:target==="spotify"?"I'll resume your Spotify music, Boss.":"Opening YouTube, Boss."};
   }
   return null;
 }
@@ -105,10 +329,7 @@ function requestMediaControl(target,action){
     const requestId="media-"+Date.now()+"-"+Math.random().toString(36).slice(2,8);
     let finished=false;
     const finish=result=>{
-      if(finished)return;finished=true;
-      window.removeEventListener("message",onMessage);
-      window.clearTimeout(timeout);
-      resolve(result);
+      if(finished)return;finished=true;window.removeEventListener("message",onMessage);window.clearTimeout(timeout);resolve(result);
     };
     const onMessage=event=>{
       if(event.source!==window||event.origin!==location.origin)return;
@@ -118,51 +339,76 @@ function requestMediaControl(target,action){
     window.addEventListener("message",onMessage);
     const timeout=window.setTimeout(()=>finish({ok:false,error:"The THURSDAY browser helper did not respond. Install or reload the background-tab helper extension, then try again."}),5000);
     if(document.documentElement?.dataset.thursdayExtension!=="ready"){
-      finish({ok:false,error:"The THURSDAY browser helper is not installed or active. Install or reload the background-tab helper extension first."});
-      return;
+      finish({ok:false,error:"The THURSDAY browser helper is not installed or active. Install or reload the background-tab helper extension first."});return;
     }
     window.postMessage({source:"THURSDAY_PAGE",type:"MEDIA_CONTROL",target,action,requestId},location.origin);
   });
 }
-function handleMediaCommand(input){
+async function handleMediaCommand(input){
   const action=parseMediaCommand(input);
   if(!action)return false;
-  messages.push({role:"user",content:input});
-  addMessage("user",input);
+  messages.push({role:"user",content:input});addMessage("user",input);
   const row=addMessage("assistant",action.message);
-  messages.push({role:"assistant",content:action.message});
-  refreshCount();
+  messages.push({role:"assistant",content:action.message});refreshCount();
+  const updateReply=message=>{
+    const bubble=row.querySelector(".message-bubble");if(bubble)bubble.textContent=message;
+    const last=messages[messages.length-1];if(last?.role==="assistant")last.content=message;
+    if(speakingEnabled)speakText(message);
+  };
+  if(action.kind==="spotify-connect"){
+    setSpotifyStatus("Use Connect Spotify below to authorise.",true);
+    return true;
+  }
+  if(action.kind==="spotify-disconnect"){
+    clearSpotifySession();updateReply("Spotify is disconnected from THURSDAY, Boss.");return true;
+  }
   if(action.kind==="open"){
     const link=document.createElement("a");
-    link.className="thursday-open-website";
-    link.href=action.url;link.target="_blank";link.rel="noopener noreferrer";
+    link.className="thursday-open-website";link.href=action.url;link.target="_blank";link.rel="noopener noreferrer";
     link.textContent="♫ OPEN IN "+(action.target==="spotify"?"SPOTIFY":"YOUTUBE");
     row.querySelector(".message-bubble")?.appendChild(link);
-    if(!requestExtensionOpen(action.url)){
-      try{window.open(action.url,"_blank","noopener,noreferrer");}catch(_){}
+    if(!requestExtensionOpen(action.url)){try{window.open(action.url,"_blank","noopener,noreferrer");}catch(_){}}
+    if(speakingEnabled)speakText(action.message);return true;
+  }
+  if(action.kind==="need-target"){if(speakingEnabled)speakText(action.message);return true;}
+  try{
+    let message="";
+    if(action.kind==="spotify-playlist")message=await spotifyPlayPlaylist(action.playlistName||"");
+    else if(action.kind==="spotify-track")message=await spotifyPlayTrack(action.query);
+    else if(action.kind==="spotify-control")message=await spotifyPlaybackControl(action.action);
+    else{
+      const result=await requestMediaControl(action.target,action.action);
+      message=result.ok?(action.action==="pause"?"Paused ":"Resumed ")+(action.target==="spotify"?"Spotify":"YouTube")+", Boss.":"I couldn't control "+(action.target==="spotify"?"Spotify":"YouTube")+". "+(result.error||"");
     }
-    if(speakingEnabled)speakText(action.message);
-    return true;
-  }
-  if(action.kind==="need-target"){
-    if(speakingEnabled)speakText(action.message);
-    return true;
-  }
-  requestMediaControl(action.target,action.action).then(result=>{
-    const bubble=row.querySelector(".message-bubble");
-    const message=result.ok
-      ?(action.action==="pause"?"Paused ":"Resumed ")+(action.target==="spotify"?"Spotify":"YouTube")+", Boss."
-      :"I couldn't control "+(action.target==="spotify"?"Spotify":"YouTube")+". "+(result.error||"");
-    if(bubble)bubble.textContent=message;
-    const last=messages[messages.length-1];
-    if(last?.role==="assistant")last.content=message;
-    if(speakingEnabled)speakText(message);
-  }).catch(error=>{
-    const message="I couldn't control the music, Boss. "+(error?.message||"Please try again.");
-    const bubble=row.querySelector(".message-bubble");if(bubble)bubble.textContent=message;
-  });
+    updateReply(message);
+  }catch(error){updateReply("I couldn't complete that music command, Boss. "+(error.message||"Please try again."));}
   return true;
 }
+function initSpotifyControls(){
+  const connect=$("connectSpotifyBtn"),disconnect=$("disconnectSpotifyBtn"),select=$("spotifyPlaylistSelect");
+  if(connect)connect.addEventListener("click",connectSpotify);
+  if(disconnect)disconnect.addEventListener("click",()=>{
+    clearSpotifySession();setSpotifyStatus("Disconnected from this browser session.");
+    addMessage("assistant","Spotify is disconnected from THURSDAY, Boss. To revoke permission completely, remove THURSDAY from your Spotify account's connected apps.");
+  });
+  if(select)select.addEventListener("change",()=>{
+    spotifyRuntime.selectedPlaylistId=select.value||"";
+    const item=spotifyRuntime.playlists.find(playlist=>playlist.id===spotifyRuntime.selectedPlaylistId);
+    setSpotifyStatus(item?"Default playlist · "+item.name:"Choose a default playlist");
+  });
+  if(!spotifyClientId()){
+    setSpotifyStatus("Needs Spotify app setup · Client ID not configured");
+    if(connect)connect.disabled=true;
+  }else if(connect)connect.disabled=false;
+  finishSpotifyOAuth().then(handled=>{
+    if(!handled&&readSpotifySession()?.access_token){
+      loadSpotifyPlaylists().catch(error=>{
+        clearSpotifySession();setSpotifyStatus("Reconnect Spotify: "+(error.message||"session expired"),true);
+      });
+    }
+  }).catch(error=>setSpotifyStatus("Spotify setup error: "+(error.message||"Unknown error"),true));
+}
+
 function bestSpeechTranscript(result){
   const candidates=[];
   for(let i=0;i<result.length;i++){
@@ -668,6 +914,7 @@ $("voiceStatus").addEventListener("click",toggleVoice);
 $("coreWrap").addEventListener("click",toggleVoice);
 $("coreWrap").addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();toggleVoice();}});
 initCsvAttachments();
+initSpotifyControls();
 $("commandForm").addEventListener("submit",event=>{event.preventDefault();const value=$("messageInput").value.trim();if(!value)return;$("messageInput").value="";sendMessage(value);});
 $("messageInput").addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();$("commandForm").requestSubmit();}});
 $("clearBtn").addEventListener("click",()=>{
