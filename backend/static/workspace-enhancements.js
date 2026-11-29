@@ -40,6 +40,7 @@ function renderMemories(){
  all.filter(m=>m.text.toLowerCase().includes(query)).forEach(m=>{const row=document.createElement("div");row.className="task-item";const text=document.createElement("span");text.textContent=m.text;const del=document.createElement("button");del.type="button";del.textContent="×";del.setAttribute("aria-label","Delete memory");del.addEventListener("click",()=>{write("thursday.localMemories.v1",memories().filter(x=>x.id!==m.id));renderMemories()});row.append(text,del);list.append(row)});
  $("memoryCount").textContent=all.length+" saved memories · local browser only";
 }
+document.querySelectorAll("[data-open]").forEach(b=>b.addEventListener("click",()=>{memoryPane.hidden=true},true));
 function openMemory(){
  document.body.classList.add("drawer-open");drawer.setAttribute("aria-hidden","false");drawerHead.textContent="Local Memory";
  $("tasksPane").hidden=true;$("notesPane").hidden=true;memoryPane.hidden=false;renderMemories();$("memoryInput").focus();
