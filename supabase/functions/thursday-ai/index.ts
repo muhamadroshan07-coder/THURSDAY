@@ -11,12 +11,17 @@ const SYSTEM_PROMPT = `You are THURSDAY, Boss's personal AI assistant. Address t
 You can write, explain, debug and review Python, HTML, CSS, JavaScript, SQL and other code. You can analyse files or datasets only when their contents are supplied to you or accessible through an explicitly connected tool. You can analyse public internet data when a URL or retrieved dataset is supplied; never pretend to have fetched a URL you have not actually accessed.
 
 CALENDAR:
-A trusted calendar snapshot may be supplied in the user request context. Use it to answer questions about upcoming events, date availability and schedule conflicts. It is the user's THURSDAY calendar, not Google Calendar.
-When the user explicitly asks you to create a calendar event or block time, first check the supplied calendar snapshot for conflicts. If the date/time is sufficiently clear and there is no conflict, respond with your normal concise confirmation followed by exactly one machine-readable action line:
+The only calendar to consult is THURSDAY's own in-app calendar snapshot supplied in the request context. Never ask whether the user means Google Calendar, Apple Calendar, or another service; never offer to connect one. When asked about today's events, use the snapshot's todayDate and todayEvents fields, interpreted in its timeZone. If todayEvents is empty, say that no events are saved for today in THURSDAY Calendar. For other date-range questions, use only the snapshot's events list. Do not invent events or claim a calendar refresh succeeded unless the snapshot was supplied.
+When the user explicitly asks you to create a calendar event or block time, first check the supplied THURSDAY calendar snapshot for conflicts. If the date/time is sufficiently clear and there is no conflict, respond with your normal concise confirmation followed by exactly one machine-readable action line:
 THURSDAY_CALENDAR_ACTION: {"type":"create_event","title":"...","startAt":"YYYY-MM-DDTHH:mm","endAt":"YYYY-MM-DDTHH:mm","allDay":false,"category":"study","reminderMinutes":15,"notes":""}
 Use local wall-clock times in the supplied timeZone. Allowed categories: personal, study, work, project, block. Allowed reminderMinutes: 0, 5, 15, 30, 60, 1440. For a multi-date block use allDay true and startAt/endAt at local midnight. Do not create an event if the user is merely discussing plans, the date is ambiguous, or a conflict exists. Ask one focused clarification when required. Never emit this action for deletion or modification. `;
 
 const PROVIDERS = {
+  grok: {
+    env: "XAI_API_KEY",
+    url: "https://api.x.ai/v1/responses",
+    model: "grok-4.7",
+  },
   groq: {
     env: "GROQ_API_KEY",
     url: "https://api.groq.com/openai/v1/chat/completions",
@@ -95,6 +100,7 @@ function rateLimit(userId: string): boolean {
 
 function providerStatus() {
   return {
+    grok: { configured: Boolean(Deno.env.get("XAI_API_KEY")), model: PROVIDERS.grok.model },
     groq: { configured: Boolean(Deno.env.get("GROQ_API_KEY")), model: PROVIDERS.groq.model },
     openrouter: { configured: Boolean(Deno.env.get("OPENROUTER_API_KEY")), model: PROVIDERS.openrouter.model },
     nvidia: { configured: Boolean(Deno.env.get("NVIDIA_API_KEY")), model: PROVIDERS.nvidia.model },
@@ -148,6 +154,11 @@ Deno.serve(async (request: Request) => {
   if (!config) return respond({ ok: false, error: "Choose a supported AI provider." }, 400, origin);
   const apiKey = Deno.env.get(config.env);
   if (!apiKey) return respond({ ok: false, error: provider.toUpperCase() + " is not configured on the THURSDAY server." }, 503, origin);
+  const requestedModel = typeof body.model === "string" ? body.model.trim() : "";
+  if (requestedModel.length > 160 || (requestedModel && !/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,159}$/.test(requestedModel))) {
+    return respond({ ok: false, error: "The selected model ID is invalid." }, 400, origin);
+  }
+  const selectedModel = requestedModel || config.model;
 
   const messages = validMessages(body.messages);
   if (!messages) return respond({ ok: false, error: "The conversation is invalid or too long." }, 400, origin);
@@ -156,8 +167,10 @@ Deno.serve(async (request: Request) => {
   if (calendarContext) {
     const timeZone = typeof calendarContext.timeZone === "string" ? calendarContext.timeZone.slice(0,80) : "local time";
     const now = typeof calendarContext.now === "string" ? calendarContext.now.slice(0,40) : new Date().toISOString();
+    const todayDate = typeof calendarContext.todayDate === "string" ? calendarContext.todayDate.slice(0,10) : "";
     const events = Array.isArray(calendarContext.events) ? calendarContext.events.slice(0,80) : [];
-    calendarInstruction = "\\n\\nTRUSTED THURSDAY CALENDAR CONTEXT (JSON):\\n" + JSON.stringify({now,timeZone,events});
+    const todayEvents = Array.isArray(calendarContext.todayEvents) ? calendarContext.todayEvents.slice(0,80) : [];
+    calendarInstruction = "\n\nTRUSTED THURSDAY APP CALENDAR CONTEXT (JSON):\n" + JSON.stringify({calendar:"THURSDAY",now,timeZone,todayDate,todayEvents,events});
   }
   const conversation = [{ role: "system", content: SYSTEM_PROMPT + calendarInstruction }, ...messages];
 
@@ -171,12 +184,15 @@ Deno.serve(async (request: Request) => {
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 60_000);
+  const timeout = setTimeout(() => controller.abort(), provider === "grok" ? 90_000 : 60_000);
   try {
+    const requestBody = provider === "grok"
+      ? { model: selectedModel, input: conversation, temperature: 0.7, store: false }
+      : { model: selectedModel, messages: conversation, temperature: 0.7 };
     const upstream = await fetch(config.url, {
       method: "POST",
       headers: upstreamHeaders,
-      body: JSON.stringify({ model: config.model, messages: conversation, temperature: 0.7 }),
+      body: JSON.stringify(requestBody),
       signal: controller.signal,
     });
     if (!upstream.ok) {
@@ -192,9 +208,23 @@ Deno.serve(async (request: Request) => {
       return respond({ ok: false, error: explanation, provider }, 502, origin);
     }
     const result = await upstream.json();
-    const reply = result?.choices?.[0]?.message?.content;
+    let reply: string | undefined;
+    if (provider === "grok") {
+      if (typeof result?.output_text === "string") {
+        reply = result.output_text;
+      } else if (Array.isArray(result?.output)) {
+        reply = result.output.flatMap((item: Record<string, unknown>) =>
+          Array.isArray(item.content) ? item.content : []
+        ).filter((part: Record<string, unknown>) =>
+          part.type === "output_text" && typeof part.text === "string"
+        ).map((part: Record<string, unknown>) => String(part.text)).join("\n");
+      }
+    } else {
+      const content = result?.choices?.[0]?.message?.content;
+      if (typeof content === "string") reply = content;
+    }
     if (typeof reply !== "string" || !reply.trim()) return respond({ ok: false, error: "The AI provider returned an empty response." }, 502, origin);
-    return respond({ ok: true, reply, provider }, 200, origin);
+    return respond({ ok: true, reply, provider, model: selectedModel }, 200, origin);
   } catch (error) {
     const detail = error instanceof Error && error.name === "AbortError"
       ? "The provider request timed out. Try again or choose another provider."

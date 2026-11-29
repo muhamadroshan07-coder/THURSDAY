@@ -57,3 +57,7 @@ body[data-state="listening"] .signal-aperture{filter:drop-shadow(0 0 22px rgba(9
 .google-result-item small{display:block;margin-top:4px;color:#7f9b94;font-size:8px}
 .google-result-item p{margin:6px 0 0;color:#9ab0a9;font-size:8px;line-height:1.5}
 .google-results>p{color:#a9c1ba;font-size:9px;line-height:1.5}
+
+/* Provider and editable model controls */
+.composer-engine-controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-width:0}.route-control>label{color:#6e9288;font-size:7px;letter-spacing:1.4px}.route-control select,.route-control input{max-width:100%;padding:6px 9px;border:1px solid rgba(131,195,181,.17);border-radius:6px;background:#0a1b22;color:#c7e9dc;font-size:8px;letter-spacing:.6px;outline:none}.model-route-control input{width:190px;min-width:110px;max-width:24vw}.model-route-control input:focus,.route-control select:focus{border-color:rgba(110,230,199,.58);box-shadow:0 0 0 2px rgba(110,230,199,.08)}
+@media(max-width:760px){.composer-engine-controls{width:100%;gap:10px}.model-route-control input{width:170px;max-width:42vw}}

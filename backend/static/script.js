@@ -2,7 +2,20 @@
 "use strict";
 const $ = id => document.getElementById(id);
 const cfg = window.THURSDAY_CONFIG || {};
-const providerNames = {groq:"GROQ",openrouter:"OPENROUTER",nvidia:"NVIDIA",ollama:"OLLAMA"};
+const providerNames = {grok:"GROK · xAI",groq:"GROQ",openrouter:"OPENROUTER",nvidia:"NVIDIA",ollama:"OLLAMA"};
+const MODEL_PREFERENCES_KEY = "thursday.ai.model-preferences.v1";
+const fallbackModels = {
+  grok:"grok-4.7",
+  groq:"openai/gpt-oss-120b",
+  openrouter:"meta-llama/llama-3.3-70b-instruct",
+  nvidia:"deepseek-ai/deepseek-v4-flash"
+};
+const modelPreferences = (() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(MODEL_PREFERENCES_KEY) || "{}");
+    return saved && typeof saved === "object" && !Array.isArray(saved) ? saved : {};
+  } catch (_) { return {}; }
+})();
 let providerStatus = {}, messages = [], apiOnline = false, busy = false;
 let speakingEnabled = true, voiceSessionActive = false, recognition = null, listening = false;
 let supabaseClient = null;
@@ -56,6 +69,37 @@ function stopSpeech(){
   if($("stopSpeakingBtn"))$("stopSpeakingBtn").disabled=true;
   setState(voiceSessionActive?"listening":"idle",voiceSessionActive?"LISTENING":"READY");
 }
+function defaultModelFor(provider){
+  return String(providerStatus[provider]?.model || fallbackModels[provider] || "").trim();
+}
+function syncModelControl(){
+  const input=$("modelSelect"), selector=$("providerSelect");
+  if(!input||!selector)return;
+  const provider=selector.value;
+  const defaultModel=defaultModelFor(provider);
+  const saved=typeof modelPreferences[provider]==="string"?modelPreferences[provider]:"";
+  input.value=saved||defaultModel;
+  input.placeholder=defaultModel||"Enter a model ID";
+  input.title="Model ID for "+(providerNames[provider]||provider)+". Leave the provider default unchanged or enter another model ID supported by that provider.";
+  const suggestions=$("modelSuggestions");
+  if(suggestions){
+    suggestions.replaceChildren();
+    if(defaultModel){
+      const option=document.createElement("option");
+      option.value=defaultModel;
+      suggestions.append(option);
+    }
+  }
+}
+function saveModelPreference(){
+  const input=$("modelSelect"), selector=$("providerSelect");
+  if(!input||!selector)return;
+  const provider=selector.value;
+  const value=input.value.trim();
+  if(value && value!==defaultModelFor(provider))modelPreferences[provider]=value;
+  else delete modelPreferences[provider];
+  try{localStorage.setItem(MODEL_PREFERENCES_KEY,JSON.stringify(modelPreferences));}catch(_){}
+}
 function renderProviderStatus(){
   const list=$("providerStatusList");
   if(list){
@@ -91,6 +135,7 @@ async function checkStatus(){
     }
     if(!data?.ok)throw new Error(data?.error||"The AI gateway returned an unexpected status.");
     providerStatus=data.providers||{};apiOnline=true;
+    syncModelControl();
     if($("greetingSub"))$("greetingSub").textContent="I'm connected. What would you like to work on?";
   }catch(error){
     apiOnline=false;providerStatus={}; 
@@ -101,29 +146,44 @@ async function checkStatus(){
 }
 async function getCalendarContext(){
   const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone||"Asia/Kolkata";
-  let events=[];
+  let rawEvents=[];
   try{
     if(window.THURSDAY_CALENDAR?.refresh)await window.THURSDAY_CALENDAR.refresh();
-    if(window.THURSDAY_CALENDAR?.getEvents)events=window.THURSDAY_CALENDAR.getEvents();
+    if(window.THURSDAY_CALENDAR?.getEvents)rawEvents=window.THURSDAY_CALENDAR.getEvents();
   }catch(error){console.warn("THURSDAY calendar context:",error?.message||error);}
-  const now=Date.now();
-  events=events
-    .filter(event=>{
-      const start=new Date(event.startAt).getTime();
-      const end=new Date(event.endAt).getTime();
-      return Number.isFinite(start)&&Number.isFinite(end)&&end>=now-30*86400000&&start<=now+370*86400000;
-    })
-    .slice(0,80)
-    .map(event=>({
-      title:String(event.title||"").slice(0,120),
-      startAt:String(event.startAt||""),
-      endAt:String(event.endAt||""),
-      allDay:!!event.allDay,
-      category:String(event.category||"personal"),
-      reminderMinutes:Number(event.reminderMinutes)||0,
-      notes:String(event.notes||"").slice(0,240)
-    }));
-  return {now:new Date().toISOString(),timeZone:timezone,events};
+  const nowDate=new Date();
+  const todayStart=new Date(nowDate.getFullYear(),nowDate.getMonth(),nowDate.getDate());
+  const tomorrowStart=new Date(nowDate.getFullYear(),nowDate.getMonth(),nowDate.getDate()+1);
+  const dateKey=date=>[date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
+  const normalized=rawEvents.filter(event=>{
+    const start=new Date(event.startAt).getTime(),end=new Date(event.endAt).getTime();
+    return Number.isFinite(start)&&Number.isFinite(end)&&end>=start;
+  }).map(event=>({
+    title:String(event.title||"").slice(0,120),
+    startAt:String(event.startAt||""),
+    endAt:String(event.endAt||""),
+    allDay:!!event.allDay,
+    category:String(event.category||"personal"),
+    reminderMinutes:Number(event.reminderMinutes)||0,
+    notes:String(event.notes||"").slice(0,240)
+  }));
+  const todayEvents=normalized.filter(event=>{
+    const start=new Date(event.startAt),end=new Date(event.endAt);
+    return start<tomorrowStart&&end>=todayStart;
+  }).slice(0,80);
+  const now=nowDate.getTime();
+  const events=normalized.filter(event=>{
+    const start=new Date(event.startAt).getTime(),end=new Date(event.endAt).getTime();
+    return end>=now-30*86400000&&start<=now+370*86400000;
+  }).slice(0,80);
+  return {
+    calendar:"THURSDAY app calendar",
+    todayDate:dateKey(nowDate),
+    now:nowDate.toISOString(),
+    timeZone:timezone,
+    todayEvents,
+    events
+  };
 }
 function parseCalendarAction(reply){
   const marker="THURSDAY_CALENDAR_ACTION:";
@@ -146,13 +206,19 @@ async function sendMessage(content){
     addMessage("assistant",provider==="ollama"?"Ollama is a local-only model and has not been bridged to this hosted website.":"This provider's private API key is not configured in the THURSDAY Supabase function.",true);
     return;
   }
+  const model=($("modelSelect")?.value||"").trim()||providerStatus[provider]?.model||"";
+  if(model && !/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,159}$/.test(model)){
+    addMessage("assistant","That model ID contains unsupported characters. Use the model ID shown by your selected provider, Boss.",true);
+    return;
+  }
+  saveModelPreference();
   busy=true;$("sendButton").disabled=true;
   messages.push({role:"user",content});addMessage("user",content);refreshCount();setState("thinking","THINKING");
   const waiting=addMessage("assistant","Thinking…");
   try{
     const calendarContext=await getCalendarContext();
     const {data,error}=await supabaseClient.functions.invoke("thursday-ai",{
-      body:{action:"chat",provider,messages:messages.slice(-60),calendarContext}
+      body:{action:"chat",provider,model,messages:messages.slice(-60),calendarContext}
     });
     if(error){
       let detail=error.message||"AI request failed.";
@@ -181,6 +247,7 @@ async function sendMessage(content){
       }
     }
     messages.push({role:"assistant",content:reply});addMessage("assistant",reply);refreshCount();
+    if($("micHint")&&data.model)$("micHint").textContent="MODEL · "+String(data.model).slice(0,100);
     if(data.provider&&providerNames[data.provider]&&data.provider!==provider&&$("micHint"))$("micHint").textContent="RESPONSE ROUTED THROUGH "+providerNames[data.provider];
     if(speakingEnabled)speakText(reply);else setState("idle","READY");
   }catch(error){
@@ -288,6 +355,9 @@ document.querySelectorAll(".rail-link[data-view]").forEach(button=>button.addEve
   else if(view==="home")window.scrollTo({top:0,behavior:"smooth"});
 }));
 $("refreshSystems").addEventListener("click",()=>{checkStatus();});
+$("providerSelect").addEventListener("change",syncModelControl);
+$("modelSelect").addEventListener("change",saveModelPreference);
+syncModelControl();
 async function initSupabase(){
   const gatedClient=await (window.THURSDAY_AUTH_READY||Promise.resolve(null));
   if(!gatedClient){
