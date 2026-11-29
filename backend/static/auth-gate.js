@@ -92,7 +92,7 @@ function stopCamera() {
 async function loadModels() {
   if(modelsReady) return;
   if(!window.faceapi) throw new Error("The face-matching library did not load. Refresh the page and try again.");
-  status("LOADING FACE-MATCHING MODELS…");
+  status("PREPARING FAST ON-DEVICE FACE MATCHING…");
   await Promise.all([
     faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
     faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_URL),
@@ -108,16 +108,16 @@ async function startCamera() {
   status("REQUESTING CAMERA PERMISSION…");
   cameraStream=await navigator.mediaDevices.getUserMedia({
     audio:false,
-    video:{facingMode:"user",width:{ideal:640},height:{ideal:480}}
+    video:{facingMode:"user",width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:30}}
   });
   video.srcObject=cameraStream;
   await video.play();
-  status("CAMERA READY · CHECKING FOR ONE FACE…");
+  status("CAMERA READY · FAST LOCAL FACE CHECK ACTIVE…");
 }
 async function detectOneFace() {
   if(!modelsReady || video.readyState<2 || !video.videoWidth) return null;
   const detections=await faceapi
-    .detectAllFaces(video,new faceapi.TinyFaceDetectorOptions({inputSize:320,scoreThreshold:0.55}))
+    .detectAllFaces(video,new faceapi.TinyFaceDetectorOptions({inputSize:224,scoreThreshold:0.5}))
     .withFaceLandmarks(true)
     .withFaceDescriptors();
   if(detections.length!==1) return {count:detections.length};
@@ -213,7 +213,7 @@ async function scanLoop() {
   } finally {
     scanBusy=false;
     if(cameraStream && savedDescriptor && !isEnrolling && !gate.hidden) {
-      scanTimer=window.setTimeout(scanLoop,750);
+      scanTimer=window.setTimeout(scanLoop,250);
     }
   }
 }
@@ -225,7 +225,7 @@ async function beginEnrollment() {
   const samples=[];
   try {
     for(let i=0;i<5;i++) {
-      await delay(550);
+      await delay(350);
       const result=await detectOneFace();
       if(!result || result.count!==1) {
         throw new Error(result?.count>1?"Only one face should be visible during enrolment.":"No clear face found. Look towards the camera and try again.");
