@@ -8,9 +8,8 @@ load_dotenv(BASE_DIR / ".env")
 HOST = os.getenv("HOST", "127.0.0.1")
 PORT = int(os.getenv("PORT", "8000"))
 
-# Older deployments may still have the retired model IDs stored in Render's
-# environment. Translate only those known retired defaults; keep custom model
-# overrides intact.
+# Translate known retired model defaults while preserving custom model
+# overrides from the local environment file.
 _RETIRED_MODELS = {
     ("groq", "llama-3.3-70b-versatile"): "openai/gpt-oss-120b",
     ("nvidia", "meta/llama-3.3-70b-instruct"): "deepseek-ai/deepseek-v4-flash",
