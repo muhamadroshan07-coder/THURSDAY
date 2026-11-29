@@ -54,6 +54,16 @@ const PROVIDERS = {
     url: "https://api.aimlapi.com/v1/chat/completions",
     model: "google/gemma-3-4b-it",
   },
+  groq: {
+    env: "GROQ_API_KEY",
+    url: "https://api.groq.com/openai/v1/chat/completions",
+    model: "openai/gpt-oss-120b",
+  },
+  openrouter: {
+    env: "OPENROUTER_API_KEY",
+    url: "https://openrouter.ai/api/v1/chat/completions",
+    model: "openai/gpt-4o-mini",
+  },
   requesty: {
     env: "REQUESTY_API_KEY",
     url: "https://router.requesty.ai/v1/chat/completions",
@@ -128,6 +138,8 @@ function rateLimit(userId: string): boolean {
 function providerStatus() {
   return {
     aimlapi: { configured: Boolean(Deno.env.get("AIML_API_KEY")), model: PROVIDERS.aimlapi.model },
+    groq: { configured: Boolean(Deno.env.get("GROQ_API_KEY")), model: PROVIDERS.groq.model },
+    openrouter: { configured: Boolean(Deno.env.get("OPENROUTER_API_KEY")), model: PROVIDERS.openrouter.model },
     requesty: { configured: Boolean(Deno.env.get("REQUESTY_API_KEY")), model: PROVIDERS.requesty.model },
     vercel: { configured: Boolean(Deno.env.get("VERCEL_AI_GATEWAY_API_KEY")), model: PROVIDERS.vercel.model },
     ollama: { configured: false, localOnly: true, model: "Local Ollama requires a private local bridge." },
@@ -585,7 +597,7 @@ Deno.serve(async (request: Request) => {
     const timer = setTimeout(() => controller.abort(), 20_000);
     try {
       const headers = new Headers({ "Authorization": "Bearer " + apiKey, "Content-Type": "application/json", "Accept": "application/json" });
-      if (provider === "requesty") {
+      if (provider === "requesty" || provider === "openrouter") {
         headers.set("HTTP-Referer", "https://muhamadroshan07-coder.github.io/THURSDAY/");
         headers.set("X-Title", "THURSDAY");
       }
@@ -714,7 +726,7 @@ Deno.serve(async (request: Request) => {
     "Authorization": "Bearer " + apiKey,
     "Content-Type": "application/json",
   });
-  if (provider === "requesty") {
+  if (provider === "requesty" || provider === "openrouter") {
     upstreamHeaders.set("HTTP-Referer", "https://muhamadroshan07-coder.github.io/THURSDAY/");
     upstreamHeaders.set("X-Title", "THURSDAY");
   }
