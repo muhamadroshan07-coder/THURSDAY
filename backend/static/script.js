@@ -5,11 +5,11 @@ const cfg = window.THURSDAY_CONFIG || {};
 const providerNames = {aimlapi:"AI/ML API",groq:"GROQ",openrouter:"OPENROUTER",requesty:"REQUESTY",vercel:"VERCEL AI GATEWAY",ollama:"OLLAMA"};
 const MODEL_PREFERENCES_KEY = "thursday.ai.model-preferences.v1";
 const fallbackModels = {
-  aimlapi:"google/gemma-3-4b-it",
-  groq:"openai/gpt-oss-120b",
+  aimlapi:"gpt-4o",
+  groq:"llama-3.3-70b-versatile",
   openrouter:"openai/gpt-4o-mini",
-  requesty:"openai/gpt-4o",
-  vercel:"anthropic/claude-sonnet-4.6"
+  requesty:"openai/gpt-4.1-mini",
+  vercel:"openai/gpt-4o-mini"
 };
 const modelPreferences = (() => {
   try {
