@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#071018"><title>THURSDAY — Python Data Laboratory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#071018;--panel:#0c1a23;--line:rgba(139,190,184,.17);--text:#e3f2ee;--muted:#8aa49f;--accent:#77e6d2;--blue:#91aaff}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% 0%,rgba(69,118,150,.18),transparent 42%),var(--bg);color:var(--text);font:14px 'DM Sans',sans-serif;min-height:100vh}.shell{max-width:1500px;margin:auto;padding:22px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid var(--line);padding:6px 0 18px}.brand{display:flex;align-items:center;gap:12px}.brand img{width:42px;height:42px;border-radius:50%}.brand strong{font:700 13px 'Space Grotesk';letter-spacing:2px}.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:1.6px;margin-top:4px}.top a,.btn{color:var(--text);text-decoration:none;border:1px solid var(--line);background:#10232c;border-radius:9px;padding:10px 14px;font-size:11px;letter-spacing:.6px}.eyebrow{color:var(--accent);font:11px 'DM Mono';letter-spacing:1.5px;margin:26px 0 8px}.heading{display:flex;justify-content:space-between;align-items:end;gap:20px}.heading h1{font:600 clamp(28px,4vw,44px) 'Space Grotesk';margin:0}.heading p{color:var(--muted);max-width:610px;line-height:1.6;margin:10px 0 22px}.status{font:10px 'DM Mono';color:var(--muted);white-space:nowrap}.layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,.75fr);gap:16px}.panel{background:linear-gradient(145deg,rgba(17,37,47,.96),rgba(8,21,29,.98));border:1px solid var(--line);border-radius:15px;padding:17px;min-width:0}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:13px}.panel-head b{font:600 11px 'Space Grotesk';letter-spacing:1px}.panel-head span{color:var(--muted);font:10px 'DM Mono'}.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.btn{cursor:pointer}.btn.primary{background:linear-gradient(100deg,#1b716d,#315c8e);border-color:rgba(119,230,210,.4)}.btn:disabled{opacity:.45;cursor:wait}textarea{width:100%;min-height:370px;resize:vertical;background:#061018;color:#d7eee8;border:1px solid var(--line);border-radius:10px;padding:16px;font:13px/1.7 'DM Mono',monospace;outline:none;tab-size:4}textarea:focus{border-color:rgba(119,230,210,.55)}.output{min-height:170px;max-height:470px;overflow:auto;background:#050c12;border:1px solid var(--line);border-radius:10px;padding:14px;white-space:pre-wrap;overflow-wrap:anywhere;color:#c8ddd7;font:12px/1.65 'DM Mono',monospace}.plot{width:100%;height:auto;display:block;margin-top:12px;border-radius:10px;background:#fff}.hint{color:var(--muted);font-size:11px;line-height:1.6}.file{max-width:100%;font-size:11px;color:var(--muted)}.chips{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0}.chip{border:1px solid var(--line);border-radius:99px;padding:6px 9px;color:#a9c4bd;font:10px 'DM Mono'}.examples{display:grid;gap:8px}.example{width:100%;text-align:left;background:#0a1720;border:1px solid var(--line);color:var(--text);padding:10px;border-radius:8px;cursor:pointer}.example b{display:block;font-size:11px}.example small{color:var(--muted);font-size:10px}.foot{margin:18px 0;color:#738c87;font-size:10px;line-height:1.6}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.metric{background:#07131b;border:1px solid var(--line);border-radius:9px;padding:11px}.metric b{display:block;font:600 19px 'Space Grotesk';color:var(--accent)}.metric small{color:var(--muted);font-size:9px;letter-spacing:.7px}@media(max-width:850px){.layout{grid-template-columns:1fr}.heading{display:block}.status{margin:0 0 16px}.shell{padding:14px}.two{grid-template-columns:1fr 1fr}}@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+</head>
+<body><div class="shell">
+<header class="top"><div class="brand"><img src="static/thursday-icon.svg" alt=""><div><strong>THURSDAY</strong><small>PYTHON DATA LABORATORY</small></div></div><a href="index.html">← BACK TO THURSDAY</a></header>
+<div class="eyebrow">LOCAL COMPUTE / WEBASSEMBLY RUNTIME</div><div class="heading"><div><h1>Data Laboratory</h1><p>Write and run real Python in this browser. Import CSV files, inspect datasets, calculate statistics and create plots. Your files stay in this browser session unless you export them.</p></div><div class="status" id="runtimeStatus">RUNTIME · LOADING PYODIDE</div></div>
+<div class="layout">
+<section class="panel"><div class="panel-head"><b>PYTHON WORKSPACE</b><span id="kernelStatus">INITIALISING</span></div>
+<div class="toolbar"><button class="btn primary" id="runBtn" disabled>▶ RUN PYTHON</button><button class="btn" id="resetBtn">RESET EXAMPLE</button><button class="btn" id="exportBtn">EXPORT OUTPUT</button><label class="btn" for="fileInput">IMPORT CSV</label><input class="file" id="fileInput" type="file" accept=".csv,.txt,.json" hidden></div>
+<textarea id="code" spellcheck="false" aria-label="Python code editor">import pandas as pd
+import numpy as np
+
+# Load the CSV you imported above.
+# The file is available as "dataset.csv".
+df = pd.read_csv("dataset.csv")
+
+print("DATASET OVERVIEW")
+print("Rows:", len(df))
+print("Columns:", list(df.columns))
+print("\nDATA TYPES")
+print(df.dtypes)
+print("\nNUMERICAL SUMMARY")
+print(df.describe(include="all").to_string())
+
+# Example: show missing values
+print("\nMISSING VALUES")
+print(df.isna().sum().to_string())</textarea>
+<p class="hint" id="fileHint">No dataset loaded yet. Import a CSV, or run the built-in Python example.</p>
+<div class="panel-head" style="margin-top:16px"><b>EXECUTION OUTPUT</b><span id="runTime">READY WHEN YOU ARE</span></div><pre class="output" id="output" aria-live="polite">THURSDAY PYTHON KERNEL
+Initialising the browser runtime…</pre><img id="plot" class="plot" alt="Python-generated chart" hidden>
+</section>
+<aside style="display:grid;gap:16px;align-content:start">
+<section class="panel"><div class="panel-head"><b>RUNTIME CAPABILITIES</b><span>PYODIDE</span></div><div class="two"><div class="metric"><b>Python</b><small>IN-BROWSER</small></div><div class="metric"><b>NumPy</b><small>ARRAY COMPUTING</small></div><div class="metric"><b>pandas</b><small>DATA FRAMES</small></div><div class="metric"><b>Matplotlib</b><small>VISUALISATION</small></div></div><div class="chips"><span class="chip">CSV</span><span class="chip">JSON</span><span class="chip">Statistics</span><span class="chip">Plots</span><span class="chip">SciPy</span></div><p class="hint">Packages are loaded into your browser. Python uses your device's CPU and memory; there is no separate server quota, but this is not unlimited compute. Very large files can slow down or exhaust browser memory.</p></section>
+<section class="panel"><div class="panel-head"><b>STARTER ANALYSES</b><span>LOAD SNIPPET</span></div><div class="examples">
+<button class="example" data-example="csv"><b>CSV data audit</b><small>Rows, columns, types and missing values</small></button>
+<button class="example" data-example="stats"><b>Numerical statistics</b><small>Mean, median, standard deviation and quantiles</small></button>
+<button class="example" data-example="plot"><b>Visualise a dataset</b><small>Create a Matplotlib line chart</small></button>
+<button class="example" data-example="demo"><b>Python compute demo</b><small>NumPy simulation without an uploaded file</small></button>
+</div></section>
+<section class="panel"><div class="panel-head"><b>DATA HANDLING</b><span>PRIVATE BY DEFAULT</span></div><p class="hint">Imported data is written to the temporary Pyodide filesystem in this tab. It is not uploaded to THURSDAY or an AI provider by this tool. Use Export Output to save text results. Avoid importing sensitive personal records into shared devices.</p></section>
+</aside></div>
+<p class="foot">THURSDAY / BROWSER PYTHON · Pyodide is a WebAssembly port of CPython. The Python runtime is downloaded from jsDelivr when this page opens. A network connection is needed for first load. This lab is separate from THURSDAY's conversational AI engine.</p>
+</div>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js"></script>
+<script>
+(() => {
+"use strict";
+const $=id=>document.getElementById(id);
+const starter={
+csv:`import pandas as pd
+df = pd.read_csv("dataset.csv")
+print(df.head(10).to_string())
+print("\\nShape:", df.shape)
+print("\\nMissing values:\\n", df.isna().sum().to_string())`,
+stats:`import pandas as pd
+df = pd.read_csv("dataset.csv")
+numeric = df.select_dtypes(include="number")
+print("MEAN\\n", numeric.mean().to_string())
+print("\\nMEDIAN\\n", numeric.median().to_string())
+print("\\nSTANDARD DEVIATION\\n", numeric.std().to_string())
+print("\\nQUANTILES\\n", numeric.quantile([.25,.5,.75]).to_string())`,
+plot:`import pandas as pd
+import matplotlib.pyplot as plt
+df = pd.read_csv("dataset.csv")
+numeric = df.select_dtypes(include="number")
+ax = numeric.plot(figsize=(9,4), title="Dataset overview")
+ax.set_xlabel("Row")
+ax.grid(alpha=.25)
+plt.tight_layout()`,
+demo:`import numpy as np
+# A reproducible Monte Carlo estimate of pi
+rng = np.random.default_rng(42)
+points = rng.random((500_000, 2))
+inside = np.sum(np.sum(points**2, axis=1) <= 1)
+estimate = 4 * inside / len(points)
+print("Samples:", len(points))
+print("Estimated pi:", estimate)
+print("Absolute error:", abs(np.pi - estimate))`
+};
+let pyodide=null,uploadedName="";
+const defaultCode=$("code").value;
+function log(s){$("output").textContent=s}
+async function boot(){try{$("runtimeStatus").textContent="RUNTIME · DOWNLOADING";pyodide=await loadPyodide({stdout:s=>appendOutput(s),stderr:s=>appendOutput("ERROR: "+s)});$("runtimeStatus").textContent="RUNTIME · READY";$("kernelStatus").textContent="PYTHON READY";$("runBtn").disabled=false;log("Python runtime ready. Load a starter analysis or write your own Python.");}catch(e){$("runtimeStatus").textContent="RUNTIME · FAILED";$("kernelStatus").textContent="LOAD ERROR";log("Could not load Python runtime: "+e.message+"\\nCheck your internet connection and reload this page.")}}
+function appendOutput(s){const out=$("output");out.textContent+=(out.textContent?"\\n":"")+s;out.scrollTop=out.scrollHeight}
+async function run(){if(!pyodide)return;const btn=$("runBtn");btn.disabled=true;$("kernelStatus").textContent="RUNNING";$("runTime").textContent="EXECUTING";$("plot").hidden=true;log("");const start=performance.now();try{if(uploadedName&&!pyodide.FS.analyzePath("dataset.csv").exists)pyodide.FS.writeFile("dataset.csv",pyodide.FS.readFile(uploadedName));await pyodide.runPythonAsync($("code").value);let image="";try{image=pyodide.runPython(`import matplotlib.pyplot as plt, io, base64
+_fig = plt.gcf()
+if _fig.axes:
+    _buf = io.BytesIO()
+    _fig.savefig(_buf, format="png", dpi=120, bbox_inches="tight")
+    _chart = base64.b64encode(_buf.getvalue()).decode("ascii")
+    _chart
+else:
+    ""
+`);if(image){$("plot").src="data:image/png;base64,"+image;$("plot").hidden=false}pyodide.runPython("import matplotlib.pyplot as plt; plt.close('all')")}catch(e){appendOutput("Plot rendering note: "+e.message)}$("kernelStatus").textContent="COMPLETED";$("runTime").textContent=((performance.now()-start)/1000).toFixed(2)+" SEC"}catch(e){appendOutput(String(e));$("kernelStatus").textContent="ERROR";$("runTime").textContent="FAILED"}finally{btn.disabled=false}}
+$("runBtn").addEventListener("click",run);
+$("resetBtn").addEventListener("click",()=>{$("code").value=defaultCode;log("Editor reset to the CSV audit example.");$("plot").hidden=true});
+$("exportBtn").addEventListener("click",()=>{const blob=new Blob([$("output").textContent],{type:"text/plain"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="thursday-analysis.txt";a.click();URL.revokeObjectURL(url)});
+$("fileInput").addEventListener("change",async e=>{const f=e.target.files?.[0];if(!f)return;if(f.size>20*1024*1024){$("fileHint").textContent="This starter lab accepts files up to 20 MB to protect browser memory.";return}try{const bytes=new Uint8Array(await f.arrayBuffer());await pyodideReady();uploadedName=f.name;pyodide.FS.writeFile("dataset.csv",bytes);$("fileHint").textContent=f.name+" · "+(f.size/1024).toFixed(1)+" KB loaded as dataset.csv"}catch(err){$("fileHint").textContent="Import failed: "+err.message}});
+async function pyodideReady(){if(!pyodide)await new Promise((resolve,reject)=>{const timer=setInterval(()=>{if(pyodide){clearInterval(timer);resolve()}else if($("runtimeStatus").textContent.includes("FAILED")){clearInterval(timer);reject(Error("Python runtime unavailable"))}},250)})}
+document.querySelectorAll("[data-example]").forEach(b=>b.addEventListener("click",()=>{$("code").value=starter[b.dataset.example];$("fileHint").textContent=b.dataset.example==="demo"?"No dataset required.":"Import a CSV first, then run this example.";if(b.dataset.example==="demo")$("runBtn").focus()}));
+boot();
+})();
+</script>
+</body></html>
