@@ -93,12 +93,6 @@
           <div class="composer-right"><button id="micButton" class="mic-button" type="button" aria-label="Start a continuous voice conversation" aria-pressed="false"><span class="mic-glyph" aria-hidden="true">◉</span><span class="mic-label">START VOICE SESSION</span></button><button id="speakToggle" class="toggle-button active" role="switch" aria-checked="true" aria-pressed="true"><span class="toggle-dot"></span> SPOKEN REPLIES</button></div>
           <div class="dataset-attach" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><label for="datasetCsvInput" class="quiet-button" style="cursor:pointer">＋ ATTACH CSV</label><input id="datasetCsvInput" type="file" accept=".csv,text/csv" multiple hidden><span id="datasetAttachStatus" style="font-size:9px;color:#91a9b6;letter-spacing:.5px">NO DATASET ATTACHED</span><button id="clearDatasetBtn" class="quiet-button" type="button" hidden>REMOVE</button></div>
         </div>
-        <div class="spotify-account-tools" aria-label="Spotify account connection">
-          <div class="spotify-account-copy"><strong>SPOTIFY MUSIC</strong><small id="spotifyConnectionStatus" role="status">Not connected</small></div>
-          <select id="spotifyPlaylistSelect" aria-label="Choose your default Spotify playlist" disabled><option value="">Connect Spotify first</option></select>
-          <button class="quiet-button" id="connectSpotifyBtn" type="button">CONNECT SPOTIFY</button>
-          <button class="quiet-button" id="disconnectSpotifyBtn" type="button" hidden>DISCONNECT</button>
-        </div>
         <form id="commandForm" class="command-form"><textarea id="messageInput" rows="1" maxlength="12000" placeholder="Talk to THURSDAY…" required aria-label="Message THURSDAY"></textarea><button id="sendButton" type="submit" aria-label="Send message">↑</button></form>
         <span id="voiceWave" hidden aria-hidden="true"></span><div class="composer-foot"><span id="micHint">START VOICE SESSION FOR HANDS-FREE TURN-TAKING · MICROPHONE PERMISSION REQUIRED</span><span id="messageCounter">0 MESSAGES</span></div>
       </div>
@@ -224,5 +218,5 @@
     </form>
   </section>
 </div>
-<script src="static/csv-analysis.js?v=1"></script><script src="static/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script><script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script><script src="static/auth-gate.js?v=3"></script><script src="static/script.js?v=16"></script><script src="static/premium-controls.js"></script><script src="static/sonar-interface.js?v=1"></script><script src="static/calendar.js?v=7"></script>
+<script src="static/csv-analysis.js?v=1"></script><script src="static/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script><script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script><script src="static/auth-gate.js?v=3"></script><script src="static/script.js?v=17"></script><script src="static/premium-controls.js"></script><script src="static/sonar-interface.js?v=1"></script><script src="static/calendar.js?v=7"></script>
 </body></html>
