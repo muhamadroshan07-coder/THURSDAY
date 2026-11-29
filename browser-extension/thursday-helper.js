@@ -19,6 +19,32 @@
     return url;
   }
 
+
+  function collectWebsiteInspection() {
+    const clean=(value,max=180)=>String(value||"").replace(/\s+/g," ").trim().slice(0,max);
+    const visible=el=>{if(!el||!el.getBoundingClientRect)return false;const r=el.getBoundingClientRect(),s=getComputedStyle(el);return r.width>0&&r.height>0&&s.display!=="none"&&s.visibility!=="hidden";};
+    const rect=el=>{const r=el.getBoundingClientRect();return{x:Math.round(r.x),y:Math.round(r.y),width:Math.round(r.width),height:Math.round(r.height)};};
+    const style=el=>{const s=getComputedStyle(el);return{background:s.backgroundColor,color:s.color,fontSize:s.fontSize,fontFamily:s.fontFamily.slice(0,100),borderRadius:s.borderRadius,display:s.display,gridColumns:s.gridTemplateColumns.slice(0,160),gap:s.gap};};
+    const label=el=>clean(el.getAttribute("aria-label")||el.innerText||el.textContent||el.getAttribute("title")||"",140);
+    const main=document.querySelector("main,[role=main]")||document.body;
+    const headings=Array.from(document.querySelectorAll("h1,h2,h3,h4,[role=heading]")).filter(visible).slice(0,24).map(el=>clean(el.innerText||el.textContent,180)).filter(Boolean);
+    const buttons=Array.from(document.querySelectorAll("button,[role=button],input[type=button],input[type=submit]")).filter(visible).slice(0,32).map(el=>({label:label(el),tag:el.tagName.toLowerCase(),type:el.getAttribute("type")||"",disabled:Boolean(el.disabled||el.getAttribute("aria-disabled")==="true"),...rect(el),...style(el)}));
+    const links=Array.from(document.querySelectorAll("a[href]")).filter(visible).slice(0,24).map(el=>({text:label(el),href:el.href,tag:"a",...rect(el)}));
+    const fields=Array.from(document.querySelectorAll("input,textarea,select")).filter(visible).slice(0,18).map(el=>({tag:el.tagName.toLowerCase(),type:el.getAttribute("type")||"",label:clean(el.labels?Array.from(el.labels).map(x=>x.innerText).join(" "):"",140),placeholder:clean(el.getAttribute("placeholder"),140),name:clean(el.getAttribute("name"),80),required:Boolean(el.required),disabled:Boolean(el.disabled),...rect(el)}));
+    const regions=Array.from(document.querySelectorAll("header,nav,main,aside,footer,section,article,[role=main],[role=navigation]")).filter(visible).slice(0,18).map(el=>({tag:el.tagName.toLowerCase(),role:el.getAttribute("role")||"",id:clean(el.id,80),className:clean(typeof el.className==="string"?el.className:"",120),...rect(el),...style(el)}));
+    const bodyStyle=style(document.body);
+    return{finalUrl:location.href.slice(0,1000),title:clean(document.title,240),description:clean(document.querySelector('meta[name="description"]')?.content||"",500),language:clean(document.documentElement.lang||"",40),viewport:{width:innerWidth,height:innerHeight},headings,buttons,links,fields,regions,pageStyle:{bodyBackground:bodyStyle.background,bodyColor:bodyStyle.color,bodyFont:bodyStyle.fontFamily,main:main?{tag:main.tagName.toLowerCase(),...rect(main),...style(main)}:null},collectedAt:new Date().toISOString(),interactionTesting:"NOT PERFORMED"};
+  }
+  function waitForInspectionTab(tabId,timeoutMs=30000){
+    return new Promise((resolve,reject)=>{
+      let finished=false,settle=null;
+      const end=(error,tab)=>{if(finished)return;finished=true;clearTimeout(timer);if(settle)clearTimeout(settle);chrome.tabs.onUpdated.removeListener(onUpdate);if(error)reject(error);else resolve(tab);};
+      const onUpdate=(id,info,tab)=>{if(id===tabId&&info.status==="complete"){if(settle)clearTimeout(settle);settle=setTimeout(()=>end(null,tab),900);}};
+      const timer=setTimeout(()=>end(new Error("Website did not finish loading within 30 seconds.")),timeoutMs);
+      chrome.tabs.onUpdated.addListener(onUpdate);chrome.tabs.get(tabId,tab=>{if(!chrome.runtime.lastError&&tab?.status==="complete")settle=setTimeout(()=>end(null,tab),900);});
+    });
+  }
+
   function isThursdaySender(sender) {
     try {
       const url=new URL(sender.url||sender.tab?.url||"");
@@ -41,6 +67,12 @@
           chrome.runtime.sendMessage({type:"THURSDAY_OPEN_URL",url:message.url,requestId},response=>{
             const runtimeError=chrome.runtime.lastError?.message||null;
             window.postMessage({source:"THURSDAY_EXTENSION",type:"OPEN_RESULT",requestId,ok:Boolean(response?.ok)&&!runtimeError,background:Boolean(response?.background),error:runtimeError||response?.error||null},THURSDAY_ORIGIN);
+          });
+        } else if(message.type==="INSPECT_URL"){
+          const requestId=String(message.requestId||"").slice(0,100);
+          chrome.runtime.sendMessage({type:"THURSDAY_INSPECT_URL",url:message.url,requestId},response=>{
+            const err=chrome.runtime.lastError?.message||null;
+            window.postMessage({source:"THURSDAY_EXTENSION",type:"INSPECT_RESULT",requestId,ok:Boolean(response?.ok)&&!err,report:response?.report||null,error:err||response?.error||null},THURSDAY_ORIGIN);
           });
         } else if(message.type==="MEDIA_CONTROL"){
           const requestId=String(message.requestId||"").slice(0,100);
@@ -92,6 +124,30 @@
   // Service-worker side: only the THURSDAY website may request tab actions.
   if (typeof chrome !== "undefined" && chrome.runtime?.onMessage) {
     chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
+      if(message?.type==="THURSDAY_INSPECT_URL"){
+        if(!isThursdaySender(sender)){sendResponse({ok:false,error:"Website inspection must be requested from THURSDAY."});return;}
+        let target;try{target=parsePublicHttpUrl(message.url);}catch(error){sendResponse({ok:false,error:error instanceof Error?error.message:"Invalid URL."});return;}
+        chrome.permissions.request({origins:[target.origin+"/*"]},granted=>{
+          if(chrome.runtime.lastError){sendResponse({ok:false,error:chrome.runtime.lastError.message});return;}
+          if(!granted){sendResponse({ok:false,error:"Site permission was not granted for "+target.hostname+"."});return;}
+          chrome.tabs.create({url:target.href,active:false},tab=>{
+            const err=chrome.runtime.lastError?.message;if(err||!tab?.id){sendResponse({ok:false,error:err||"Could not open inspection tab."});return;}
+            waitForInspectionTab(tab.id).then(loaded=>{
+              let origin=target.origin;try{origin=new URL(loaded?.url||target.href).origin;}catch(_){}
+              chrome.permissions.contains({origins:[origin+"/*"]},allowed=>{
+                if(!allowed){sendResponse({ok:false,error:"The page redirected to "+origin+". Approve that site's access and inspect again."});return;}
+                chrome.scripting.executeScript({target:{tabId:tab.id},func:collectWebsiteInspection},results=>{
+                  const injectionError=chrome.runtime.lastError?.message;
+                  if(injectionError){sendResponse({ok:false,error:"Could not inspect this page: "+injectionError});return;}
+                  const report=results?.[0]?.result;if(!report){sendResponse({ok:false,error:"The page returned no inspection report."});return;}
+                  report.requestedUrl=target.href;sendResponse({ok:true,report,tabKeptOpen:true});
+                });
+              });
+            }).catch(error=>sendResponse({ok:false,error:error instanceof Error?error.message:"Page inspection failed."}));
+          });
+        });
+        return true;
+      }
       if(message?.type==="THURSDAY_MEDIA_CONTROL"){
         if(!isThursdaySender(sender)){sendResponse({ok:false,error:"Music control must be requested from THURSDAY."});return;}
         const target=message.target,action=message.action;

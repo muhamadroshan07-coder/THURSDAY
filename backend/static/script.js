@@ -19,6 +19,7 @@ const modelPreferences = (() => {
   } catch (_) { return {}; }
 })();
 let providerStatus = {}, messages = [], apiOnline = false, busy = false;
+let pendingBrowserInspection = null;
 let speakingEnabled = true, voiceSessionActive = false, recognition = null, listening = false;
 const REPLY_STYLE_KEY="thursday.reply-style.v1";
 const REPLY_STYLES={simple:"simple",tanglish:"tanglish",tamil:"tamil"};
@@ -798,6 +799,41 @@ function parseWebsiteAction(reply){
     throw new Error("THURSDAY cannot open local network or private device addresses.");
   return {url:url.href,cleanReply:reply.slice(0,position).trim()};
 }
+function parseInspectionAction(reply){
+ const marker="THURSDAY_INSPECT_WEBSITE:",position=reply.indexOf(marker);if(position<0)return null;
+ const payload=reply.slice(position+marker.length).trim(),first=payload.indexOf("{"),last=payload.lastIndexOf("}");
+ if(first<0||last<=first)throw new Error("Incomplete website inspection request.");
+ let data;try{data=JSON.parse(payload.slice(first,last+1));}catch(_){throw new Error("Could not parse website inspection URL.");}
+ if(typeof data.url!=="string"||data.url.length>2048)throw new Error("Invalid inspection URL.");
+ let url;try{url=new URL(data.url);}catch(_){throw new Error("A complete website URL is required.");}
+ if(!["http:","https:"].includes(url.protocol)||url.username||url.password)throw new Error("Only public HTTP/HTTPS websites can be inspected.");
+ const host=url.hostname.toLowerCase();if(host==="localhost"||host.endsWith(".localhost")||host==="0.0.0.0"||host==="::1"||/^127\./.test(host)||/^10\./.test(host)||/^192\.168\./.test(host)||/^172\.(1[6-9]|2[0-9]|3[01])\./.test(host))throw new Error("Private network addresses cannot be inspected.");
+ return{url:url.href,cleanReply:reply.slice(0,position).trim()};
+}
+const pendingWebsiteInspections=new Map();
+function inspectWebsiteWithHelper(url){
+ const requestId="inspect-"+Date.now()+"-"+Math.random().toString(36).slice(2,9);
+ return new Promise(resolve=>{
+  const timer=window.setTimeout(()=>{pendingWebsiteInspections.delete(requestId);resolve({ok:false,error:"Browser helper timed out. Reload the extension and THURSDAY, then retry."});},45000);
+  pendingWebsiteInspections.set(requestId,result=>{window.clearTimeout(timer);resolve(result);});
+  if(document.documentElement?.dataset.thursdayExtension!=="ready"){pendingWebsiteInspections.delete(requestId);window.clearTimeout(timer);resolve({ok:false,error:"Install or reload the THURSDAY browser helper extension first."});return;}
+  window.postMessage({source:"THURSDAY_PAGE",type:"INSPECT_URL",url,requestId},location.origin);
+ });
+}
+function renderInspectionAction(row,action){
+ const bubble=row?.querySelector(".message-bubble");if(!bubble||!action?.url)return;
+ const button=document.createElement("button");button.type="button";button.className="code-lab-open";button.textContent="INSPECT WEBSITE · READ ONLY";
+ const note=document.createElement("small");note.className="code-response-prose";note.textContent="Chrome asks permission for this site. THURSDAY reads visible headings, labels, links and layout only; it does not collect form values or click controls.";
+ bubble.append(button,note);
+ button.addEventListener("click",async()=>{
+  if(button.disabled)return;button.disabled=true;button.textContent="REQUESTING SITE ACCESS…";
+  const result=await inspectWebsiteWithHelper(action.url);
+  if(!result?.ok||!result.report){button.disabled=false;button.textContent="RETRY INSPECTION";addMessage("assistant","I couldn't inspect that page: "+(result?.error||"No report returned."),true);return;}
+  pendingBrowserInspection=result.report;button.textContent="PAGE INSPECTED · ANALYSING…";
+  await sendMessage("Analyse the read-only website inspection report. Describe observed layout, controls, structure and styles; separate observations, inferences and unknowns. Recreate it as a responsive HTML/CSS/JavaScript implementation. Include a test plan, but do not claim the original or recreation was tested until Code Laboratory runs the tests.");
+  button.textContent="INSPECTION REPORT SENT";
+ });
+}
 const pendingWebsiteOpens=new Map();
 function openWebsiteWithHelper(action){
   if(!action?.url)return Promise.resolve(false);
@@ -809,11 +845,10 @@ function openWebsiteWithHelper(action){
   });
 }
 window.addEventListener("message",event=>{
-  if(event.source!==window||event.origin!=="https://muhamadroshan07-coder.github.io")return;
-  const data=event.data;
-  if(data?.source!=="THURSDAY_EXTENSION"||data.type!=="OPEN_RESULT")return;
-  const done=pendingWebsiteOpens.get(data.requestId);
-  if(done){pendingWebsiteOpens.delete(data.requestId);done(Boolean(data.ok&&data.background));}
+ if(event.source!==window||event.origin!=="https://muhamadroshan07-coder.github.io")return;
+ const data=event.data;if(data?.source!=="THURSDAY_EXTENSION")return;
+ if(data.type==="OPEN_RESULT"){const done=pendingWebsiteOpens.get(data.requestId);if(done){pendingWebsiteOpens.delete(data.requestId);done(Boolean(data.ok&&data.background));}}
+ else if(data.type==="INSPECT_RESULT"){const done=pendingWebsiteInspections.get(data.requestId);if(done){pendingWebsiteInspections.delete(data.requestId);done({ok:Boolean(data.ok),report:data.report||null,error:data.error||null});}}
 });
 async function renderWebsiteAction(row,action){
   if(!row||!action)return;
@@ -922,7 +957,7 @@ async function sendMessage(content){
   try{
     const calendarContext=await getCalendarContext();
     const {data,error}=await supabaseClient.functions.invoke("thursday-ai",{
-      body:{action:"chat",provider,model,language:replyStyle,messages:messages.slice(-60),calendarContext,datasetContext:uploadedDatasets.map(({fileName,summary})=>({fileName,summary}))}
+      body:{action:"chat",provider,model,language:replyStyle,messages:messages.slice(-60),calendarContext,datasetContext:uploadedDatasets.map(({fileName,summary})=>({fileName,summary})),browserInspection:pendingBrowserInspection}
     });
     if(error){
       let detail=error.message||"AI request failed.";
@@ -930,8 +965,11 @@ async function sendMessage(content){
       throw new Error(detail);
     }
     if(!data?.ok)throw new Error(data?.error||"The AI provider returned an unexpected response.");
+    pendingBrowserInspection=null;
     waiting.remove();
     let reply=String(data.reply||"The provider returned an empty response.");
+    const inspectionAction=parseInspectionAction(reply);
+    if(inspectionAction)reply=inspectionAction.cleanReply||"Click below to inspect the website, Boss.";
     const websiteAction=parseWebsiteAction(reply);
     if(websiteAction){
       reply=websiteAction.cleanReply||"Sure, Boss. Use the button below to open the website.";
@@ -955,6 +993,7 @@ async function sendMessage(content){
       }
     }
     messages.push({role:"assistant",content:reply});const assistantRow=addMessage("assistant",reply);refreshCount();
+    if(inspectionAction)renderInspectionAction(assistantRow,inspectionAction);
     if(websiteAction)renderWebsiteAction(assistantRow,websiteAction);
     if(uploadedDatasets.length&&window.THURSDAY_CSV_ANALYZER){
       const report=document.createElement("div");report.className="thursday-attached-data-reports";

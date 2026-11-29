@@ -1,11 +1,12 @@
 {
   "manifest_version": 3,
   "name": "THURSDAY Background Tab & Media Helper",
-  "version": "1.2.0",
-  "description": "Opens requested websites in background tabs and controls playback in supported Spotify and YouTube tabs.",
+  "version": "1.3.0",
+  "description": "Opens websites, performs user-approved read-only page inspection, and controls supported Spotify and YouTube playback.",
   "permissions": [
     "system.display",
-    "tabs"
+    "tabs",
+    "scripting"
   ],
   "host_permissions": [
     "https://muhamadroshan07-coder.github.io/*",
@@ -29,5 +30,9 @@
       ],
       "run_at": "document_start"
     }
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://*/*"
   ]
 }
