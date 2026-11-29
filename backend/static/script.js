@@ -259,6 +259,40 @@ async function getCalendarContext(){
     events
   };
 }
+function parseWebsiteAction(reply){
+  const marker="THURSDAY_OPEN_WEBSITE:";
+  const position=reply.indexOf(marker);
+  if(position<0)return null;
+  const payload=reply.slice(position+marker.length).trim();
+  const first=payload.indexOf("{"),last=payload.lastIndexOf("}");
+  if(first<0||last<=first)throw new Error("THURSDAY returned an incomplete website link.");
+  let data;
+  try{data=JSON.parse(payload.slice(first,last+1));}
+  catch(_){throw new Error("THURSDAY could not read that website link.");}
+  if(typeof data.url!=="string"||data.url.length>2048)
+    throw new Error("That website address is invalid.");
+  let url;
+  try{url=new URL(data.url);}
+  catch(_){throw new Error("THURSDAY needs a complete website address.");}
+  if(!["http:","https:"].includes(url.protocol)||url.username||url.password)
+    throw new Error("For safety, THURSDAY can only open normal HTTP or HTTPS website addresses.");
+  if(url.hostname==="localhost"||url.hostname.endsWith(".localhost")||url.hostname==="0.0.0.0"||url.hostname==="::1"||/^127\\./.test(url.hostname)||/^10\\./.test(url.hostname)||/^192\\.168\\./.test(url.hostname)||/^172\\.(1[6-9]|2[0-9]|3[01])\\./.test(url.hostname))
+    throw new Error("THURSDAY cannot open local network or private device addresses.");
+  return {url:url.href,cleanReply:reply.slice(0,position).trim()};
+}
+function renderWebsiteAction(row,action){
+  if(!row||!action)return;
+  const bubble=row.querySelector(".message-bubble");
+  if(!bubble)return;
+  const link=document.createElement("a");
+  link.className="thursday-open-website";
+  link.href=action.url;
+  link.target="_blank";
+  link.rel="noopener noreferrer";
+  link.textContent="↗ OPEN WEBSITE";
+  link.setAttribute("aria-label","Open "+new URL(action.url).hostname+" in a new tab");
+  bubble.appendChild(link);
+}
 function parseCalendarAction(reply){
   const marker="THURSDAY_CALENDAR_ACTION:";
   const position=reply.indexOf(marker);
@@ -350,6 +384,10 @@ async function sendMessage(content){
     if(!data?.ok)throw new Error(data?.error||"The AI provider returned an unexpected response.");
     waiting.remove();
     let reply=String(data.reply||"The provider returned an empty response.");
+    const websiteAction=parseWebsiteAction(reply);
+    if(websiteAction){
+      reply=websiteAction.cleanReply||"Sure, Boss. Use the button below to open the website.";
+    }
     const action=parseCalendarAction(reply);
     if(action){
       reply=reply.slice(0,reply.indexOf("THURSDAY_CALENDAR_ACTION:")).trim();
@@ -369,6 +407,7 @@ async function sendMessage(content){
       }
     }
     messages.push({role:"assistant",content:reply});const assistantRow=addMessage("assistant",reply);refreshCount();
+    if(websiteAction)renderWebsiteAction(assistantRow,websiteAction);
     if(uploadedDatasets.length&&window.THURSDAY_CSV_ANALYZER){
       const report=document.createElement("div");report.className="thursday-attached-data-reports";
       uploadedDatasets.forEach(dataset=>{
