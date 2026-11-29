@@ -45,3 +45,6 @@ PROVIDERS = {
         "model": os.getenv("OLLAMA_MODEL", "llama3.2"),
     },
 }
+
+SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip()
+SUPABASE_PUBLISHABLE_KEY = os.getenv("SUPABASE_PUBLISHABLE_KEY", "").strip()
