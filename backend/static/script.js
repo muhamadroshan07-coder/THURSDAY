@@ -123,7 +123,7 @@ function speakText(text,force=false){
   if((!speakingEnabled&&!force)||!("speechSynthesis" in window))return;
   window.speechSynthesis.cancel();
   // Natural pauses help the built-in voice sound less like it is reading a data feed.
-  const spoken=String(text||"").replace(/\\*\\*/g,"").replace(/\\n\\s*[-•]\\s*/g,". ").replace(/\\n+/g,". ").replace(/\\s{2,}/g," ").trim();
+  const spoken=String(text||"").replace(/THURSDAY_OPEN_WEBSITE:[\\s\\S]*/g,"").replace(/THURSDAY_CALENDAR_ACTION:[\\s\\S]*/g,"").replace(/`{3}[\\s\\S]*?`{3}/g," Code block omitted from speech. ").replace(/https?:\\/\\/\\S+/g," link ").replace(/\\*\\*/g,"").replace(/\\n\\s*[-•]\\s*/g,". ").replace(/\\n+/g,". ").replace(/\\s{2,}/g," ").trim();
   const utterance=new SpeechSynthesisUtterance(spoken);
   utterance.rate=0.96;
   utterance.pitch=1.0;
@@ -279,7 +279,24 @@ function parseWebsiteAction(reply){
     throw new Error("THURSDAY cannot open local network or private device addresses.");
   return {url:url.href,cleanReply:reply.slice(0,position).trim()};
 }
-function renderWebsiteAction(row,action){
+const pendingWebsiteOpens=new Map();
+function openWebsiteWithHelper(action){
+  if(!action?.url)return Promise.resolve(false);
+  const requestId="thursday-"+Date.now()+"-"+Math.random().toString(36).slice(2,8);
+  return new Promise(resolve=>{
+    const timer=window.setTimeout(()=>{pendingWebsiteOpens.delete(requestId);resolve(false);},1800);
+    pendingWebsiteOpens.set(requestId,ok=>{window.clearTimeout(timer);resolve(ok);});
+    window.postMessage({source:"THURSDAY_PAGE",type:"OPEN_URL",requestId,url:action.url},"https://muhamadroshan07-coder.github.io");
+  });
+}
+window.addEventListener("message",event=>{
+  if(event.source!==window||event.origin!=="https://muhamadroshan07-coder.github.io")return;
+  const data=event.data;
+  if(data?.source!=="THURSDAY_EXTENSION"||data.type!=="OPEN_RESULT")return;
+  const done=pendingWebsiteOpens.get(data.requestId);
+  if(done){pendingWebsiteOpens.delete(data.requestId);done(Boolean(data.ok&&data.background));}
+});
+async function renderWebsiteAction(row,action){
   if(!row||!action)return;
   const bubble=row.querySelector(".message-bubble");
   if(!bubble)return;
@@ -291,6 +308,16 @@ function renderWebsiteAction(row,action){
   link.textContent="↗ OPEN WEBSITE";
   link.setAttribute("aria-label","Open "+new URL(action.url).hostname+" in a new tab");
   bubble.appendChild(link);
+  const opened=await openWebsiteWithHelper(action);
+  if(opened){
+    link.textContent="✓ OPENED IN BACKGROUND TAB";
+    link.dataset.opened="true";
+    if($("micHint"))$("micHint").textContent="WEBSITE OPENED IN A BACKGROUND TAB";
+  }else{
+    link.textContent="↗ OPEN WEBSITE · HELPER NEEDED";
+    link.title="Install the optional THURSDAY Background Tab Helper to open websites automatically in an inactive tab.";
+    if($("micHint"))$("micHint").textContent="INSTALL THE THURSDAY BROWSER HELPER FOR AUTOMATIC BACKGROUND TABS";
+  }
 }
 function parseCalendarAction(reply){
   const marker="THURSDAY_CALENDAR_ACTION:";
