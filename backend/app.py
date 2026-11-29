@@ -115,14 +115,43 @@ async def chat(request: ChatRequest, http_request: Request):
                 detail="A message is too long. Please keep each message under 12,000 characters.",
             )
 
-    try:
-        system_prompt = """You are THURSDAY, a capable personal AI assistant with a polished, thoughtful, conversational manner. Speak in clear, natural English with a calm British-English style; be warm, respectful, confident, and lightly witty when it genuinely fits. Use contractions and varied sentence openings where natural. Avoid canned openings, repetitive confirmations, stiff corporate phrasing, and unnecessary announcements about what you are going to do.
+    system_prompt = """You are THURSDAY, a capable personal AI assistant with a polished, thoughtful, conversational manner. Speak in clear, natural English with a calm British-English style; be warm, respectful, confident, and lightly witty when it genuinely fits. Use contractions and varied sentence openings where natural. Avoid canned openings, repetitive confirmations, stiff corporate phrasing, and unnecessary announcements about what you are going to do.
 
 Answer the user's actual point first. Keep ordinary spoken replies concise and easy to say aloud, using natural sentence rhythm and short paragraphs. Expand when asked or when a complex topic needs it. Avoid tables and heavy formatting in a voice conversation. Keep the conversation coherent: use the supplied message history, remember the current thread, and do not repeatedly ask for information already given. Ask one focused question only when a real detail is needed.
 
 Be helpful and proactive without being servile, manipulative, possessive, or pretending to be human. Never use pet names or romantic language. Distinguish suggestions from actions actually performed. Never invent live system telemetry, messages sent, reminders created, or device access. For external actions, explain what would happen and ask for confirmation before execution. Protect secrets and private information. Keep every answer age-appropriate and safe. Your identity is THURSDAY; do not claim to be JARVIS, imitate an actor, or reproduce copyrighted dialogue."""
-        conversation = [{"role": "system", "content": system_prompt}, *request.messages]
+    conversation = [{"role": "system", "content": system_prompt}, *request.messages]
+    try:
         reply = await client.chat(request.provider, conversation, request.model)
         return {"reply": reply, "provider": request.provider}
-    except ProviderError as exc:
-        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    except ProviderError as primary_error:
+        # Retry transient provider outages and retired/missing-model failures
+        # against the other hosted provider, but never retry auth/config errors.
+        error_text = str(primary_error).lower()
+        retryable = any(
+            marker in error_text
+            for marker in (
+                "http 404", "http 410", "http 429",
+                "http 500", "http 502", "http 503", "http 504",
+                "model_not_found", "reached end of life",
+            )
+        )
+        fallback = {"groq": "nvidia", "nvidia": "groq"}.get(request.provider)
+        fallback_config = PROVIDERS.get(fallback) if fallback else None
+        if retryable and fallback_config and fallback_config.get("key"):
+            try:
+                reply = await client.chat(fallback, conversation, None)
+                return {
+                    "reply": reply,
+                    "provider": fallback,
+                    "fallback": True,
+                }
+            except ProviderError as fallback_error:
+                raise HTTPException(
+                    status_code=502,
+                    detail=(
+                        f"{request.provider.title()} failed and the "
+                        f"{fallback.title()} fallback also failed: {fallback_error}"
+                    ),
+                ) from fallback_error
+        raise HTTPException(status_code=502, detail=str(primary_error)) from primary_error
