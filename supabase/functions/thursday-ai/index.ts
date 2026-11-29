@@ -60,6 +60,16 @@ const PROVIDERS = {
     url: "https://integrate.api.nvidia.com/v1/chat/completions",
     model: "deepseek-ai/deepseek-v4-flash",
   },
+  zai: {
+    env: "ZAI_API_KEY",
+    url: "https://api.z.ai/api/paas/v4/chat/completions",
+    model: "glm-5.2",
+  },
+  cohere: {
+    env: "COHERE_API_KEY",
+    url: "https://api.cohere.com/v2/chat",
+    model: "command-a-plus-05-2026",
+  },
 };
 
 const rateBuckets = new Map<string, number[]>();
@@ -127,6 +137,8 @@ function providerStatus() {
     groq: { configured: Boolean(Deno.env.get("GROQ_API_KEY")), model: PROVIDERS.groq.model },
     openrouter: { configured: Boolean(Deno.env.get("OPENROUTER_API_KEY")), model: PROVIDERS.openrouter.model },
     nvidia: { configured: Boolean(Deno.env.get("NVIDIA_API_KEY")), model: PROVIDERS.nvidia.model },
+    zai: { configured: Boolean(Deno.env.get("ZAI_API_KEY")), model: PROVIDERS.zai.model },
+    cohere: { configured: Boolean(Deno.env.get("COHERE_API_KEY")), model: PROVIDERS.cohere.model },
     ollama: { configured: false, localOnly: true, model: "Local Ollama requires a private local bridge." },
   };
 }
@@ -527,7 +539,7 @@ Deno.serve(async (request: Request) => {
   if (!rateLimit(userId)) return respond({ ok: false, error: "THURSDAY rate limit reached. Wait one minute and try again." }, 429, origin);
 
   const provider = typeof body.provider === "string" ? body.provider : "";
-  if (provider === "ollama") return respond({ ok: false, error: "Ollama is local-only and needs a local Mac bridge. Choose Groq, OpenRouter or NVIDIA for hosted chat." }, 400, origin);
+  if (provider === "ollama") return respond({ ok: false, error: "Ollama is local-only and needs a local Mac bridge. Choose a configured hosted provider for cloud chat." }, 400, origin);
   const config = PROVIDERS[provider as keyof typeof PROVIDERS];
   if (!config) return respond({ ok: false, error: "Choose a supported AI provider." }, 400, origin);
   const apiKey = Deno.env.get(config.env);
@@ -597,11 +609,14 @@ Deno.serve(async (request: Request) => {
     upstreamHeaders.set("HTTP-Referer", "https://muhamadroshan07-coder.github.io/THURSDAY/");
     upstreamHeaders.set("X-Title", "THURSDAY");
   }
+  if (provider === "cohere") upstreamHeaders.set("X-Client-Name", "THURSDAY");
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 60_000);
   try {
-    const requestBody = { model: selectedModel, messages: conversation, temperature: 0.7 };
+    const requestBody = provider === "cohere"
+      ? { model: selectedModel, messages: conversation, temperature: 0.7, stream: false }
+      : { model: selectedModel, messages: conversation, temperature: 0.7 };
     const upstream = await fetch(config.url, {
       method: "POST",
       headers: upstreamHeaders,
@@ -621,7 +636,18 @@ Deno.serve(async (request: Request) => {
       return respond({ ok: false, error: explanation, provider }, 502, origin);
     }
     const result = await upstream.json();
-    const reply = result?.choices?.[0]?.message?.content;
+    let reply: unknown;
+    if (provider === "cohere") {
+      const content = result?.message?.content;
+      reply = Array.isArray(content)
+        ? content
+          .filter((item: unknown) => Boolean(item && typeof item === "object" && (item as Record<string, unknown>).type === "text"))
+          .map((item: unknown) => String((item as Record<string, unknown>).text || ""))
+          .join("")
+        : content;
+    } else {
+      reply = result?.choices?.[0]?.message?.content;
+    }
     if (typeof reply !== "string" || !reply.trim()) return respond({ ok: false, error: "The AI provider returned an empty response." }, 502, origin);
     return respond({ ok: true, reply, provider, model: selectedModel }, 200, origin);
   } catch (error) {
