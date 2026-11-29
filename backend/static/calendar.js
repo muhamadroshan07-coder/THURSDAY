@@ -28,7 +28,7 @@
       const client = await this.client();
       const sessionResult = await client?.auth.getSession();
       const token = sessionResult?.data?.session?.access_token;
-      const apiBase = (window.THURSDAY_CONFIG?.apiBaseUrl || "").replace(/\\/$/, "");
+      const apiBase = (window.THURSDAY_CONFIG?.apiBaseUrl || (location.hostname.endsWith("github.io") ? "" : location.origin)).replace(/\\/$/, "");
       if (!client || !token || !apiBase) throw new Error("Cloud calendar is not configured.");
       const response = await fetch(apiBase + path, {
         ...options,
