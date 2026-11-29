@@ -4,15 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#071019">
-  <meta name="description" content="THURSDAY Market Intelligence — market quotes, exchange benchmarks, charts and financial headlines.">
-  <title>Markets — THURSDAY</title>
+  <meta name="description" content="THURSDAY Market Status — stock market conditions and financial headlines.">
+  <title>Market Status — THURSDAY</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="static/markets.css?v=1">
-  <script type="module" src="https://www.tradingview-widget.com/w/en/tv-ticker-tape.js"></script>
-  <script type="module" src="https://widgets.tradingview-widget.com/w/en/tv-market-overview.js"></script>
-  <script type="module" src="https://widgets.tradingview-widget.com/w/en/tv-advanced-chart.js"></script>
+  <link rel="stylesheet" href="static/markets.css?v=2">
 </head>
 <body>
   <header class="market-topbar">
@@ -20,112 +17,49 @@
       <span class="brand-mark">T</span>
       <span><strong>THURSDAY</strong><small>PERSONAL INTELLIGENCE</small></span>
     </a>
-    <div class="topbar-middle"><span class="status-dot"></span><span>MARKET INTELLIGENCE</span><i></i><time id="marketClock">--:--:-- IST</time></div>
+    <div class="topbar-middle"><span class="status-dot"></span><span>MARKET STATUS</span><i></i><time id="marketClock">--:--:-- IST</time></div>
     <a class="back-link" href="./">← BACK TO THURSDAY</a>
   </header>
 
   <main class="market-main">
     <section class="market-hero">
       <div>
-        <div class="eyebrow"><span class="pulse"></span> GLOBAL MARKETS / LIVE MONITORING</div>
-        <h1>Market <em>intelligence.</em></h1>
-        <p>Market benchmarks, stock quotes, interactive charts and financial headlines in one workspace.</p>
+        <div class="eyebrow"><span class="pulse"></span> GLOBAL FINANCIAL MARKETS</div>
+        <h1>Market <em>status.</em></h1>
+        <p>A simple snapshot of major market indices and the latest financial headlines. No charts, trading tools or watchlists.</p>
       </div>
       <div class="hero-meta">
-        <span class="read-only-pill">READ-ONLY DATA</span>
-        <span class="last-update">LOCAL TIME · <b id="lastUpdated">CONNECTING</b></span>
+        <span class="read-only-pill">INFORMATION ONLY</span>
+        <span class="last-update">LAST PAGE CHECK · <b id="lastUpdated">--</b></span>
       </div>
     </section>
 
-    <section class="ticker-panel" aria-label="Market ticker tape">
-      <div class="panel-kicker"><span>MARKET TAPE</span><span>FEED LATENCY VARIES BY EXCHANGE</span></div>
-      <tv-ticker-tape symbols="BSE:SENSEX,NSE:NIFTY,NASDAQ:AAPL,NASDAQ:MSFT,NASDAQ:NVDA,NASDAQ:AMZN,FOREXCOM:SPXUSD,FX:USDINR" direction="horizontal" item-size="regular">
-        <div class="widget-placeholder">Loading exchange ticker data…</div>
-      </tv-ticker-tape>
+    <section class="panel market-panel">
+      <div class="panel-heading">
+        <div><span class="eyebrow">01 / MARKET SNAPSHOT</span><h2>How markets are moving</h2></div>
+        <span class="section-note">Indices · latest available values and daily change</span>
+      </div>
+      <div id="marketOverview" class="market-widget">
+        <div class="widget-placeholder">Connecting to market data…</div>
+      </div>
+      <p class="data-note">Market data timing depends on the exchange and your data entitlement. Some free feeds are delayed. Check the displayed exchange timestamp before relying on a value.</p>
     </section>
 
-    <section class="section-heading">
-      <div><span class="eyebrow">01 / MARKET SNAPSHOT</span><h2>Global benchmarks</h2></div>
-      <span class="section-note">Provided by TradingView · exchange-level delay may apply</span>
-    </section>
-    <section class="panel overview-panel">
-      <tv-market-overview symbol-sectors='[{"sectionName":"India","symbols":["BSE:SENSEX","NSE:NIFTY","NSE:BANKNIFTY"]},{"sectionName":"US benchmarks","symbols":["FOREXCOM:SPXUSD","FOREXCOM:NSXUSD","FOREXCOM:DJI"]},{"sectionName":"Large-cap stocks","symbols":["NASDAQ:AAPL","NASDAQ:MSFT","NASDAQ:NVDA","NASDAQ:AMZN"]}]'>
-        <div class="widget-placeholder">Loading market overview…</div>
-      </tv-market-overview>
-    </section>
-
-    <section class="section-heading quote-heading">
-      <div><span class="eyebrow">02 / QUOTE MONITOR</span><h2>Live stock quotes</h2></div>
-      <div class="quote-controls"><span id="quoteStatus" class="quote-status">CHECKING DATA ROUTE</span><button id="refreshQuotes" class="soft-button" type="button">↻ REFRESH</button></div>
-    </section>
-    <section class="panel quotes-panel">
-      <div class="quote-panel-top">
-        <div><strong>US EQUITIES WATCHLIST</strong><small>Vendor quote feed · currency and exchange shown per symbol</small></div>
-        <form id="addSymbolForm" class="add-symbol-form">
-          <label class="sr-only" for="symbolInput">Add stock ticker symbol</label>
-          <input id="symbolInput" maxlength="15" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ADD SYMBOL">
-          <button type="submit">ADD</button>
-        </form>
-      </div>
-      <div class="quote-table-wrap">
-        <table class="quote-table">
-          <thead><tr><th>SYMBOL</th><th>LAST PRICE</th><th>CHANGE</th><th>CHANGE %</th><th>EXCHANGE</th><th>QUOTE TIME</th><th></th></tr></thead>
-          <tbody id="quoteRows"><tr><td colspan="7" class="empty-row">Connecting to the secure market quote service…</td></tr></tbody>
-        </table>
-      </div>
-      <div class="quote-foot"><span>Quotes are informational snapshots, not executable trade prices.</span><span id="quoteRefreshLabel">AUTO-REFRESH · 60 SEC</span></div>
-    </section>
-
-    <section class="section-heading chart-heading">
-      <div><span class="eyebrow">03 / PRICE EXPLORER</span><h2>Interactive chart</h2></div>
-      <span class="section-note">Choose a symbol or search inside the chart</span>
-    </section>
-    <section class="panel chart-panel">
-      <div class="chart-toolbar">
-        <div class="chart-symbol"><span class="chart-live-dot"></span><strong id="chartSymbolLabel">BSE:SENSEX</strong><small>TRADINGVIEW CHART</small></div>
-        <div class="symbol-presets">
-          <button type="button" data-symbol="BSE:SENSEX" class="active">SENSEX</button>
-          <button type="button" data-symbol="NSE:NIFTY">NIFTY 50</button>
-          <button type="button" data-symbol="NASDAQ:AAPL">APPLE</button>
-          <button type="button" data-symbol="NASDAQ:MSFT">MICROSOFT</button>
-          <button type="button" data-symbol="NASDAQ:NVDA">NVIDIA</button>
-        </div>
-      </div>
-      <div class="advanced-chart-shell">
-        <tv-advanced-chart id="advancedChart" symbol="BSE:SENSEX" interval="1D" theme="dark" locale="en" timezone="Asia/Kolkata" autosize>
-          <div class="widget-placeholder">Loading interactive price chart…</div>
-        </tv-advanced-chart>
-      </div>
-    </section>
-
-    <section class="section-heading news-heading">
-      <div><span class="eyebrow">04 / FINANCIAL NEWSWIRE</span><h2>Market headlines</h2></div>
-      <span class="section-note">TradingView news feed · refreshed by the provider</span>
-    </section>
     <section class="panel news-panel">
-      <div id="newsWidget" class="news-widget">
-        <div class="widget-placeholder">Loading market headlines…</div>
+      <div class="panel-heading">
+        <div><span class="eyebrow">02 / FINANCIAL NEWS</span><h2>Latest market headlines</h2></div>
+        <a class="source-link" href="https://www.tradingview.com/news/" target="_blank" rel="noopener noreferrer">TradingView News ↗</a>
       </div>
-      <div class="news-credit"><a href="https://www.tradingview.com/news/" target="_blank" rel="noopener noreferrer">Market news by TradingView ↗</a></div>
-    </section>
-
-    <section class="data-notes">
-      <div class="note-icon">i</div>
-      <div>
-        <strong>Know the data delay</strong>
-        <p>Live quotes are enabled only when a server-side Twelve Data key has a suitable real-time display entitlement. The free Twelve Data Basic plan is non-display only. TradingView's free embeds can be delayed, and Indian exchange coverage varies by exchange and symbol. Check the provider's current coverage table before treating any quote as live. Real-time NSE/BSE prices require a properly licensed exchange-data provider. THURSDAY labels each source honestly and does not simulate missing prices.</p>
-        <div class="source-links"><a href="https://twelvedata.com/pricing" target="_blank" rel="noopener noreferrer">Twelve Data plan & licensing ↗</a><a href="https://www.tradingview.com/widget-docs/markets/asia-pacific/" target="_blank" rel="noopener noreferrer">TradingView Asia-Pacific data coverage ↗</a><a href="https://www.nse.in/static/market-data/real-time-data-subscription" target="_blank" rel="noopener noreferrer">NSE real-time data subscriptions ↗</a></div>
+      <div id="newsWidget" class="news-widget">
+        <div class="widget-placeholder">Loading financial headlines…</div>
       </div>
     </section>
 
     <footer class="market-footer">
-      <span>THURSDAY / MARKET INTELLIGENCE</span>
-      <span>INFORMATIONAL ONLY · NOT INVESTMENT OR TRADING ADVICE · NO TRADES ARE EXECUTED</span>
+      <span>THURSDAY / MARKET STATUS</span>
+      <span>READ-ONLY · NOT INVESTMENT ADVICE · NO TRADES ARE EXECUTED</span>
     </footer>
   </main>
-
-  <script src="static/config.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script>
-  <script src="static/markets.js?v=1"></script>
+  <script src="static/markets.js?v=2"></script>
 </body>
 </html>
