@@ -762,7 +762,7 @@ function initCsvAttachments(){
   renderDatasetStatus();
 }
 
-async async function sendMessage(content){
+async function sendMessage(content){
   if(!content||busy)return;
   if(handleMediaCommand(content))return;
   const requestedStyle=detectReplyStyleCommand(content);
