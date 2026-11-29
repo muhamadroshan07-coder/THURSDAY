@@ -1,0 +1,2 @@
+# Empty Blueprint: sync this change in Render to remove the managed service definition.
+services: []
