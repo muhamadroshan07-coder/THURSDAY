@@ -573,7 +573,13 @@ Deno.serve(async (request: Request) => {
     }
   }
 
-  const conversation = [{ role: "system", content: SYSTEM_PROMPT + calendarInstruction + datasetInstruction + researchInstruction }, ...messages];
+  const language = body.language === "tanglish" || body.language === "tamil" ? body.language : "simple";
+  const languageInstruction = language === "tanglish"
+    ? "\\n\\nREPLY STYLE: TANGLISH. Reply in natural Tamil-English mix written in Latin letters, like everyday spoken Tanglish. Use simple familiar words and short sentences. Do not switch to formal literary Tamil or long English paragraphs. Keep technical terms in English and explain them in easy Tanglish. Default to 1-4 short sentences. Use a natural conversational tone, like the user's own casual Tanglish. Address the user as Boss naturally."
+    : language === "tamil"
+      ? "\\n\\nREPLY STYLE: TAMIL. Reply in clear, simple spoken Tamil script. Use short sentences and easy words. Keep necessary technical terms in English with a short Tamil explanation. Avoid long paragraphs."
+      : "\\n\\nREPLY STYLE: SIMPLE ENGLISH. Use plain everyday English, short sentences and familiar words. Default to 1-4 short sentences or a few bullets. Explain one idea at a time. Avoid jargon, long introductions, repeated points and unnecessary detail. Give the direct answer first. Only give a detailed explanation when Boss asks for it.";
+  const conversation = [{ role: "system", content: SYSTEM_PROMPT + languageInstruction + calendarInstruction + datasetInstruction + researchInstruction }, ...messages];
 
   const upstreamHeaders = new Headers({
     "Authorization": "Bearer " + apiKey,
