@@ -38,7 +38,7 @@ jobs:
             "supabasePublishableKey": os.environ.get("SUPABASE_PUBLISHABLE_KEY", ""),
           }
           with open("_site/static/config.js", "w", encoding="utf-8") as f:
-            f.write("window.THURSDAY_CONFIG = " + json.dumps(cfg) + ";\\n")
+            f.write("window.THURSDAY_CONFIG = " + json.dumps(cfg) + ";" + chr(10))
           PY
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
