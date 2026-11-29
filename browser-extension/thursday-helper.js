@@ -112,17 +112,63 @@
         }
 
         const target = parsePublicHttpUrl(message.url);
-        chrome.tabs.create(
-          { url: target.href, active: false },
-          tab => {
+        const openInactiveTab = () => {
+          chrome.tabs.create({ url: target.href, active: false }, tab => {
             const error = chrome.runtime.lastError?.message || null;
-            if (error) {
-              sendResponse({ ok: false, error });
+            if (error) sendResponse({ ok: false, error });
+            else sendResponse({ ok: true, background: true, mode: "inactive-tab", tabId: tab?.id ?? null });
+          });
+        };
+
+        // If another display is connected, place a separate unfocused browser
+        // window there. Otherwise keep the THURSDAY tab active and add an
+        // inactive tab to its current window.
+        if (chrome.system?.display?.getInfo && sender.tab?.windowId != null) {
+          chrome.windows.get(sender.tab.windowId, currentWindow => {
+            const windowError = chrome.runtime.lastError;
+            if (windowError || !currentWindow) {
+              openInactiveTab();
               return;
             }
-            sendResponse({ ok: true, background: true, tabId: tab?.id ?? null });
-          }
-        );
+            chrome.system.display.getInfo(displays => {
+              const displayError = chrome.runtime.lastError;
+              if (displayError || !Array.isArray(displays) || displays.length < 2) {
+                openInactiveTab();
+                return;
+              }
+              const cx = (currentWindow.left || 0) + (currentWindow.width || 0) / 2;
+              const cy = (currentWindow.top || 0) + (currentWindow.height || 0) / 2;
+              const currentDisplay = displays.find(display => {
+                const area = display.workArea || display.bounds;
+                return area && cx >= area.left && cx < area.left + area.width &&
+                  cy >= area.top && cy < area.top + area.height;
+              });
+              const targetDisplay = displays.find(display => display.id !== currentDisplay?.id);
+              const area = targetDisplay?.workArea || targetDisplay?.bounds;
+              if (!area) {
+                openInactiveTab();
+                return;
+              }
+              const width = Math.max(640, Math.min(1100, area.width));
+              const height = Math.max(480, Math.min(850, area.height));
+              chrome.windows.create({
+                url: target.href,
+                type: "normal",
+                focused: false,
+                left: area.left + Math.max(0, Math.floor((area.width - width) / 2)),
+                top: area.top + Math.max(0, Math.floor((area.height - height) / 2)),
+                width,
+                height
+              }, createdWindow => {
+                const error = chrome.runtime.lastError?.message || null;
+                if (error) openInactiveTab();
+                else sendResponse({ ok: true, background: true, mode: "other-display-window", windowId: createdWindow?.id ?? null });
+              });
+            });
+          });
+        } else {
+          openInactiveTab();
+        }
       } catch (error) {
         sendResponse({
           ok: false,
