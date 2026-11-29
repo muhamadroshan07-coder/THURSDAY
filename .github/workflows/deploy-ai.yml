@@ -18,6 +18,8 @@ jobs:
       NVIDIA_API_KEY: ${{ secrets.NVIDIA_API_KEY }}
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
+      ZAI_API_KEY: ${{ secrets.ZAI_API_KEY }}
+      COHERE_API_KEY: ${{ secrets.COHERE_API_KEY }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
@@ -25,7 +27,7 @@ jobs:
         shell: bash
         run: |
           test -n "$SUPABASE_ACCESS_TOKEN" || (echo "Missing repository secret SUPABASE_ACCESS_TOKEN." && exit 1)
-          if [[ -z "$GROQ_API_KEY" && -z "$NVIDIA_API_KEY" && -z "$OPENROUTER_API_KEY" && -z "$XAI_API_KEY" ]]; then
+          if [[ -z "$GROQ_API_KEY" && -z "$NVIDIA_API_KEY" && -z "$OPENROUTER_API_KEY" && -z "$XAI_API_KEY" && -z "$ZAI_API_KEY" && -z "$COHERE_API_KEY" ]]; then
             echo "Add at least one AI provider key to GitHub Actions secrets."
             exit 1
           fi
@@ -43,7 +45,7 @@ jobs:
           umask 077
           secret_file="$(mktemp)"
           trap 'rm -f "$secret_file"' EXIT
-          for name in GROQ_API_KEY NVIDIA_API_KEY OPENROUTER_API_KEY XAI_API_KEY; do
+          for name in GROQ_API_KEY NVIDIA_API_KEY OPENROUTER_API_KEY XAI_API_KEY ZAI_API_KEY COHERE_API_KEY; do
             value="${!name:-}"
             if [[ -n "$value" ]]; then
               printf '%s=%s\n' "$name" "$value" >> "$secret_file"
