@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<title id="title">THURSDAY orbital intelligence emblem</title><desc id="desc">Luminous cyan and violet orbital ring around a stylised T inside a dark blue sphere.</desc>
+<defs>
+<radialGradient id="bg" cx="50%" cy="45%" r="68%"><stop offset="0" stop-color="#071d3b"/><stop offset=".68" stop-color="#030b1d"/><stop offset="1" stop-color="#01040c"/></radialGradient>
+<radialGradient id="sphere" cx="34%" cy="23%" r="78%"><stop offset="0" stop-color="#42dfff"/><stop offset=".2" stop-color="#1765bd"/><stop offset=".56" stop-color="#09295c"/><stop offset="1" stop-color="#030817"/></radialGradient>
+<linearGradient id="orbit" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#13dfff"/><stop offset=".43" stop-color="#2779ff"/><stop offset=".72" stop-color="#a05cff"/><stop offset="1" stop-color="#16e5ff"/></linearGradient>
+<linearGradient id="letter" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e7ffff"/><stop offset=".42" stop-color="#38ddff"/><stop offset="1" stop-color="#747aff"/></linearGradient>
+<filter id="glow" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="512" height="512" rx="120" fill="#020611"/><circle cx="256" cy="256" r="223" fill="url(#bg)"/>
+<circle cx="256" cy="256" r="176" fill="url(#sphere)" stroke="#2bdcff" stroke-width="5" filter="url(#glow)"/>
+<circle cx="256" cy="256" r="158" fill="none" stroke="#77eaff" stroke-width="2" opacity=".48"/>
+<ellipse cx="256" cy="256" rx="220" ry="79" fill="none" stroke="url(#orbit)" stroke-width="13" transform="rotate(-17 256 256)" filter="url(#glow)"/>
+<ellipse cx="256" cy="256" rx="207" ry="71" fill="none" stroke="#b1faff" stroke-width="2" opacity=".65" transform="rotate(-17 256 256)"/>
+<path d="M159 165h194c-5 37-28 57-66 57h-17v154h-36V222h-17c-31 0-51-19-58-57z" fill="url(#letter)" stroke="#d9ffff" stroke-width="3" filter="url(#glow)"/>
+<path d="M256 44v22M256 446v22M44 256h22M446 256h22" stroke="#2bdcff" stroke-width="5" stroke-linecap="round" filter="url(#glow)"/>
+<circle cx="256" cy="44" r="8" fill="#a9faff"/><circle cx="256" cy="468" r="8" fill="#a9faff"/><circle cx="44" cy="256" r="8" fill="#a9faff"/><circle cx="468" cy="256" r="8" fill="#a9faff"/>
+</svg>
