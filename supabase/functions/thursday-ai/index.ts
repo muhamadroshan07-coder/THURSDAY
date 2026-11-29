@@ -19,7 +19,7 @@ Use local wall-clock times in the supplied timeZone. Allowed categories: persona
 const PROVIDERS = {
   grok: {
     env: "XAI_API_KEY",
-    url: "https://api.x.ai/v1/responses",
+    url: "https://api.x.ai/v1/chat/completions",
     model: "grok-4.7",
   },
   groq: {
@@ -184,11 +184,9 @@ Deno.serve(async (request: Request) => {
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), provider === "grok" ? 90_000 : 60_000);
+  const timeout = setTimeout(() => controller.abort(), 60_000);
   try {
-    const requestBody = provider === "grok"
-      ? { model: selectedModel, input: conversation, temperature: 0.7, store: false }
-      : { model: selectedModel, messages: conversation, temperature: 0.7 };
+    const requestBody = { model: selectedModel, messages: conversation, temperature: 0.7 };
     const upstream = await fetch(config.url, {
       method: "POST",
       headers: upstreamHeaders,
@@ -208,21 +206,7 @@ Deno.serve(async (request: Request) => {
       return respond({ ok: false, error: explanation, provider }, 502, origin);
     }
     const result = await upstream.json();
-    let reply: string | undefined;
-    if (provider === "grok") {
-      if (typeof result?.output_text === "string") {
-        reply = result.output_text;
-      } else if (Array.isArray(result?.output)) {
-        reply = result.output.flatMap((item: Record<string, unknown>) =>
-          Array.isArray(item.content) ? item.content : []
-        ).filter((part: Record<string, unknown>) =>
-          part.type === "output_text" && typeof part.text === "string"
-        ).map((part: Record<string, unknown>) => String(part.text)).join("\n");
-      }
-    } else {
-      const content = result?.choices?.[0]?.message?.content;
-      if (typeof content === "string") reply = content;
-    }
+    const reply = result?.choices?.[0]?.message?.content;
     if (typeof reply !== "string" || !reply.trim()) return respond({ ok: false, error: "The AI provider returned an empty response." }, 502, origin);
     return respond({ ok: true, reply, provider, model: selectedModel }, 200, origin);
   } catch (error) {
