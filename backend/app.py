@@ -5,6 +5,7 @@ import time
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -12,11 +13,23 @@ from pydantic import BaseModel, Field
 from backend.providers import ProviderClient, ProviderError
 from backend.config import PROVIDERS
 from backend.google_integration import build_google_assistant_context, google_is_configured, router as google_router, set_google_session_cookie
+from backend.security import FirewallMiddleware
 
 app = FastAPI(title="THURSDAY", version="0.2.0")
 static_dir = Path(__file__).resolve().parent / "static"
 app.mount("/static", StaticFiles(directory=static_dir), name="static")
 app.include_router(google_router)
+
+allowed_hosts = [
+    "thursday-api-muhamadroshan07.onrender.com",
+    "localhost",
+    "127.0.0.1",
+]
+allowed_hosts.extend(
+    host.strip() for host in os.getenv("THURSDAY_ALLOWED_HOSTS", "").split(",") if host.strip()
+)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts)
+app.add_middleware(FirewallMiddleware)
 
 # Only the project website and local development origins need browser access.
 allowed_origins = [
