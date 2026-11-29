@@ -17,8 +17,8 @@ services:
       - key: NVIDIA_API_KEY
         sync: false
       - key: GROQ_MODEL
-        value: llama-3.3-70b-versatile
+        value: openai/gpt-oss-120b
       - key: OPENROUTER_MODEL
         value: meta-llama/llama-3.3-70b-instruct
       - key: NVIDIA_MODEL
-        value: meta/llama-3.3-70b-instruct
+        value: deepseek-ai/deepseek-v4-flash
