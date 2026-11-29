@@ -45,7 +45,7 @@ jobs:
             f.write("window.THURSDAY_CONFIG = " + json.dumps(cfg) + ";" + chr(10))
           PY
       - name: Upload website
-        uses: actions/upload-pages-artifact@v4
+        uses: actions/upload-pages-artifact@v5
         with:
           path: _site
       - name: Deploy website
