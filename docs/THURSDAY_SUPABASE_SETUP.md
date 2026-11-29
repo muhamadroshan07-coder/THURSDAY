@@ -36,4 +36,4 @@ The requested polished British-English delivery is an original voice style, not 
 
 ## Text AI
 
-Text chat continues to use the existing Render backend and Groq/OpenRouter/NVIDIA provider setup. Those provider keys must be configured in the Render service environment, not copied into the static website. GitHub Actions secrets do not automatically become Render runtime environment variables.
+Text chat uses the local Python API and Groq/OpenRouter/NVIDIA provider setup when you run THURSDAY on your Mac. Keep provider keys in `backend/.env`; never copy them into the static website or commit them to GitHub. GitHub Pages does not run this Python API.
