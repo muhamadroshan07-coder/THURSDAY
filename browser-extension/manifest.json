@@ -1,13 +1,17 @@
 {
   "manifest_version": 3,
-  "name": "THURSDAY Background Tab Helper",
-  "version": "1.1.0",
-  "description": "Opens requested websites in a background tab or a separate window on another display.",
+  "name": "THURSDAY Background Tab & Media Helper",
+  "version": "1.2.0",
+  "description": "Opens requested websites in background tabs and controls playback in supported Spotify and YouTube tabs.",
   "permissions": [
-    "system.display"
+    "system.display",
+    "tabs"
   ],
   "host_permissions": [
-    "https://muhamadroshan07-coder.github.io/*"
+    "https://muhamadroshan07-coder.github.io/*",
+    "https://open.spotify.com/*",
+    "https://www.youtube.com/*",
+    "https://music.youtube.com/*"
   ],
   "background": {
     "service_worker": "thursday-helper.js"
@@ -15,7 +19,10 @@
   "content_scripts": [
     {
       "matches": [
-        "https://muhamadroshan07-coder.github.io/THURSDAY/*"
+        "https://muhamadroshan07-coder.github.io/THURSDAY/*",
+        "https://open.spotify.com/*",
+        "https://www.youtube.com/*",
+        "https://music.youtube.com/*"
       ],
       "js": [
         "thursday-helper.js"
