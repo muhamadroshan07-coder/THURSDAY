@@ -71,33 +71,73 @@ function addMessage(role,text,error=false){
   return row;
 }
 function refreshCount(){if($("messageCounter"))$("messageCounter").textContent=messages.length+" MESSAGES";}
+function voiceQualityScore(voice,style){
+  const name=String(voice.name||"").toLowerCase();
+  const lang=String(voice.lang||"");
+  let score=0;
+  if(style==="tamil"){
+    if(/^ta(-IN)?/i.test(lang))score+=100;
+    else if(/^ta/i.test(lang))score+=80;
+  }else{
+    if(/^en-IN/i.test(lang))score+=100;
+    else if(/^en-GB/i.test(lang))score+=85;
+    else if(/^en-US/i.test(lang))score+=75;
+    else if(/^en/i.test(lang))score+=50;
+  }
+  if(/natural|neural|premium|enhanced/.test(name))score+=45;
+  if(/google|microsoft|samantha|aria|jenny|sonia|priya|zira/.test(name))score+=20;
+  if(/compact|espeak|festival|robot|novelty/.test(name))score-=100;
+  if(voice.default)score+=2;
+  return score;
+}
+function getAvailableSpeechVoices(){
+  if(!("speechSynthesis" in window))return [];
+  return window.speechSynthesis.getVoices()||[];
+}
+function refreshVoiceOptions(){
+  const select=$("voiceSelect");
+  if(!select)return;
+  const voices=getAvailableSpeechVoices();
+  const style=replyStyle;
+  const relevant=voices.filter(v=>style==="tamil"?/^ta/i.test(v.lang):/^en/i.test(v.lang));
+  const current=select.value||"auto";
+  select.innerHTML="";
+  const auto=document.createElement("option");auto.value="auto";auto.textContent="NATURAL · AUTO";select.appendChild(auto);
+  relevant.sort((a,b)=>voiceQualityScore(b,style)-voiceQualityScore(a,style)).forEach((v)=>{
+    const option=document.createElement("option");
+    option.value=v.name+"|"+v.lang;
+    option.textContent=v.name+" · "+v.lang;
+    select.appendChild(option);
+  });
+  if([...select.options].some(o=>o.value===current))select.value=current;
+  else select.value="auto";
+}
 function chooseFriendlyVoice(voices,style){
-  const preferredLocale=style==="tamil"?/^ta(-IN)?/i:/^en-IN/i;
-  const localeFallback=style==="tamil"?/^ta/i:/^en/i;
-  const localeVoices=voices.filter(v=>preferredLocale.test(v.lang));
-  const preferredNames=/natural|premium|enhanced|neural|google|aria|jenny|sonia|priya|zira|samantha/i;
-  const bestNamed=localeVoices.find(v=>preferredNames.test(v.name));
-  if(bestNamed)return bestNamed;
-  if(localeVoices.length)return localeVoices[0];
-  const fallback=voices.filter(v=>localeFallback.test(v.lang));
-  return fallback.find(v=>preferredNames.test(v.name))||fallback[0]||voices[0]||null;
+  const select=$("voiceSelect");
+  if(select&&select.value!=="auto"){
+    const chosen=voices.find(v=>v.name+"|"+v.lang===select.value);
+    if(chosen)return chosen;
+  }
+  return [...voices].sort((a,b)=>voiceQualityScore(b,style)-voiceQualityScore(a,style))[0]||null;
 }
 function speakText(text,force=false){
   if((!speakingEnabled&&!force)||!("speechSynthesis" in window))return;
   window.speechSynthesis.cancel();
-  const utterance=new SpeechSynthesisUtterance(text);
-  // A softer pace and a little more vocal warmth make the default delivery less robotic.
-  utterance.rate=.92;
-  utterance.pitch=1.07;
+  // Natural pauses help the built-in voice sound less like it is reading a data feed.
+  const spoken=String(text||"").replace(/\\*\\*/g,"").replace(/\\n\\s*[-•]\\s*/g,". ").replace(/\\n+/g,". ").replace(/\\s{2,}/g," ").trim();
+  const utterance=new SpeechSynthesisUtterance(spoken);
+  utterance.rate=0.96;
+  utterance.pitch=1.0;
   utterance.volume=1;
   utterance.lang=replyStyle==="tamil"?"ta-IN":"en-IN";
-  const voices=window.speechSynthesis.getVoices();
+  const voices=getAvailableSpeechVoices();
   const voice=chooseFriendlyVoice(voices,replyStyle);
   if(voice){utterance.voice=voice;utterance.lang=voice.lang||utterance.lang;}
   utterance.onstart=()=>{setState("speaking","SPEAKING");if($("voiceState"))$("voiceState").textContent="SPEAKING";if($("stopSpeakingBtn"))$("stopSpeakingBtn").disabled=false;};
   const finish=()=>{if($("stopSpeakingBtn"))$("stopSpeakingBtn").disabled=true;if(voiceSessionActive){setState("listening","LISTENING");if($("voiceState"))$("voiceState").textContent="LISTENING";window.setTimeout(resumeVoice,450);}else{setState("idle","READY");if($("voiceState"))$("voiceState").textContent="VOICE STANDBY";}};
   utterance.onend=finish;utterance.onerror=finish;window.speechSynthesis.speak(utterance);
 }
+
 function stopSpeech(){
   if("speechSynthesis" in window)window.speechSynthesis.cancel();
   if($("stopSpeakingBtn"))$("stopSpeakingBtn").disabled=true;
@@ -446,6 +486,15 @@ document.querySelectorAll(".rail-link[data-view]").forEach(button=>button.addEve
 }));
 $("refreshSystems").addEventListener("click",()=>{checkStatus();});
 $("responseStyleSelect")?.addEventListener("change",()=>applyReplyStyle($("responseStyleSelect").value));
+$("voiceSelect")?.addEventListener("change",()=>{try{localStorage.setItem("thursday.voice-choice.v1",$("voiceSelect").value)}catch(_){}});
+if("speechSynthesis" in window){
+  window.speechSynthesis.addEventListener?.("voiceschanged",refreshVoiceOptions);
+  refreshVoiceOptions();
+  try{
+    const savedVoice=localStorage.getItem("thursday.voice-choice.v1");
+    if(savedVoice&&$("voiceSelect"))$("voiceSelect").value=savedVoice;
+  }catch(_){}
+}
 applyReplyStyle(replyStyle);
 $("providerSelect").addEventListener("change",syncModelControl);
 $("modelSelect").addEventListener("change",saveModelPreference);
