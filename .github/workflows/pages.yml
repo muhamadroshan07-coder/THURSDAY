@@ -34,7 +34,7 @@ jobs:
         run: |
           mkdir -p _site/static
           cp backend/static/index.html _site/index.html
-          cp backend/static/style.css backend/static/script.js _site/static/
+          cp backend/static/style.css backend/static/script.js backend/static/thursday-icon.jpg _site/static/
           python - <<'PY'
           import json, os
           cfg = {

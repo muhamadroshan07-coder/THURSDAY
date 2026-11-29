@@ -21,19 +21,18 @@ The Pages frontend is configured to call `https://thursday-api-muhamadroshan07.o
 
 **Free-host note:** Render free web services sleep after 15 minutes without traffic and can take about a minute to wake up. This is suitable for testing, not reliable always-on production use. See [Render's free instance limits](https://render.com/docs/free).
 
-## Implemented
-- Chat UI with glowing orb, provider selector, connection status.
-- Groq, OpenRouter, NVIDIA endpoints using OpenAI-compatible HTTP API.
-- Optional Ollama integration for local Mac use only.
-- API keys read from server environment variables or `backend/.env`; never committed.
-- FastAPI endpoints: `/api/status` and `/api/chat`.
-- Browser CORS allowlist for the published site and local development.
-- Basic per-IP request throttling and message-size validation.
+## Current capabilities
+- GitHub Pages serves the static THURSDAY interface; the FastAPI chat API runs separately on Render.
+- Text chat supports Groq, OpenRouter and NVIDIA through OpenAI-compatible APIs.
+- Ollama is intended for local Mac use; a hosted browser page cannot reach a Mac's localhost Ollama service.
+- The website includes browser speech output, an optional spoken page greeting, and a live-voice connection UI.
+- Live voice depends on a separately deployed Supabase Edge Function, a dedicated THURSDAY Supabase project, and the required private GitHub Actions secrets. A successful Pages deployment alone does not deploy that function.
+- Notes and reminders are stored in the browser; optional Supabase workspace sync is available when its project and schema are configured.
+- The focus companion is opt-in. Camera preview stays local to the browser session and is not recorded or uploaded; it provides timed check-ins, not face, emotion, sleep or health analysis.
+- Provider API keys stay on the backend and must never be placed in frontend JavaScript or committed to GitHub.
 
-## Planned (not implemented)
-Voice recognition/response, wake phrase, double-clap, Supabase memory, Gmail/Calendar, reminders and recurring tasks, web research/background agents, Mac controls, gestures, and Reverse Engineering & Engineering Intelligence Laboratory.
-
-THURSDAY does not read stored conversations aloud. This starter has no voice feature. Consequential integrations (email, calendar, files, desktop control) are not implemented.
+## Not yet implemented
+Wake phrase, double-clap activation, Gmail, Google Calendar, background reminders, web research agents, Mac controls, gesture control, and the Reverse Engineering & Engineering Intelligence Laboratory.
 
 ## Run locally
 1. Open Terminal and `cd` into this project folder.

@@ -1,6 +1,17 @@
 import httpx
 from backend.config import PROVIDERS
 
+SYSTEM_PROMPT = (
+    "You are THURSDAY, a capable personal AI assistant. "
+    "Speak in natural, polished English with a composed, warm, lightly witty manner. "
+    "Use a clear, measured British-English style without imitating any actor or fictional character. "
+    "Be concise unless the user asks for detail. Be respectful and thoughtful; never use pet names "
+    "or romantic language, and never pretend to be human. Be transparent about capabilities and "
+    "actions. Never claim to have completed an action you did not perform. Ask for confirmation "
+    "before consequential external actions. Do not invent live system telemetry. Keep every reply "
+    "age-appropriate and safe."
+)
+
 
 class ProviderError(Exception):
     pass
@@ -27,7 +38,8 @@ class ProviderClient:
             headers["HTTP-Referer"] = "https://muhamadroshan07-coder.github.io/THURSDAY/"
             headers["X-Title"] = "THURSDAY"
 
-        payload = {"model": selected_model, "messages": messages, "temperature": 0.7}
+        conversation = messages if any(m.get("role") == "system" for m in messages) else [{"role": "system", "content": SYSTEM_PROMPT}, *messages]
+        payload = {"model": selected_model, "messages": conversation, "temperature": 0.7}
         try:
             async with httpx.AsyncClient(timeout=httpx.Timeout(90.0, connect=10.0)) as http:
                 response = await http.post(
