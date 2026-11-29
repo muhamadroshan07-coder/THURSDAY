@@ -43,7 +43,7 @@ jobs:
         run: |
           umask 077
           printf 'OPENAI_API_KEY=%s\nTHURSDAY_VOICE_ACCESS_CODE=%s\n' "$OPENAI_API_KEY" "$THURSDAY_VOICE_ACCESS_CODE" > /tmp/thursday-function-secrets.env
-          supabase secrets set --project-ref "$SUPABASE_PROJECT_REF" --env-file /tmp/thursday-function-secrets.env --yes
+          supabase secrets set --remote="$SUPABASE_PROJECT_REF" --env-file /tmp/thursday-function-secrets.env --yes
           rm -f /tmp/thursday-function-secrets.env
       - name: Deploy realtime voice function
         env:
