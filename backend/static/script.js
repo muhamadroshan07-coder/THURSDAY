@@ -19,6 +19,7 @@ const modelPreferences = (() => {
 let providerStatus = {}, messages = [], apiOnline = false, busy = false;
 let speakingEnabled = true, voiceSessionActive = false, recognition = null, listening = false;
 let supabaseClient = null;
+let uploadedDatasets = [];
 
 function setState(state,label){
   document.body.dataset.state=state;
@@ -195,6 +196,92 @@ function parseCalendarAction(reply){
   try{return JSON.parse(payload.slice(first,last+1));}
   catch(_){throw new Error("THURSDAY could not read the calendar action. Please rephrase the request.");}
 }
+
+function parseCsvRows(text){
+  const rows=[];let row=[],value="",quoted=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(c==='"'&&quoted&&text[i+1]==='"'){value+='"';i++;}
+    else if(c==='"')quoted=!quoted;
+    else if(c===","&&!quoted){row.push(value);value="";}
+    else if((c==="\n"||c==="\r")&&!quoted){
+      if(c==="\r"&&text[i+1]==="\n")i++;
+      row.push(value);value="";
+      if(row.some(cell=>cell.trim()!==""))rows.push(row);
+      row=[];
+    }else value+=c;
+  }
+  row.push(value);if(row.some(cell=>cell.trim()!==""))rows.push(row);
+  return rows;
+}
+function summarizeCsvFile(file,text){
+  const rows=parseCsvRows(text);
+  if(rows.length<2)throw new Error("The CSV needs a header row and at least one data row.");
+  const headers=rows[0].map((h,i)=>(h.trim()||"column_"+(i+1)).slice(0,100));
+  if(headers.length>100)throw new Error("This CSV has more than 100 columns.");
+  const body=rows.slice(1);
+  if(body.length>100000)throw new Error("This starter upload supports up to 100,000 data rows per CSV.");
+  const columns=headers.map((name,index)=>{
+    const vals=body.map(row=>(row[index]??"").trim());
+    const nonempty=vals.filter(v=>v!=="");
+    const nums=nonempty.map(Number);
+    const numeric=nonempty.length>0&&nums.every(Number.isFinite);
+    const stats=numeric?(()=>{
+      const sorted=[...nums].sort((a,b)=>a-b);
+      const sum=nums.reduce((a,b)=>a+b,0);
+      const q=p=>sorted[Math.min(sorted.length-1,Math.floor((sorted.length-1)*p))];
+      return {count:nums.length,mean:Number((sum/nums.length).toFixed(4)),min:sorted[0],max:sorted[sorted.length-1],median:q(.5)};
+    })():null;
+    return {name,nonEmpty:nonempty.length,missing:body.length-nonempty.length,numeric,stats};
+  });
+  const sample=body.slice(0,8).map(row=>headers.map((_,i)=>(row[i]??"").slice(0,180)));
+  const summary=[
+    "CSV FILE: "+file.name,
+    "DATA ROWS: "+body.length,
+    "COLUMNS: "+headers.length,
+    "COLUMN SUMMARY:",
+    ...columns.map(c=>"- "+c.name+": "+(c.numeric?"numeric":"text/date")+", missing="+c.missing+(c.stats?", mean="+c.stats.mean+", min="+c.stats.min+", max="+c.stats.max+", median="+c.stats.median:"")),
+    "SAMPLE ROWS (first "+sample.length+"):",
+    JSON.stringify({headers,rows:sample})
+  ].join("\n");
+  return {fileName:file.name,summary:summary.slice(0,7000)};
+}
+function renderDatasetStatus(){
+  const label=$("datasetAttachStatus"),clear=$("clearDatasetBtn");
+  if(!label||!clear)return;
+  label.textContent=uploadedDatasets.length
+    ?uploadedDatasets.length+" CSV FILE"+(uploadedDatasets.length===1?"":"S")+" READY"
+    :"NO DATASET ATTACHED";
+  clear.hidden=!uploadedDatasets.length;
+}
+function initCsvAttachments(){
+  const input=$("datasetCsvInput"),clear=$("clearDatasetBtn");
+  if(!input||!clear)return;
+  input.addEventListener("change",async()=>{
+    const files=Array.from(input.files||[]);
+    if(!files.length)return;
+    try{
+      const incoming=[];
+      for(const file of files.slice(0,3)){
+        if(file.size>5*1024*1024)throw new Error(file.name+" exceeds the 5 MB per-file limit.");
+        const text=await file.text();
+        incoming.push(summarizeCsvFile(file,text));
+      }
+      uploadedDatasets=incoming;
+      renderDatasetStatus();
+      if($("micHint"))$("micHint").textContent="CSV DATA READY · "+uploadedDatasets.length+" FILE(S) WILL BE INCLUDED WITH YOUR NEXT QUESTION";
+    }catch(error){
+      addMessage("assistant","I couldn't attach that CSV: "+error.message,true);
+    }finally{input.value="";}
+  });
+  clear.addEventListener("click",()=>{
+    uploadedDatasets=[];
+    renderDatasetStatus();
+    if($("micHint"))$("micHint").textContent="CSV ATTACHMENTS REMOVED";
+  });
+  renderDatasetStatus();
+}
+
 async function sendMessage(content){
   if(!content||busy)return;
   if(!supabaseClient||!apiOnline){
@@ -218,7 +305,7 @@ async function sendMessage(content){
   try{
     const calendarContext=await getCalendarContext();
     const {data,error}=await supabaseClient.functions.invoke("thursday-ai",{
-      body:{action:"chat",provider,model,messages:messages.slice(-60),calendarContext}
+      body:{action:"chat",provider,model,messages:messages.slice(-60),calendarContext,datasetContext:uploadedDatasets}
     });
     if(error){
       let detail=error.message||"AI request failed.";
@@ -330,6 +417,7 @@ $("micButton").addEventListener("click",toggleVoice);
 $("voiceStatus").addEventListener("click",toggleVoice);
 $("coreWrap").addEventListener("click",toggleVoice);
 $("coreWrap").addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();toggleVoice();}});
+initCsvAttachments();
 $("commandForm").addEventListener("submit",event=>{event.preventDefault();const value=$("messageInput").value.trim();if(!value)return;$("messageInput").value="";sendMessage(value);});
 $("messageInput").addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();$("commandForm").requestSubmit();}});
 $("clearBtn").addEventListener("click",()=>{
