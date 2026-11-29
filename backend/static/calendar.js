@@ -154,7 +154,7 @@
     $("calendarEventEndTime").value=event&&end(event)?[String(end(event).getHours()).padStart(2,"0"),String(end(event).getMinutes()).padStart(2,"0")].join(":"):"10:00";
     $("calendarEventCategory").value=event&&categories.includes(event.category)?event.category:"personal";
     $("calendarEventReminder").value=String(event?event.reminderMinutes:15);
-    $("calendarEventNotes").value=event?event.notes||:"";
+    $("calendarEventNotes").value=event?(event.notes||""):"";
     $("calendarDeleteButton").hidden=!event;$("calendarFormError").textContent="";
     updateTimeFields();$("calendarModal").hidden=false;$("calendarEventTitle").focus();
   }
