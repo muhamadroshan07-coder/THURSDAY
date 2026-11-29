@@ -146,38 +146,31 @@ const IMD_CATALOG: StormEvent[] = [
     name: "MANDOUS",
     startDate: "2022-12-06",
     endDate: "2022-12-11",
-    source: "IMD Regional Meteorological Centre Chennai, Northeast Monsoon 2022 report",
+    source: "IMD RMC Chennai, Northeast Monsoon 2022 report",
     url: "https://mausam.imd.gov.in/chennai/mcdata/ne_monsoon_2022.pdf",
   },
   {
     name: "MICHAUNG",
     startDate: "2023-12-01",
     endDate: "2023-12-06",
-    source: "IMD Regional Meteorological Centre Chennai, Northeast Monsoon 2023 report",
+    source: "IMD RMC Chennai, Northeast Monsoon 2023 report",
     url: "https://mausam.imd.gov.in/chennai/mcdata/ne_monsoon_2023.pdf",
   },
   {
     name: "FENGAL",
     startDate: "2024-11-25",
     endDate: "2024-12-02",
-    source: "IMD Regional Meteorological Centre Chennai, Northeast Monsoon 2024 report",
+    source: "IMD RMC Chennai, Northeast Monsoon 2024 report",
     url: "https://mausam.imd.gov.in/chennai/mcdata/ne_monsoon_2024.pdf",
   },
   {
     name: "DITWAH",
-    startDate: "2025-11-26",
+    startDate: "2025-11-27",
     endDate: "2025-12-04",
-    source: "IMD Regional Meteorological Centre Chennai, Northeast Monsoon 2025 report",
-    url: "https://mausam.imd.gov.in/chennai/mcdata/ne_monsoon_2025.pdf",
+    source: "IMD official press-release archive, Ditwah bulletins (November 2025)",
+    url: "https://internal.imd.gov.in/pages/press_release_mausam.php",
   },
-  {
-    name: "MURASU",
-    startDate: "2026-11-01",
-    endDate: "2026-11-04",
-    source: "IMD North Indian Ocean Tropical Cyclone Advisory, 1 November 2026",
-    url: "https://mausam.imd.gov.in/backend/assets/cyclone_pdf/TROPICAL_CYCLONE_ADVISORY_NO__1_based_on_0900_UTC_of_01_11_2026.pdf",
-  },
-];
+];;
 
 let chennaiIbtracsCache: Promise<StormEvent[]> | null = null;
 
@@ -334,10 +327,15 @@ async function loadChennaiIbtracsEvents(): Promise<StormEvent[]> {
 }
 
 async function buildChennaiCycloneRainfallContext(): Promise<Record<string, unknown>> {
-  const endDate = todayInIndia();
-  const end = new Date(endDate + "T00:00:00Z");
-  end.setUTCFullYear(end.getUTCFullYear() - 4);
-  const startDate = end.toISOString().slice(0, 10);
+  const requestedThroughDate = todayInIndia();
+  // ERA5-Land archive values are not reliably complete for the most recent few days.
+  // End five days behind the current India date and disclose that cutoff.
+  const completeThrough = new Date(requestedThroughDate + "T00:00:00Z");
+  completeThrough.setUTCDate(completeThrough.getUTCDate() - 5);
+  const endDate = completeThrough.toISOString().slice(0, 10);
+  const start = new Date(endDate + "T00:00:00Z");
+  start.setUTCFullYear(start.getUTCFullYear() - 4);
+  const startDate = start.toISOString().slice(0, 10);
 
   const [trackEvents, weatherResponse] = await Promise.all([
     loadChennaiIbtracsEvents(),
@@ -436,7 +434,7 @@ async function buildChennaiCycloneRainfallContext(): Promise<Record<string, unkn
     reportTitle: "Chennai cyclone-period rainfall analysis",
     location: "Chennai city-centre grid point",
     coordinates: CHENNAI_POINT,
-    dateRange: { start: startDate, end: endDate, type: "rolling four years" },
+    dateRange: { start: startDate, end: endDate, requestedThrough: requestedThroughDate, type: "rolling four years; rainfall data cutoff is five days before request date" },
     weatherDataset: "Open-Meteo Historical Weather API, ERA5-Land daily precipitation_sum",
     weatherSourceUrl: OPEN_METEO_SOURCE_URL,
     trackDataset: IBTRACS_SOURCE,
@@ -464,7 +462,7 @@ async function buildChennaiCycloneRainfallContext(): Promise<Record<string, unkn
       "Cyclone periods are based on official IMD event windows plus NOAA IBTrACS North Indian Ocean track points passing within 600 km of Chennai where available.",
       "The event-window total is the sum of daily precipitation during those event windows; it is not a claim that every millimetre was caused only by the cyclone.",
       "Per-event totals can overlap if event windows overlap. The combined unique-window total counts each date once.",
-      "NOAA's last-three-years CSV subset may lag the current date, so the IMD catalogue is also used for the named Chennai-impact events."
+      "NOAA's rolling three-year track subset does not cover the earliest part of the four-year rainfall window; separately cited IMD seasonal reports provide the named 2022–2025 event windows."
     ],
     googleSearchApi: {
       connected: false,
