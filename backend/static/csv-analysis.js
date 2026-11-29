@@ -57,13 +57,13 @@
     const schema = dataset.schema.map((name) => String(name).replace(/[|\n\r]/g, " ").slice(0, 100)).join(" | ");
     const charts = (dataset.charts || []).slice(0, 4).map((chart) => ({
       field: chart.name, xAxis: chart.xName,
-      sampledValues: chart.points.slice(0, 80).map((point) => [point.x, Number(point.y.toFixed(4))])
+      sampledValues: chart.points.slice(0, 50).map((point) => [point.x, Number(point.y.toFixed(4))])
     }));
     return JSON.stringify({
       fileName: dataset.fileName, fileSize: formatBytes(dataset.sizeBytes),
       rows: dataset.rowCount, columns: dataset.columnCount, dateColumn: dataset.dateColumn,
-      columnSchema: schema.slice(0, 60000), selectedColumnStatistics: fields,
-      chartSamples: charts, parseWarnings: dataset.parseErrors,
+      selectedColumnStatistics: fields,
+      chartSamples: charts, columnSchema: schema.slice(0, 1800), parseWarnings: dataset.parseErrors,
       note: "Statistics are calculated by streaming every parsed row locally; chart values are a downsampled visual sample. Raw CSV records are not uploaded to the AI."
     });
   }
