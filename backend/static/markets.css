@@ -23,7 +23,7 @@ a { color: inherit; }
 .market-brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
 .brand-mark {
   width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center;
-  color: #071019; background: linear-gradient(145deg,#a1f0dc,#5daec0); font: 700 22px "Space Grotesk",sans-serif;
+  object-fit: contain; background: transparent;
 }
 .market-brand strong { display: block; font: 700 15px "Space Grotesk",sans-serif; letter-spacing: 2px; }
 .market-brand small { display: block; margin-top: 3px; color: #79909d; font-size: 8px; letter-spacing: 1.8px; }
