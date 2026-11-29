@@ -7,6 +7,13 @@ const STORE_NAME = "face_profile";
 const PROFILE_KEY = "boss";
 const MODEL_URL = "https://cdn.jsdelivr.net/gh/cgarciagl/face-api.js@0.22.2/weights";
 const MATCH_LIMIT = 0.54;
+const ENROLL_SAMPLE_COUNT = 9;
+const REQUIRED_MATCH_FRAMES = 3;
+const FACE_DETECTOR_SIZE = 320;
+const qualityCanvas = document.createElement("canvas");
+qualityCanvas.width = 32;
+qualityCanvas.height = 24;
+const qualityContext = qualityCanvas.getContext("2d",{willReadFrequently:true});
 const app = $("thursdayApp");
 const gate = $("identityGate");
 const video = $("faceVideo");
@@ -19,6 +26,7 @@ let scanTimer = null;
 let scanBusy = false;
 let modelsReady = false;
 let savedDescriptor = null;
+let savedTemplates = [];
 let matchStreak = 0;
 let dbPromise = null;
 let isEnrolling = false;
@@ -64,14 +72,29 @@ async function readProfile() {
     request.onerror=()=>reject(request.error || new Error("Could not read the local face profile."));
   });
 }
-async function writeProfile(descriptor) {
+async function writeProfile(descriptor,templates) {
   const db=await openDatabase();
   return new Promise((resolve,reject)=>{
     const tx=db.transaction(STORE_NAME,"readwrite");
-    tx.objectStore(STORE_NAME).put({descriptor:Array.from(descriptor),createdAt:new Date().toISOString()},PROFILE_KEY);
+    // Store numeric face descriptors only. Camera frames are never written.
+    tx.objectStore(STORE_NAME).put({
+      descriptor:Array.from(descriptor),
+      templates:templates.map(item=>Array.from(item)),
+      createdAt:new Date().toISOString(),
+      profileVersion:2
+    },PROFILE_KEY);
     tx.oncomplete=()=>resolve();
     tx.onerror=()=>reject(tx.error || new Error("Could not save the local face profile."));
   });
+}
+function restoreProfile(profile) {
+  savedDescriptor=Array.isArray(profile?.descriptor)?profile.descriptor:null;
+  savedTemplates=Array.isArray(profile?.templates)&&profile.templates.length
+    ?profile.templates.filter(item=>Array.isArray(item)&&item.length===128)
+    :(savedDescriptor?[savedDescriptor]:[]);
+  if(!savedDescriptor&&savedTemplates.length){
+    savedDescriptor=savedTemplates[0];
+  }
 }
 async function deleteProfile() {
   const db=await openDatabase();
@@ -108,7 +131,7 @@ async function startCamera() {
   status("REQUESTING CAMERA PERMISSION…");
   cameraStream=await navigator.mediaDevices.getUserMedia({
     audio:false,
-    video:{facingMode:"user",width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:30}}
+    video:{facingMode:{ideal:"user"},width:{ideal:960},height:{ideal:720},frameRate:{ideal:24,max:30}}
   });
   video.srcObject=cameraStream;
   await video.play();
@@ -117,11 +140,17 @@ async function startCamera() {
 async function detectOneFace() {
   if(!modelsReady || video.readyState<2 || !video.videoWidth) return null;
   const detections=await faceapi
-    .detectAllFaces(video,new faceapi.TinyFaceDetectorOptions({inputSize:224,scoreThreshold:0.5}))
+    .detectAllFaces(video,new faceapi.TinyFaceDetectorOptions({inputSize:FACE_DETECTOR_SIZE,scoreThreshold:0.55}))
     .withFaceLandmarks(true)
     .withFaceDescriptors();
   if(detections.length!==1) return {count:detections.length};
-  return {count:1,descriptor:detections[0].descriptor};
+  const item=detections[0];
+  return {
+    count:1,
+    descriptor:item.descriptor,
+    box:item.detection.box,
+    score:item.detection.score
+  };
 }
 function descriptorDistance(a,b) {
   if(!a || !b || a.length!==b.length) return Infinity;
@@ -131,6 +160,44 @@ function descriptorDistance(a,b) {
     sum+=delta*delta;
   }
   return Math.sqrt(sum);
+}
+function frameQuality(result) {
+  if(!result || result.count!==1) return {ok:false,message:"Keep only one face in the camera frame."};
+  const box=result.box;
+  const width=video.videoWidth,height=video.videoHeight;
+  if(!box||!width||!height) return {ok:false,message:"Camera is still focusing. Hold still for a moment."};
+  if(result.score<0.55) return {ok:false,message:"Face not clear yet. Move into better light and face the camera."};
+  if(box.width<width*0.18 || box.height<height*0.20)
+    return {ok:false,message:"Move a little closer so your face fills more of the frame."};
+  const cx=(box.x+box.width/2)/width;
+  const cy=(box.y+box.height/2)/height;
+  if(cx<0.18||cx>0.82||cy<0.16||cy>0.86)
+    return {ok:false,message:"Centre your face inside the camera guide."};
+  try{
+    if(qualityContext){
+      qualityContext.drawImage(video,0,0,qualityCanvas.width,qualityCanvas.height);
+      const pixels=qualityContext.getImageData(0,0,qualityCanvas.width,qualityCanvas.height).data;
+      let total=0;
+      for(let i=0;i<pixels.length;i+=4){
+        total+=0.2126*pixels[i]+0.7152*pixels[i+1]+0.0722*pixels[i+2];
+      }
+      const brightness=total/(pixels.length/4);
+      if(brightness<34)return {ok:false,message:"The camera looks too dark. Turn on a light in front of you."};
+      if(brightness>232)return {ok:false,message:"The image is too bright. Avoid strong light directly behind you."};
+    }
+  }catch(_){}
+  return {ok:true,message:"Face position and lighting look good."};
+}
+function averageDescriptors(samples) {
+  if(!samples.length)throw new Error("No face samples were captured.");
+  return samples[0].map((_,index)=>samples.reduce((sum,row)=>sum+row[index],0)/samples.length);
+}
+function profileDistance(descriptor) {
+  const candidates=(savedTemplates.length?savedTemplates:(savedDescriptor?[savedDescriptor]:[]))
+    .map(item=>descriptorDistance(item,descriptor)).filter(Number.isFinite).sort((a,b)=>a-b);
+  if(!candidates.length)return Infinity;
+  const closest=candidates.slice(0,Math.min(2,candidates.length));
+  return closest.reduce((sum,value)=>sum+value,0)/closest.length;
 }
 function delay(ms) { return new Promise(resolve=>window.setTimeout(resolve,ms)); }
 
@@ -184,36 +251,45 @@ async function scanLoop() {
   try {
     const result=await detectOneFace();
     if(!result) {
-      status("POSITION YOUR FACE IN THE CAMERA FRAME…");
+      status("CAMERA STARTING · POSITION YOUR FACE IN THE GUIDE…");
       matchStreak=0;
     } else if(result.count===0) {
-      status("LOOKING FOR YOUR FACE…");
+      status("NO FACE FOUND · LOOK TOWARDS THE CAMERA.");
       matchStreak=0;
     } else if(result.count>1) {
-      status("PLEASE STAND ALONE IN THE CAMERA FRAME.");
+      status("MORE THAN ONE FACE FOUND · PLEASE SCAN ALONE.");
       matchStreak=0;
     } else {
-      const distance=descriptorDistance(savedDescriptor,result.descriptor);
-      if(distance<=MATCH_LIMIT) {
-        matchStreak++;
-        status(matchStreak>=2?"FACE MATCH CONFIRMED…":"FACE MATCH FOUND · VERIFYING…");
-        if(matchStreak>=2) {
-          scanBusy=false;
-          await unlock();
-          return;
-        }
-      } else {
+      const quality=frameQuality(result);
+      if(!quality.ok){
+        status(quality.message);
         matchStreak=0;
-        status("FACE NOT RECOGNISED · TRY AGAIN OR RESET YOUR PROFILE.",true);
-        setButtons({retry:true,reset:true});
+      }else{
+        const distance=profileDistance(result.descriptor);
+        if(distance<=MATCH_LIMIT){
+          matchStreak++;
+          status(matchStreak>=REQUIRED_MATCH_FRAMES
+            ?"FACE MATCH CONFIRMED · OPENING THURSDAY…"
+            :"FACE MATCH FOUND · CHECKING CONSISTENCY "+matchStreak+"/"+REQUIRED_MATCH_FRAMES);
+          if(matchStreak>=REQUIRED_MATCH_FRAMES){
+            scanBusy=false;
+            await unlock();
+            return;
+          }
+        }else{
+          matchStreak=0;
+          status("THAT FACE DIDN'T MATCH THE SAVED PROFILE. TRY AGAIN IN GOOD LIGHT.");
+          setButtons({retry:true,reset:true});
+        }
       }
     }
-  } catch(error) {
+  }catch(error){
+    matchStreak=0;
     status(error.message || "Face check failed. Please try again.",true);
-  } finally {
+  }finally{
     scanBusy=false;
-    if(cameraStream && savedDescriptor && !isEnrolling && !gate.hidden) {
-      scanTimer=window.setTimeout(scanLoop,250);
+    if(cameraStream && savedDescriptor && !isEnrolling && !gate.hidden){
+      scanTimer=window.setTimeout(scanLoop,300);
     }
   }
 }
@@ -221,29 +297,41 @@ async function beginEnrollment() {
   if(!cameraStream) await startCamera();
   isEnrolling=true;
   setButtons();
-  status("ENROLLING YOUR FACE · KEEP YOUR FACE IN FRAME…");
+  status("ENROLLING · KEEP YOUR FACE CENTRED AND MOVE NATURALLY…");
   const samples=[];
-  try {
-    for(let i=0;i<5;i++) {
-      await delay(350);
+  try{
+    for(let i=0;i<ENROLL_SAMPLE_COUNT;i++){
+      await delay(380);
       const result=await detectOneFace();
-      if(!result || result.count!==1) {
-        throw new Error(result?.count>1?"Only one face should be visible during enrolment.":"No clear face found. Look towards the camera and try again.");
+      if(!result || result.count!==1){
+        throw new Error(result?.count>1
+          ?"Only one face should be visible during enrolment."
+          :"No clear face found. Centre your face and improve the lighting.");
       }
+      const quality=frameQuality(result);
+      if(!quality.ok)throw new Error(quality.message+" Then select Register again.");
       samples.push(Array.from(result.descriptor));
+      status("ENROLLING YOUR FACE · SAMPLE "+(i+1)+"/"+ENROLL_SAMPLE_COUNT);
     }
-    const average=samples[0].map((_,index)=>samples.reduce((sum,row)=>sum+row[index],0)/samples.length);
-    await writeProfile(average);
+    const average=averageDescriptors(samples);
+    const deviations=samples.map(sample=>descriptorDistance(average,sample)).sort((a,b)=>a-b);
+    const medianDeviation=deviations[Math.floor(deviations.length/2)];
+    if(medianDeviation>0.48)
+      throw new Error("Your face changed too much between samples. Keep your head facing the camera and enrol again.");
+    // Keep a few local templates to handle small natural changes in expression and angle.
+    const templates=samples.filter((_,index)=>index%2===0);
+    await writeProfile(average,templates);
     savedDescriptor=average;
+    savedTemplates=templates;
     isEnrolling=false;
     matchStreak=0;
-    status("FACE PROFILE SAVED ON THIS DEVICE · CHECKING…");
+    status("FACE PROFILE SAVED ON THIS DEVICE · VERIFYING MATCH…");
     setButtons({reset:true});
     scanLoop();
-  } catch(error) {
+  }catch(error){
     isEnrolling=false;
     status(error.message || "Face enrolment failed. Please try again.",true);
-    setButtons({enroll:true,retry:true});
+    setButtons({enroll:true,retry:true,reset:Boolean(savedDescriptor)});
   }
 }
 async function startOrRetry() {
@@ -280,7 +368,7 @@ async function lock() {
   $("authMessage").textContent="THURSDAY is checking your enrolled face on this device.";
   matchStreak=0;
   try {
-    if(!savedDescriptor) savedDescriptor=(await readProfile())?.descriptor || null;
+    if(!savedDescriptor) restoreProfile(await readProfile());
     await startOrRetry();
   } catch(error) {
     status(error.message || "Could not reopen the face check.",true);
@@ -290,7 +378,7 @@ async function lock() {
 async function boot() {
   status("STARTING LOCAL FACE CHECK…");
   try {
-    savedDescriptor=(await readProfile())?.descriptor || null;
+    restoreProfile(await readProfile());
     await startOrRetry();
     window.THURSDAY_LOCK=lock;
   } catch(error) {
@@ -306,6 +394,7 @@ $("resetFace").addEventListener("click",async()=>{
   try {
     await deleteProfile();
     savedDescriptor=null;
+    savedTemplates=[];
     matchStreak=0;
     status("LOCAL FACE PROFILE DELETED · ENROL YOUR FACE AGAIN.");
     setButtons({enroll:true});
