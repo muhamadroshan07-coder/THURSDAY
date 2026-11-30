@@ -39,3 +39,13 @@ After updating this helper, open `chrome://extensions`, enable Developer mode, a
 A compact THURSDAY orb stays fixed at the bottom-right of ordinary HTTP/HTTPS pages. Click it to open THURSDAY in its own tab or explicitly send the current page's visible text for a spoken summary. Page text is not collected automatically. Passwords and form field values are not read. The extension requests access to websites so it can display the button across tabs; you can disable or remove it from `chrome://extensions`.
 
 After downloading an updated helper ZIP, extract it and either use **Load unpacked** with the new folder or replace the existing folder and click **Reload** on `chrome://extensions`.
+
+
+## Gmail and website-wide orb (1.7.0)
+
+- The THURSDAY orb is injected on ordinary HTTP and HTTPS pages, including Gmail, and is re-mounted if a site replaces its page root.
+- Say "Open Gmail" to open or activate Gmail in the current Chrome window.
+- Click the orb on Gmail (or another page) to launch THURSDAY with that tab as the reading source.
+- Say "Read this page", "Read what's in it", or "Explain this email". For a full email, open the conversation first; inbox lists expose only visible sender, subject and snippet information.
+- Reading is limited to visible rendered text. It does not access hidden messages, passwords, private form values or perform email actions.
+- Chrome does not permit content scripts on browser-internal pages such as chrome:// pages or the Chrome Web Store.
