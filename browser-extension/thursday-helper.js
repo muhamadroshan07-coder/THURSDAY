@@ -60,7 +60,7 @@
       markReady();window.addEventListener("DOMContentLoaded",markReady,{once:true});
       chrome.runtime.onMessage.addListener((message,_sender,sendResponse)=>{
         if(message?.type==="THURSDAY_OPEN_PANEL"){
-          window.dispatchEvent(new CustomEvent("thursday:external-launch"));
+          window.dispatchEvent(new CustomEvent("thursday:external-launch",{detail:{sourceTabId:Number.isInteger(message.sourceTabId)?message.sourceTabId:null}}));
           sendResponse({ok:true});return;
         }
         if(message?.type==="PAGE_CAPTURED"){window.postMessage({source:"THURSDAY_EXTENSION",type:"PAGE_CAPTURED",report:message.report,question:message.question},THURSDAY_ORIGIN);sendResponse({ok:true});return;}
@@ -111,19 +111,18 @@
         `;
         const launcher=document.createElement("button");launcher.className="launcher";launcher.type="button";launcher.title="Open THURSDAY assistant";launcher.setAttribute("aria-label","Open THURSDAY assistant");
         const logo=document.createElement("img");logo.src=THURSDAY_ORIGIN+"/THURSDAY/static/thursday-icon.svg";logo.alt="THURSDAY";launcher.appendChild(logo);
-        const panel=document.createElement("div");panel.className="panel";
-        const heading=document.createElement("div");heading.className="heading";heading.textContent="THURSDAY";
-        const hint=document.createElement("p");hint.className="hint";hint.textContent="THURSDAY voice assistant";
-        const open=document.createElement("button");open.className="action";open.textContent="Open assistant";
-        const read=document.createElement("button");read.className="action";read.textContent="Read this page with THURSDAY";
-        const status=document.createElement("div");status.className="status";
-        panel.append(heading,hint,open,read,status);shadow.append(style,launcher,panel);
-        launcher.addEventListener("click",()=>panel.classList.toggle("open"));
-        open.addEventListener("click",()=>{status.textContent="Opening THURSDAY…";chrome.runtime.sendMessage({type:"THURSDAY_OPEN_PANEL"},response=>{status.textContent=chrome.runtime.lastError?.message||response?.error||"THURSDAY opened.";});});
-        read.addEventListener("click",()=>{
-          read.disabled=true;status.textContent="Preparing visible page text…";
-          const report={title:String(document.title||"").slice(0,240),url:String(location.href||"").slice(0,1200),text:String(document.body?.innerText||"").replace(/\n{3,}/g,"\n\n").slice(0,16000),collectedAt:new Date().toISOString(),mode:"visible rendered page text only; input values and passwords are not collected"};
-          chrome.runtime.sendMessage({type:"THURSDAY_CAPTURE_PAGE",report,question:"Summarize and explain this page for me. Identify its main purpose, key details, and anything I should notice. Do not perform actions."},response=>{read.disabled=false;status.textContent=chrome.runtime.lastError?.message||response?.error||(response?.ok?"Page sent to THURSDAY.":"Could not send page.");});
+        shadow.append(style,launcher);
+        launcher.title="Click to start speaking with THURSDAY";
+        launcher.setAttribute("aria-label","Start a voice conversation with THURSDAY");
+        launcher.addEventListener("click",()=>{
+          launcher.disabled=true;
+          launcher.style.opacity=".65";
+          chrome.runtime.sendMessage({type:"THURSDAY_OPEN_PANEL"},response=>{
+            launcher.disabled=false;
+            launcher.style.opacity="1";
+            const error=chrome.runtime.lastError?.message||response?.error;
+            launcher.title=error?("THURSDAY: "+error):"THURSDAY opened — voice session starting";
+          });
         });
         document.documentElement.appendChild(host);
       };
@@ -173,17 +172,24 @@
       if(message?.type==="THURSDAY_OPEN_PANEL"||message?.type==="THURSDAY_CAPTURE_PAGE"){
         const sourceUrl=sender.tab?.url||"";
         if(!/^https?:\/\//i.test(sourceUrl)||sourceUrl.startsWith(THURSDAY_ORIGIN)){sendResponse({ok:false,error:"This action is available from a normal website tab."});return;}
+        const sourceTabId=Number.isInteger(sender.tab?.id)?sender.tab.id:null;
         chrome.tabs.query({url:THURSDAY_ORIGIN+"/THURSDAY/*"},tabs=>{
           const appTab=(tabs||[]).sort((a,b)=>(b.lastAccessed||0)-(a.lastAccessed||0))[0];
-          if(!appTab?.id){chrome.tabs.create({url:THURSDAY_ORIGIN+"/THURSDAY/",active:true},created=>sendResponse(chrome.runtime.lastError?{ok:false,error:chrome.runtime.lastError.message}:{ok:true,opened:true,tabId:created?.id}));return;}
-          const payload=message.type==="THURSDAY_CAPTURE_PAGE"?{type:"PAGE_CAPTURED",report:message.report,question:message.question}:{type:"THURSDAY_OPEN_PANEL"};
+          if(!appTab?.id){
+            const launchUrl=new URL(THURSDAY_ORIGIN+"/THURSDAY/");
+            launchUrl.searchParams.set("launchVoice","1");
+            if(sourceTabId!==null)launchUrl.searchParams.set("sourceTabId",String(sourceTabId));
+            chrome.tabs.create({url:launchUrl.href,active:true},created=>sendResponse(chrome.runtime.lastError?{ok:false,error:chrome.runtime.lastError.message}:{ok:true,opened:true,tabId:created?.id}));
+            return;
+          }
+          const payload=message.type==="THURSDAY_CAPTURE_PAGE"?{type:"PAGE_CAPTURED",report:message.report,question:message.question,sourceTabId}:{type:"THURSDAY_OPEN_PANEL",sourceTabId};
           chrome.tabs.sendMessage(appTab.id,payload,response=>{
             if(chrome.runtime.lastError){sendResponse({ok:false,error:"Refresh the THURSDAY tab once, then try again."});return;}
             chrome.tabs.update(appTab.id,{active:true},()=>sendResponse({ok:true,delivered:true,tabId:appTab.id}));
           });
         });return true;
       }
-      if(message?.type==="THURSDAY_LIST_TABS"){
+            if(message?.type==="THURSDAY_LIST_TABS"){
         if(!isThursdaySender(sender)){sendResponse({ok:false,error:"Tab listing must be requested from THURSDAY."});return;}
         chrome.tabs.query({currentWindow:true},tabs=>{
           const error=chrome.runtime.lastError?.message;
@@ -200,13 +206,18 @@
           chrome.permissions.request({origins:[origin+"/*"]},granted=>{
             const permissionError=chrome.runtime.lastError?.message;
             if(permissionError||!granted){sendResponse({ok:false,error:permissionError||"Site permission was not granted for "+new URL(tab.url).hostname+"."});return;}
-            chrome.scripting.executeScript({target:{tabId:tab.id},func:()=>({
-              title:String(document.title||"").slice(0,240),
-              url:String(location.href||"").slice(0,1200),
-              text:String(document.body?.innerText||"").replace(/\\n{3,}/g,"\\n\\n").slice(0,18000),
-              collectedAt:new Date().toISOString(),
-              mode:"visible rendered page text only; input values and passwords are not collected"
-            })},results=>{
+            chrome.scripting.executeScript({target:{tabId:tab.id},func:()=>{
+              const visible=el=>{if(!el||!el.getBoundingClientRect)return false;const r=el.getBoundingClientRect(),s=getComputedStyle(el);return r.width>0&&r.height>0&&s.display!=="none"&&s.visibility!=="hidden";};
+              const clean=value=>String(value||"").replace(/\n{3,}/g,"\n\n").trim();
+              const gmailBodies=Array.from(document.querySelectorAll("[role=main] .a3s, .a3s")).filter(visible);
+              const main=document.querySelector("[role=main],main,[role=article]")||document.body;
+              let text="",contentScope="visible main page content";
+              if(gmailBodies.length){text=gmailBodies.map(el=>clean(el.innerText||el.textContent)).filter(Boolean).join("\n\n--- NEXT VISIBLE EMAIL IN THREAD ---\n\n");contentScope="visible bodies of the currently open Gmail conversation";}
+              else{text=clean(main?.innerText||"");if(location.hostname==="mail.google.com")contentScope="visible Gmail inbox or currently open page area";}
+              if(!text)text=clean(document.body?.innerText||"");
+              const originalLength=text.length,maxChars=400000;
+              return{title:String(document.title||"").slice(0,240),url:String(location.href||"").slice(0,1200),text:text.slice(0,maxChars),textLength:originalLength,truncated:originalLength>maxChars,contentScope,collectedAt:new Date().toISOString(),mode:"visible rendered page text only; form values, passwords, hidden data and page controls are not collected"};
+            }},results=>{
               const error=chrome.runtime.lastError?.message;
               if(error){sendResponse({ok:false,error:"Could not read this tab: "+error});return;}
               const report=results?.[0]?.result;
