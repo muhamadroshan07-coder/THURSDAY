@@ -32,8 +32,10 @@ function updateVoiceTranscript(text, label = "LISTENING") {
   const value = latestVoicePhrase || (label === "LISTENING" ? "Listening for your voice…" : "");
   $("voiceTranscriptState").textContent = String(label || "LISTENING").toUpperCase();
   $("voiceTranscriptText").textContent = value;
-  panel.hidden = false;
-  panel.dataset.state = String(label || "LISTENING").toLowerCase();
+  panel.hidden = false;panel.dataset.state = String(label || "LISTENING").toLowerCase();
+  const state=String(label||"").toUpperCase();
+  const orbStatus=/LISTEN|HEARING/.test(state)?"LISTENING":/SPEAK/.test(state)?"SPEAKING":/THINK|SEND|READ|PROCESS/.test(state)?"THINKING":/START|CONNECT|REQUEST|MICROPHONE/.test(state)?"CONNECTING":"READY";
+  try{window.postMessage({source:"THURSDAY_PAGE",type:"VOICE_STATUS",status:orbStatus},location.origin);}catch(_){}
 }
 const REPLY_STYLE_KEY="thursday.reply-style.v1";
 const REPLY_STYLES={simple:"simple",tanglish:"tanglish",tamil:"tamil"};
@@ -49,12 +51,11 @@ function applyReplyStyle(value,announce=false){
 }
 function detectReplyStyleCommand(text){
   const t=String(text||"").toLowerCase().trim();
-  if(/\b(tanglish|tamil english|talk in tanglish|speak in tanglish)\b/.test(t)||/தங்கிலீஷ்|டாங்க்லிஷ்/.test(t))return "tanglish";
-  if(/\b(talk in tamil|speak in tamil|reply in tamil|explain in tamil|தமிழில் பேசு)\b/.test(t)||/தமிழ்ல\s*(?:விளக்கு|சொல்லு|பேசு)/.test(t))return "tamil";
-  if(/\b(talk in english|speak in english|reply in english|explain in english|simple english)\b/.test(t))return "simple";
+  if(/\b(?:in|into)\s+tanglish\b|\b(?:speak|talk|reply)\s+tanglish\b|\b(tanglish|tamil english)\b|தங்கிலீஷ்|டாங்க்லிஷ்/.test(t))return "tanglish";
+  if(/\b(?:in|into)\s+tamil\b|\b(?:speak|talk|reply)\s+tamil\b|தமிழில்|தமிழ்ல/.test(t))return "tamil";
+  if(/\b(?:in|into)\s+english\b|\b(?:speak|talk|reply)\s+english\b|\bsimple english\b/.test(t))return "simple";
   return null;
 }
-
 function effectiveRecognitionLocale(){
   if(replyStyle==="tamil")return "ta-IN";
   if(replyStyle==="tanglish")return "en-IN";
@@ -1005,10 +1006,30 @@ async function readActiveBrowserTab(){
  if(status)status.textContent="Captured "+Number(result.report.textLength||result.report.text?.length||0).toLocaleString()+" characters from "+(result.report.title||"the page")+".";
  await analyzePageReport(result.report);
 }
+function buildRequestMessages(){
+  const source=messages.slice(-60),selected=[];
+  let total=0;
+  for(let i=source.length-1;i>=0&&selected.length<40;i--){
+    const item=source[i];
+    if(!item||!["user","assistant"].includes(item.role))continue;
+    let content=String(item.content||"").trim();
+    if(!content)continue;
+    if(content.length>12000)content=content.slice(0,12000);
+    if(total+content.length>44000)continue;
+    selected.unshift({role:item.role,content});total+=content.length;
+  }
+  return selected;
+}
 async function sendMessage(content){
   if(!content||busy)return;
   const command=content.trim();
   if (voiceSessionActive) updateVoiceTranscript(command,"SENDING");
+  const requestedStyle=detectReplyStyleCommand(command);
+  if(requestedStyle){
+    const isTaskRequest=/\b(?:read|summari[sz]e|review|explain|describe|open|search|find|show|tell|what|identify|compare|translate|write|create|check)\b/i.test(command);
+    applyReplyStyle(requestedStyle,!isTaskRequest);
+    if(!isTaskRequest)return;
+  }
   if(/^(?:hey\s+)?(?:thursday[, ]*)?(?:show|list|tell me)\s+(?:my\s+)?(?:current\s+|open\s+)?tabs?\s*[.!?]*$/i.test(command)||/\bwhat tabs (?:do i have|are open)\b/i.test(command)){try{const reply=await listTabsForVoice();addMessage("assistant",reply);if(speakingEnabled)speakText(reply);return;}catch(error){addMessage("assistant",error.message||"I couldn't list your tabs.",true);return;}}
   if(/\b(?:all|every|each|current)\s+(?:my\s+)?(?:open\s+)?tabs?\b/i.test(command)&&/\b(?:read|review|summarize|explain|what|see)\b/i.test(command)){try{await readAllTabsForVoice();return;}catch(error){addMessage("assistant",error.message||"I couldn't review the open tabs.",true);if(speakingEnabled)speakText(error.message||"I couldn't review the open tabs.");return;}}
   if(/\b(?:what am i (?:looking at|seeing)|what(?:'s| is) on (?:my )?screen|identify (?:this|the current) tab|what kind of (?:tab|page) is this|what kind of (?:tab|page) am i (?:using|on)|describe (?:this|the current) page)\b/i.test(command)){await readActiveBrowserTab();return;}
@@ -1016,8 +1037,6 @@ async function sendMessage(content){
   if((/\b(?:read|summarize|explain)\b/i.test(command)&&/\b(?:this|it|what(?:\s+is)?(?:\s+inside)?|contents?|email|message|inbox|tab|page|website)\b/i.test(command))||/^(?:read|summarize|explain)\s+(?:the\s+)?(?:whole\s+)?(?:email|message|inbox|page|tab)\s*[.!?]*$/i.test(command)){await readActiveBrowserTab();return;}
   if(await handleMediaCommand(content))return;
   if(handleTimeQuery(content))return;
-  const requestedStyle=detectReplyStyleCommand(content);
-  if(requestedStyle){applyReplyStyle(requestedStyle,true);return;}
   if(!supabaseClient||!apiOnline){
     addMessage("assistant","THURSDAY's cloud AI gateway is not connected yet. Check the System connections panel.",true);
     return;
@@ -1039,7 +1058,7 @@ async function sendMessage(content){
   try{
     const calendarContext=await getCalendarContext();
     const {data,error}=await supabaseClient.functions.invoke("thursday-ai",{
-      body:{action:"chat",provider,model,language:replyStyle,messages:messages.slice(-60),calendarContext,datasetContext:uploadedDatasets.map(({fileName,summary})=>({fileName,summary})),browserInspection:pendingBrowserInspection},
+      body:{action:"chat",provider,model,language:replyStyle,messages:buildRequestMessages(),calendarContext,datasetContext:uploadedDatasets.map(({fileName,summary})=>({fileName,summary})),browserInspection:pendingBrowserInspection},
       headers:window.THURSDAY_AUTH_HEADERS?.()||{}
     });
     if(error){
