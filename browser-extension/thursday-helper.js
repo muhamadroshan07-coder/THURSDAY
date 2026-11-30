@@ -419,8 +419,22 @@
         const setStatus=value=>{const allowed=["READY","LISTENING","THINKING","SPEAKING","CONNECTING"];const next=allowed.includes(String(value||"").toUpperCase())?String(value).toUpperCase():"READY";launcher.dataset.state=next;label.textContent=next;canvas.title="THURSDAY · "+next+" · Click to open";};
         const applyState=()=>{host.style.display=active&&visible?"block":"none";if(!active)setStatus("READY");};
         installThursdayCanvas(canvas,()=>launcher.dataset.state);
-        let assistantFrame=null;
-        const closeAssistantPanel=()=>{if(assistantFrame){assistantFrame.remove();assistantFrame=null;}};
+        let assistantFrame=null,assistantEscapeHandler=null;
+        const closeAssistantPanel=()=>{
+          if(!assistantFrame)return;
+          const panel=assistantFrame;
+          const embedded=panel.querySelector("iframe");
+          if(embedded){
+            try{embedded.contentWindow?.postMessage({source:"THURSDAY_INLINE_HOST",type:"CLOSE_ASSISTANT"},THURSDAY_ORIGIN);}catch(_){}
+            try{embedded.src="about:blank";}catch(_){}
+          }
+          panel.remove();
+          assistantFrame=null;
+          if(assistantEscapeHandler){
+            window.removeEventListener("keydown",assistantEscapeHandler,true);
+            assistantEscapeHandler=null;
+          }
+        };
         const openAssistantPanel=()=>{
           if(assistantFrame){closeAssistantPanel();return;}
           setStatus("CONNECTING");
@@ -430,9 +444,10 @@
           const bar=document.createElement("div");
           bar.style.cssText="height:34px;position:absolute;top:0;left:0;right:0;z-index:2;display:flex;justify-content:flex-end;align-items:center;pointer-events:none;background:linear-gradient(180deg,rgba(4,9,20,.62),transparent);";
           const panelClose=document.createElement("button");
-          panelClose.type="button";panelClose.textContent="×";panelClose.title="Close THURSDAY panel";
-          panelClose.style.cssText="pointer-events:auto;margin:4px 7px 0 0;width:25px;height:25px;border:1px solid rgba(255,193,112,.5);border-radius:50%;background:rgba(5,10,18,.55);color:#ffc47b;font:20px/1 system-ui;cursor:pointer;";
-          panelClose.addEventListener("click",closeAssistantPanel);
+          panelClose.type="button";panelClose.textContent="×";panelClose.title="Close THURSDAY and stay on this webpage";
+          panelClose.setAttribute("aria-label","Close THURSDAY panel and stay on this page");
+          panelClose.style.cssText="pointer-events:auto;margin:4px 7px 0 0;width:27px;height:27px;border:1px solid rgba(255,193,112,.62);border-radius:50%;background:rgba(5,10,18,.72);color:#ffc47b;font:20px/1 system-ui;cursor:pointer;display:grid;place-items:center;";
+          panelClose.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();closeAssistantPanel();});
           const frame=document.createElement("iframe");
           frame.title="THURSDAY voice assistant";
           frame.src=THURSDAY_ORIGIN+THURSDAY_PATH+"?mini=1&embedded=1";
@@ -441,6 +456,8 @@
           frame.style.cssText="display:block;width:100%;height:100%;border:0;background:transparent;";
           panel.append(frame,bar);bar.append(panelClose);
           document.documentElement.appendChild(panel);assistantFrame=panel;
+          assistantEscapeHandler=event=>{if(event.key==="Escape"&&assistantFrame){event.preventDefault();event.stopPropagation();closeAssistantPanel();}};
+          window.addEventListener("keydown",assistantEscapeHandler,true);
           frame.addEventListener("load",()=>setStatus("READY"),{once:true});
         };
         canvasWrap.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();openAssistantPanel();});
