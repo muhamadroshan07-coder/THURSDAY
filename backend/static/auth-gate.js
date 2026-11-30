@@ -9,7 +9,9 @@ const MODEL_URL = "https://cdn.jsdelivr.net/gh/cgarciagl/face-api.js@0.22.2/weig
 const MATCH_LIMIT = 0.54;
 const ENROLL_SAMPLE_COUNT = 9;
 const REQUIRED_MATCH_FRAMES = 3;
-const FACE_DETECTOR_SIZE = 320;
+const FACE_DETECTOR_SIZE = 192;
+const SCAN_INTERVAL_MS = 100;
+const ENROLL_SAMPLE_DELAY_MS = 240;
 const qualityCanvas = document.createElement("canvas");
 qualityCanvas.width = 32;
 qualityCanvas.height = 24;
@@ -25,6 +27,8 @@ let cameraStream = null;
 let scanTimer = null;
 let scanBusy = false;
 let modelsReady = false;
+let modelsPromise = null;
+let prefetchedDetection = null;
 let savedDescriptor = null;
 let savedTemplates = [];
 let matchStreak = 0;
@@ -114,14 +118,24 @@ function stopCamera() {
 }
 async function loadModels() {
   if(modelsReady) return;
+  if(modelsPromise) return modelsPromise;
   if(!window.faceapi) throw new Error("The face-matching library did not load. Refresh the page and try again.");
-  status("PREPARING FAST ON-DEVICE FACE MATCHING…");
-  await Promise.all([
-    faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
-    faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODEL_URL),
-    faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
-  ]);
-  modelsReady=true;
+  modelsPromise=(async()=>{
+    status("LOADING FACE MODELS · OPTIMIZED LOCAL MATCHING…");
+    const nets=[
+      faceapi.nets.tinyFaceDetector,
+      faceapi.nets.faceLandmark68TinyNet,
+      faceapi.nets.faceRecognitionNet
+    ];
+    await Promise.all(nets.map(net=>net.isLoaded?Promise.resolve():net.loadFromUri(MODEL_URL)));
+    modelsReady=true;
+  })();
+  try {
+    await modelsPromise;
+  } catch(error) {
+    modelsPromise=null;
+    throw error;
+  }
 }
 async function startCamera() {
   if(cameraStream) return;
@@ -131,7 +145,7 @@ async function startCamera() {
   status("REQUESTING CAMERA PERMISSION…");
   cameraStream=await navigator.mediaDevices.getUserMedia({
     audio:false,
-    video:{facingMode:{ideal:"user"},width:{ideal:960},height:{ideal:720},frameRate:{ideal:24,max:30}}
+    video:{facingMode:{ideal:"user"},width:{ideal:640},height:{ideal:480},frameRate:{ideal:30,max:30}}
   });
   video.srcObject=cameraStream;
   await video.play();
@@ -151,6 +165,16 @@ async function detectOneFace() {
     box:item.detection.box,
     score:item.detection.score
   };
+}
+async function warmUpFaceDetection() {
+  // Run one real camera frame through the models while they are fresh.
+  // Reuse its result as the first scan so warm-up does not add a wasted scan.
+  const deadline=Date.now()+1200;
+  while(video.readyState<2 && Date.now()<deadline) await delay(60);
+  if(video.readyState>=2 && video.videoWidth) {
+    status("CAMERA READY · OPTIMIZING FIRST FACE SCAN…");
+    prefetchedDetection=await detectOneFace();
+  }
 }
 function descriptorDistance(a,b) {
   if(!a || !b || a.length!==b.length) return Infinity;
@@ -249,7 +273,10 @@ async function scanLoop() {
   if(!cameraStream || !savedDescriptor || isEnrolling || scanBusy) return;
   scanBusy=true;
   try {
-    const result=await detectOneFace();
+    const result=prefetchedDetection!==null
+      ?(prefetchedDetection===false?null:prefetchedDetection)
+      :await detectOneFace();
+    prefetchedDetection=false;
     if(!result) {
       status("CAMERA STARTING · POSITION YOUR FACE IN THE GUIDE…");
       matchStreak=0;
@@ -289,7 +316,7 @@ async function scanLoop() {
   }finally{
     scanBusy=false;
     if(cameraStream && savedDescriptor && !isEnrolling && !gate.hidden){
-      scanTimer=window.setTimeout(scanLoop,300);
+      scanTimer=window.setTimeout(scanLoop,SCAN_INTERVAL_MS);
     }
   }
 }
@@ -301,7 +328,7 @@ async function beginEnrollment() {
   const samples=[];
   try{
     for(let i=0;i<ENROLL_SAMPLE_COUNT;i++){
-      await delay(380);
+      await delay(ENROLL_SAMPLE_DELAY_MS);
       const result=await detectOneFace();
       if(!result || result.count!==1){
         throw new Error(result?.count>1
@@ -339,6 +366,7 @@ async function startOrRetry() {
   $("retryFace").disabled=true;
   try {
     await Promise.all([loadModels(),startCamera()]);
+    await warmUpFaceDetection();
     if(savedDescriptor) {
       status("CAMERA READY · LOOKING FOR YOUR ENROLLED FACE…");
       setButtons({reset:true});
