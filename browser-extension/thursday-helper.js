@@ -1,5 +1,9 @@
 (() => {
   "use strict";
+  if(typeof document!=="undefined"&&typeof window!=="undefined"){
+    if(window.__THURSDAY_HELPER_CONTENT_ACTIVE__)return;
+    window.__THURSDAY_HELPER_CONTENT_ACTIVE__=true;
+  }
   const THURSDAY_ORIGIN = "https://muhamadroshan07-coder.github.io";
   const THURSDAY_PATH = "/THURSDAY/";
 
@@ -193,6 +197,10 @@
         if(event.source!==window||event.origin!==THURSDAY_ORIGIN)return;
         const message=event.data;
         if(!message||message.source!=="THURSDAY_PAGE")return;
+        if(message.type==="SESSION_STATUS"){
+          chrome.runtime.sendMessage({type:"THURSDAY_SESSION_STATUS",active:Boolean(message.active)},()=>{void chrome.runtime.lastError;});
+          return;
+        }
         if(message.type==="VOICE_STATUS"){
           const status=["READY","LISTENING","THINKING","SPEAKING","CONNECTING"].includes(String(message.status||"").toUpperCase())?String(message.status).toUpperCase():"READY";
           chrome.runtime.sendMessage({type:"THURSDAY_VOICE_STATUS",status});
@@ -234,32 +242,41 @@
       const mountThursdayEdgeControl=()=>{
         if(!document.documentElement||document.getElementById("thursday-edge-host"))return;
         const host=document.createElement("div");host.id="thursday-edge-host";
-        host.style.cssText="all:initial!important;position:fixed!important;right:14px!important;top:auto!important;bottom:14px!important;z-index:2147483647!important;width:218px!important;height:248px!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;pointer-events:none!important;contain:layout style!important;";
+        host.style.cssText="all:initial!important;position:fixed!important;right:8px!important;bottom:10px!important;top:auto!important;z-index:2147483647!important;width:180px!important;height:188px!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;pointer-events:none!important;contain:layout style!important;display:none!important;";
         const shadow=host.attachShadow({mode:"closed"});
-        const style=document.createElement("style");style.textContent="\n:host{all:initial}\n.orb-shell{position:relative;box-sizing:border-box;width:218px;height:248px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:8px 8px 12px;overflow:hidden;border:1px solid rgba(121,156,166,.22);border-right-color:rgba(121,156,166,.34);border-bottom-color:rgba(121,156,166,.34);border-radius:0 0 25px 0;background:radial-gradient(ellipse at 50% 43%,rgba(17,31,42,.96),rgba(4,13,22,.985) 72%);box-shadow:0 14px 38px rgba(0,0,0,.36),inset 0 0 34px rgba(22,49,58,.2);color:#dce5e4;cursor:pointer;outline:none;transition:border-color .2s,box-shadow .2s}\n.orb-shell:hover,.orb-shell:focus-visible{border-color:rgba(221,190,93,.62);box-shadow:0 14px 38px rgba(0,0,0,.4),0 0 22px rgba(213,184,83,.12),inset 0 0 34px rgba(22,49,58,.25)}\n.globe-stage{width:192px;height:192px;display:grid;place-items:center;position:relative;flex:0 0 auto}\n.globe-svg{width:192px;height:192px;overflow:visible;filter:drop-shadow(0 0 8px rgba(191,171,65,.14))}\n.orbit{fill:none;stroke:#b79d45;stroke-width:.8;opacity:.29;transform-origin:100px 100px;animation:thursday-orbit 22s linear infinite}\n.orbit.two{animation-duration:31s;animation-direction:reverse;opacity:.19}\n.gridline{fill:none;stroke:#c4b05a;stroke-width:.75;opacity:.52}\n.gridline.soft{opacity:.32}\n.node{fill:#ded05f;opacity:.76;filter:drop-shadow(0 0 2px #d9c95a)}\n.node.dim{opacity:.36}\n.core-glow{fill:#9b8d3d;opacity:.08}\n.status-pill{height:20px;min-width:86px;padding:0 11px;display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid rgba(105,164,160,.34);border-radius:999px;background:rgba(4,20,27,.78);color:#d9e6e0;font:600 8px/1 system-ui,sans-serif;letter-spacing:1.25px;box-shadow:0 0 12px rgba(94,190,178,.08);white-space:nowrap}\n.status-dot{width:5px;height:5px;border-radius:50%;background:#64d9c8;box-shadow:0 0 7px rgba(100,217,200,.65)}\n.orb-shell[data-state=\"LISTENING\"] .status-dot{animation:thursday-pulse 1.15s ease-in-out infinite}\n.orb-shell[data-state=\"THINKING\"] .status-dot{background:#d7b95d;box-shadow:0 0 7px rgba(215,185,93,.7)}\n.orb-shell[data-state=\"SPEAKING\"] .status-dot{background:#8bb9e8;box-shadow:0 0 7px rgba(139,185,232,.7)}\n.status-text{max-width:145px;overflow:hidden;text-overflow:ellipsis}\n@keyframes thursday-orbit{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}\n@keyframes thursday-pulse{0%,100%{opacity:.55;transform:scale(.82)}50%{opacity:1;transform:scale(1.2)}}\n@media(max-width:600px){.orb-shell{width:174px;height:202px;padding:5px 5px 9px;border-radius:0 0 20px 0}.globe-stage,.globe-svg{width:158px;height:158px}.status-pill{height:18px;font-size:7px}}\n";
-        const launcher=document.createElement("button");launcher.className="orb-shell";launcher.type="button";launcher.setAttribute("aria-label","THURSDAY voice assistant. Click to start a voice conversation.");launcher.title="THURSDAY · Click to start speaking";
-        launcher.dataset.state="READY";launcher.innerHTML="\n<div class=\"globe-stage\" aria-hidden=\"true\">\n<svg class=\"globe-svg\" viewBox=\"0 0 200 200\" role=\"img\" aria-label=\"THURSDAY globe\">\n<defs>\n <radialGradient id=\"th-globe-fill\" cx=\"48%\" cy=\"42%\" r=\"66%\"><stop offset=\"0\" stop-color=\"#172a31\"/><stop offset=\".68\" stop-color=\"#081722\"/><stop offset=\"1\" stop-color=\"#030b13\"/></radialGradient>\n <clipPath id=\"th-globe-clip\"><circle cx=\"100\" cy=\"100\" r=\"69\"/></clipPath>\n <radialGradient id=\"th-core-light\"><stop offset=\"0\" stop-color=\"#d7c35a\" stop-opacity=\".28\"/><stop offset=\"1\" stop-color=\"#d7c35a\" stop-opacity=\"0\"/></radialGradient>\n</defs>\n<ellipse class=\"orbit\" cx=\"100\" cy=\"100\" rx=\"91\" ry=\"29\" transform=\"rotate(-12 100 100)\"/>\n<ellipse class=\"orbit two\" cx=\"100\" cy=\"100\" rx=\"92\" ry=\"40\" transform=\"rotate(19 100 100)\"/>\n<path class=\"orbit\" d=\"M18 57 Q100 4 181 57 M12 142 Q100 194 188 142\" opacity=\".2\"/>\n<circle cx=\"100\" cy=\"100\" r=\"70\" fill=\"url(#th-globe-fill)\" stroke=\"#bda64c\" stroke-width=\"1.1\" opacity=\".98\"/>\n<circle class=\"core-glow\" cx=\"100\" cy=\"100\" r=\"69\" fill=\"url(#th-core-light)\"/>\n<g clip-path=\"url(#th-globe-clip)\">\n <ellipse class=\"gridline\" cx=\"100\" cy=\"100\" rx=\"22\" ry=\"69\"/>\n <ellipse class=\"gridline\" cx=\"100\" cy=\"100\" rx=\"44\" ry=\"69\"/>\n <ellipse class=\"gridline soft\" cx=\"100\" cy=\"100\" rx=\"59\" ry=\"69\"/>\n <ellipse class=\"gridline\" cx=\"100\" cy=\"100\" rx=\"69\" ry=\"20\"/>\n <ellipse class=\"gridline\" cx=\"100\" cy=\"100\" rx=\"69\" ry=\"42\"/>\n <path class=\"gridline soft\" d=\"M31 100H169 M36 77Q100 91 164 77 M36 123Q100 109 164 123 M48 53Q100 71 152 53 M48 147Q100 129 152 147\"/>\n <path class=\"gridline soft\" d=\"M100 31V169 M78 34Q91 100 78 166 M122 34Q109 100 122 166\"/>\n <path class=\"gridline\" d=\"M44 66Q100 85 156 66 M40 134Q100 115 160 134\" opacity=\".55\"/>\n <g>\n  <circle class=\"node\" cx=\"63\" cy=\"62\" r=\"1.7\"/><circle class=\"node dim\" cx=\"78\" cy=\"51\" r=\"1.2\"/><circle class=\"node\" cx=\"92\" cy=\"45\" r=\"1.5\"/>\n  <circle class=\"node\" cx=\"116\" cy=\"48\" r=\"1.4\"/><circle class=\"node dim\" cx=\"136\" cy=\"60\" r=\"1.3\"/><circle class=\"node\" cx=\"151\" cy=\"77\" r=\"1.6\"/>\n  <circle class=\"node\" cx=\"53\" cy=\"91\" r=\"1.3\"/><circle class=\"node\" cx=\"72\" cy=\"84\" r=\"1.5\"/><circle class=\"node\" cx=\"86\" cy=\"72\" r=\"1.4\"/>\n  <circle class=\"node\" cx=\"104\" cy=\"68\" r=\"1.7\"/><circle class=\"node dim\" cx=\"124\" cy=\"78\" r=\"1.2\"/><circle class=\"node\" cx=\"145\" cy=\"95\" r=\"1.5\"/>\n  <circle class=\"node\" cx=\"59\" cy=\"111\" r=\"1.4\"/><circle class=\"node dim\" cx=\"76\" cy=\"105\" r=\"1.1\"/><circle class=\"node\" cx=\"95\" cy=\"96\" r=\"1.8\"/>\n  <circle class=\"node\" cx=\"115\" cy=\"104\" r=\"1.3\"/><circle class=\"node\" cx=\"132\" cy=\"112\" r=\"1.5\"/><circle class=\"node dim\" cx=\"149\" cy=\"119\" r=\"1.1\"/>\n  <circle class=\"node\" cx=\"69\" cy=\"133\" r=\"1.4\"/><circle class=\"node\" cx=\"88\" cy=\"127\" r=\"1.5\"/><circle class=\"node\" cx=\"108\" cy=\"137\" r=\"1.7\"/>\n  <circle class=\"node dim\" cx=\"126\" cy=\"145\" r=\"1.2\"/><circle class=\"node\" cx=\"143\" cy=\"134\" r=\"1.3\"/><circle class=\"node\" cx=\"94\" cy=\"155\" r=\"1.4\"/>\n  <circle class=\"node dim\" cx=\"110\" cy=\"57\" r=\"1.1\"/><circle class=\"node\" cx=\"83\" cy=\"116\" r=\"1.4\"/><circle class=\"node\" cx=\"120\" cy=\"124\" r=\"1.2\"/>\n  <circle class=\"node\" cx=\"101\" cy=\"84\" r=\"1.2\"/><circle class=\"node dim\" cx=\"58\" cy=\"76\" r=\"1.1\"/><circle class=\"node\" cx=\"137\" cy=\"91\" r=\"1.2\"/>\n </g>\n</g>\n<circle cx=\"100\" cy=\"100\" r=\"69.5\" fill=\"none\" stroke=\"#d5c15b\" stroke-width=\".8\" opacity=\".78\"/>\n<path d=\"M100 22V28 M100 172V178 M22 100H28 M172 100H178\" stroke=\"#d8c35c\" stroke-width=\"1\" opacity=\".72\"/>\n<circle cx=\"100\" cy=\"17\" r=\"1.2\" fill=\"#d9c95b\"/>\n</svg>\n</div>\n<div class=\"status-pill\"><span class=\"status-dot\"></span><span class=\"status-text\">READY</span></div>\n";launcher.style.pointerEvents="auto";
+        const style=document.createElement("style");style.textContent="\n:host{all:initial}\n.orb-shell{\n all:initial!important;display:flex!important;flex-direction:column!important;\n align-items:center!important;justify-content:center!important;gap:0!important;\n width:180px!important;height:188px!important;padding:0!important;margin:0!important;\n background:transparent!important;background-color:transparent!important;\n border:0!important;border-radius:0!important;box-shadow:none!important;\n outline:none!important;appearance:none!important;cursor:default!important;\n pointer-events:none!important;color:#ffd08a!important;\n}\n.orb-wrap{display:grid;place-items:center;width:180px;height:164px;pointer-events:none}\n.globe-svg{display:block;width:180px;height:164px;overflow:visible;pointer-events:none;filter:drop-shadow(0 0 7px rgba(242,161,73,.12))}\n.orbit{fill:none;stroke:#eaa04b;stroke-width:.75;opacity:.30;transform-origin:90px 90px;animation:thursday-orbit 24s linear infinite}\n.orbit-b{animation-duration:34s;animation-direction:reverse;opacity:.20}\n.orbit-faint{opacity:.16}\n.grid{fill:none;stroke:#e9aa5e;stroke-width:.75;opacity:.63}\n.grid-soft{opacity:.34}\n.nodes{fill:#ffc16d;opacity:.78;filter:drop-shadow(0 0 2px rgba(255,177,83,.6))}\n.orb-glass{stroke:#efa951;stroke-width:.95;opacity:.82}\n.orb-edge{fill:none;stroke:#f0ad59;stroke-width:.85;opacity:.84}\n.orb-ticks{fill:none;stroke:#f6bd70;stroke-width:1;opacity:.78}\n.orb-beacon{fill:#ffbd68;filter:drop-shadow(0 0 4px #f3a44c)}\n.orb-status{height:18px;display:flex;align-items:center;justify-content:center;gap:7px;\n color:#ffe0b3;font:600 8px/1 system-ui,sans-serif;letter-spacing:1.45px;\n text-shadow:0 0 8px rgba(239,160,73,.45);white-space:nowrap;pointer-events:none}\n.status-dot{width:5px;height:5px;border-radius:50%;background:#ffb767;\n box-shadow:0 0 8px rgba(255,166,77,.85)}\n.orb-shell[data-state=\"LISTENING\"] .status-dot{animation:thursday-pulse 1.1s ease-in-out infinite}\n.orb-shell[data-state=\"THINKING\"] .status-dot{background:#ffe08a;box-shadow:0 0 9px #ffe08a}\n.orb-shell[data-state=\"SPEAKING\"] .status-dot{background:#ffae72;box-shadow:0 0 9px #ffae72}\n.orb-shell[data-state=\"CONNECTING\"] .status-dot{animation:thursday-pulse .7s ease-in-out infinite}\n.orb-shell[data-active=\"true\"] .globe-svg{pointer-events:auto;cursor:pointer}\n.orb-shell[data-active=\"true\"] .globe-svg:hover{filter:drop-shadow(0 0 13px rgba(255,165,77,.34))}\n@keyframes thursday-orbit{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}\n@keyframes thursday-pulse{0%,100%{opacity:.5;transform:scale(.8)}50%{opacity:1;transform:scale(1.25)}}\n@media(max-width:600px){.orb-shell{width:150px!important;height:157px!important}.orb-wrap{width:150px;height:136px}.globe-svg{width:150px;height:136px}}\n@media(prefers-reduced-motion:reduce){.orbit,.status-dot{animation:none!important}}\n";
+        const launcher=document.createElement("button");launcher.className="orb-shell";launcher.type="button";launcher.setAttribute("aria-label","THURSDAY voice assistant. Activate the globe to open the assistant.");launcher.title="THURSDAY · Connected";
+        launcher.dataset.state="READY";launcher.dataset.active="true";launcher.innerHTML="\n<div class=\"orb-wrap\">\n<svg class=\"globe-svg\" viewBox=\"0 0 180 180\" role=\"img\" aria-label=\"THURSDAY orange transparent globe\">\n<defs>\n <radialGradient id=\"th-orb-glass\" cx=\"50%\" cy=\"42%\" r=\"60%\"><stop offset=\"0\" stop-color=\"#f4a94f\" stop-opacity=\".055\"/><stop offset=\".78\" stop-color=\"#ed9c42\" stop-opacity=\".018\"/><stop offset=\"1\" stop-color=\"#ed9c42\" stop-opacity=\"0\"/></radialGradient>\n <clipPath id=\"th-orb-clip\"><circle cx=\"90\" cy=\"90\" r=\"61\"/></clipPath>\n</defs>\n<ellipse class=\"orbit orbit-a\" cx=\"90\" cy=\"90\" rx=\"83\" ry=\"25\" transform=\"rotate(-15 90 90)\"/>\n<ellipse class=\"orbit orbit-b\" cx=\"90\" cy=\"90\" rx=\"82\" ry=\"35\" transform=\"rotate(21 90 90)\"/>\n<path class=\"orbit orbit-faint\" d=\"M12 48Q90 -7 168 48M11 132Q90 187 169 132\"/>\n<circle class=\"orb-glass\" cx=\"90\" cy=\"90\" r=\"62\" fill=\"url(#th-orb-glass)\"/>\n<g clip-path=\"url(#th-orb-clip)\">\n <ellipse class=\"grid\" cx=\"90\" cy=\"90\" rx=\"20\" ry=\"61\"/>\n <ellipse class=\"grid\" cx=\"90\" cy=\"90\" rx=\"40\" ry=\"61\"/>\n <ellipse class=\"grid grid-soft\" cx=\"90\" cy=\"90\" rx=\"54\" ry=\"61\"/>\n <ellipse class=\"grid\" cx=\"90\" cy=\"90\" rx=\"61\" ry=\"19\"/>\n <ellipse class=\"grid\" cx=\"90\" cy=\"90\" rx=\"61\" ry=\"39\"/>\n <path class=\"grid grid-soft\" d=\"M29 90H151M35 68Q90 83 145 68M35 112Q90 97 145 112M47 47Q90 64 133 47M47 133Q90 116 133 133\"/>\n <path class=\"grid grid-soft\" d=\"M90 29V151M70 31Q83 90 70 149M110 31Q97 90 110 149\"/>\n <g class=\"nodes\">\n  <circle cx=\"56\" cy=\"54\" r=\"1.5\"/><circle cx=\"73\" cy=\"43\" r=\"1.1\"/><circle cx=\"91\" cy=\"37\" r=\"1.5\"/>\n  <circle cx=\"111\" cy=\"42\" r=\"1.25\"/><circle cx=\"130\" cy=\"55\" r=\"1.3\"/><circle cx=\"143\" cy=\"75\" r=\"1.4\"/>\n  <circle cx=\"45\" cy=\"82\" r=\"1.1\"/><circle cx=\"63\" cy=\"75\" r=\"1.5\"/><circle cx=\"80\" cy=\"64\" r=\"1.3\"/>\n  <circle cx=\"98\" cy=\"61\" r=\"1.55\"/><circle cx=\"117\" cy=\"72\" r=\"1.15\"/><circle cx=\"137\" cy=\"91\" r=\"1.4\"/>\n  <circle cx=\"52\" cy=\"105\" r=\"1.2\"/><circle cx=\"70\" cy=\"99\" r=\"1.25\"/><circle cx=\"90\" cy=\"88\" r=\"1.8\"/>\n  <circle cx=\"108\" cy=\"97\" r=\"1.2\"/><circle cx=\"126\" cy=\"108\" r=\"1.4\"/><circle cx=\"145\" cy=\"116\" r=\"1.05\"/>\n  <circle cx=\"62\" cy=\"125\" r=\"1.3\"/><circle cx=\"81\" cy=\"119\" r=\"1.25\"/><circle cx=\"101\" cy=\"130\" r=\"1.5\"/>\n  <circle cx=\"120\" cy=\"139\" r=\"1.1\"/><circle cx=\"137\" cy=\"127\" r=\"1.2\"/><circle cx=\"87\" cy=\"145\" r=\"1.35\"/>\n  <circle cx=\"105\" cy=\"51\" r=\"1.05\"/><circle cx=\"76\" cy=\"111\" r=\"1.25\"/><circle cx=\"116\" cy=\"119\" r=\"1.1\"/>\n </g>\n</g>\n<circle class=\"orb-edge\" cx=\"90\" cy=\"90\" r=\"61.5\"/>\n<path class=\"orb-ticks\" d=\"M90 18V25M90 155V162M18 90H25M155 90H162\"/>\n<circle class=\"orb-beacon\" cx=\"90\" cy=\"13\" r=\"1.5\"/>\n</svg>\n</div>\n<div class=\"orb-status\"><span class=\"status-dot\"></span><span class=\"status-text\">READY</span></div>\n";
         const statusText=launcher.querySelector(".status-text");
         const setOrbStatus=status=>{
           const allowed=["READY","LISTENING","THINKING","SPEAKING","CONNECTING"];
           const value=allowed.includes(String(status||"").toUpperCase())?String(status).toUpperCase():"READY";
-          launcher.dataset.state=value;statusText.textContent=value;launcher.title="THURSDAY · "+value+" · Click to open voice assistant";
+          launcher.dataset.state=value;if(statusText)statusText.textContent=value;launcher.title="THURSDAY · "+value+" · Click the globe to open voice assistant";
+        };
+        const setSessionActive=active=>{
+          const enabled=Boolean(active);host.style.display=enabled?"block":"none";
+          launcher.dataset.active=enabled?"true":"false";
+          if(!enabled)setOrbStatus("READY");
         };
         shadow.append(style,launcher);
-        launcher.addEventListener("click",()=>{
+        launcher.addEventListener("click",event=>{
+          if(!event.target?.closest?.(".globe-svg"))return;
           setOrbStatus("CONNECTING");
           chrome.runtime.sendMessage({type:"THURSDAY_OPEN_PANEL"},response=>{
             const error=chrome.runtime.lastError?.message||response?.error;
             if(error){setOrbStatus("READY");launcher.title="THURSDAY could not open: "+error;}
-            else setOrbStatus("CONNECTING");
           });
         });
         chrome.runtime.onMessage.addListener(message=>{
+          if(message?.type==="THURSDAY_SESSION_STATE")setSessionActive(message.active);
           if(message?.type==="THURSDAY_VOICE_STATUS")setOrbStatus(message.status);
         });
         document.documentElement.appendChild(host);
+        chrome.runtime.sendMessage({type:"THURSDAY_GET_SESSION_STATUS"},response=>{
+          if(chrome.runtime.lastError)return;
+          setSessionActive(Boolean(response?.active));if(response?.status)setOrbStatus(response.status);
+        });
       };
-
       if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mountThursdayEdgeControl,{once:true});else mountThursdayEdgeControl();
       const keepOrbMounted=()=>{
         if(!document.documentElement)return;
@@ -311,6 +328,14 @@
 
   // Service-worker side: only the THURSDAY website may request tab actions.
   if (typeof chrome !== "undefined" && chrome.runtime?.onMessage) {
+    const injectIntoExistingTabs=()=>{
+      chrome.tabs.query({},tabs=>{
+        (tabs||[]).filter(tab=>tab?.id&&/^https?:/i.test(tab.url||""))
+          .forEach(tab=>chrome.scripting.executeScript({target:{tabId:tab.id},files:["thursday-helper.js"]},()=>{void chrome.runtime.lastError;}));
+      });
+    };
+    chrome.runtime.onInstalled.addListener(injectIntoExistingTabs);
+    chrome.runtime.onStartup.addListener(injectIntoExistingTabs);
     chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
       if(message?.type==="THURSDAY_OPEN_PANEL"||message?.type==="THURSDAY_CAPTURE_PAGE"){
         const sourceUrl=sender.tab?.url||"";
@@ -332,17 +357,33 @@
           });
         });return true;
       }
+      const sessionStore=chrome.storage?.session||chrome.storage?.local;
+      if(message?.type==="THURSDAY_GET_SESSION_STATUS"){
+        if(!sessionStore){sendResponse({ok:true,active:false,status:"READY"});return;}
+        sessionStore.get(["thursdaySessionActive","thursdayVoiceStatus"],data=>sendResponse({ok:true,active:Boolean(data?.thursdaySessionActive),status:data?.thursdayVoiceStatus||"READY"}));
+        return true;
+      }
+      if(message?.type==="THURSDAY_SESSION_STATUS"){
+        if(!isThursdaySender(sender)){sendResponse({ok:false,error:"Session status must come from THURSDAY."});return;}
+        const active=Boolean(message.active);
+        const persist=sessionStore?new Promise(resolve=>sessionStore.set({thursdaySessionActive:active},resolve)):Promise.resolve();
+        persist.then(()=>chrome.tabs.query({},tabs=>{
+          (tabs||[]).filter(tab=>tab.id&&/^https?:/i.test(tab.url||"")&&!String(tab.url||"").startsWith(THURSDAY_ORIGIN))
+            .forEach(tab=>chrome.tabs.sendMessage(tab.id,{type:"THURSDAY_SESSION_STATE",active},()=>{void chrome.runtime.lastError;}));
+          sendResponse({ok:true,active});
+        }));return true;
+      }
       if(message?.type==="THURSDAY_VOICE_STATUS"){
         if(!isThursdaySender(sender)){sendResponse({ok:false,error:"Voice status must come from THURSDAY."});return;}
         const status=["READY","LISTENING","THINKING","SPEAKING","CONNECTING"].includes(String(message.status||"").toUpperCase())?String(message.status).toUpperCase():"READY";
-        const windowId=sender.tab?.windowId;
-        if(!Number.isInteger(windowId)){sendResponse({ok:false,error:"THURSDAY browser window is unavailable."});return;}
-        chrome.tabs.query({windowId},tabs=>{
+        const persist=sessionStore?new Promise(resolve=>sessionStore.set({thursdayVoiceStatus:status},resolve)):Promise.resolve();
+        persist.then(()=>chrome.tabs.query({},tabs=>{
           (tabs||[]).filter(tab=>tab.id&&/^https?:/i.test(tab.url||"")&&!String(tab.url||"").startsWith(THURSDAY_ORIGIN))
             .forEach(tab=>chrome.tabs.sendMessage(tab.id,{type:"THURSDAY_VOICE_STATUS",status},()=>{void chrome.runtime.lastError;}));
           sendResponse({ok:true,status});
-        });return true;
+        }));return true;
       }
+      
             if(message?.type==="THURSDAY_LIST_TABS"){
         if(!isThursdaySender(sender)){sendResponse({ok:false,error:"Tab listing must be requested from THURSDAY."});return;}
         chrome.tabs.query({currentWindow:true},tabs=>{
