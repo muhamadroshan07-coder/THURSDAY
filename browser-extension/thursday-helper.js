@@ -60,8 +60,7 @@
       markReady();window.addEventListener("DOMContentLoaded",markReady,{once:true});
       chrome.runtime.onMessage.addListener((message,_sender,sendResponse)=>{
         if(message?.type==="THURSDAY_OPEN_PANEL"){
-          document.body.classList.remove("thursday-chat-closed");document.body.classList.add("thursday-chat-open");
-          const button=document.getElementById("chatDockToggle");if(button){button.setAttribute("aria-expanded","true");button.textContent="HIDE CHAT";}
+          window.dispatchEvent(new CustomEvent("thursday:external-launch"));
           sendResponse({ok:true});return;
         }
         if(message?.type==="PAGE_CAPTURED"){window.postMessage({source:"THURSDAY_EXTENSION",type:"PAGE_CAPTURED",report:message.report,question:message.question},THURSDAY_ORIGIN);sendResponse({ok:true});return;}
@@ -100,12 +99,12 @@
       const mountThursdayEdgeControl=()=>{
         if(!document.documentElement||document.getElementById("thursday-edge-host"))return;
         const host=document.createElement("div");host.id="thursday-edge-host";
-        host.style.cssText="position:fixed!important;right:12px!important;top:42%!important;z-index:2147483647!important;width:42px!important;height:42px!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;";
+        host.style.cssText="position:fixed!important;right:18px!important;top:auto!important;bottom:20px!important;z-index:2147483647!important;width:46px!important;height:46px!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;";
         const shadow=host.attachShadow({mode:"closed"});
         const style=document.createElement("style");style.textContent=`
-          .launcher{all:initial;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;cursor:pointer;border:1px solid rgba(226,177,112,.38);background:rgba(12,13,17,.94);box-shadow:0 4px 20px #0006,0 0 18px #dda05920}
-          .launcher img{width:29px;height:29px;object-fit:contain}
-          .panel{position:absolute;right:0;top:50px;width:218px;padding:12px;border:1px solid #d7b58c38;border-radius:13px;background:rgba(13,16,21,.98);box-shadow:0 12px 36px #0008;color:#d5dbe0;font:12px/1.45 system-ui,sans-serif;display:none}
+          .launcher{all:initial;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;cursor:pointer;border:1px solid rgba(226,177,112,.38);background:rgba(12,13,17,.94);box-shadow:0 4px 20px #0006,0 0 18px #dda05920}
+          .launcher img{width:31px;height:31px;object-fit:contain}
+          .panel{position:absolute;right:0;top:auto;bottom:54px;width:198px;padding:12px;border:1px solid #d7b58c38;border-radius:13px;background:rgba(13,16,21,.98);box-shadow:0 12px 36px #0008;color:#d5dbe0;font:12px/1.45 system-ui,sans-serif;display:none}
           .panel.open{display:block}.heading{margin:0 0 10px;font-size:11px;letter-spacing:1px;color:#d9bd9b}.hint{font-size:10px;color:#9aa3a9;margin:0 0 10px}
           button.action{width:100%;text-align:left;margin-top:6px;padding:9px 10px;border:1px solid #aab6be26;border-radius:8px;background:#ffffff09;color:#cbd2d7;font:11px system-ui,sans-serif;cursor:pointer}
           button.action:disabled{opacity:.5;cursor:wait}.status{min-height:13px;margin-top:8px;color:#929da4;font-size:9px}
@@ -114,7 +113,7 @@
         const logo=document.createElement("img");logo.src=THURSDAY_ORIGIN+"/THURSDAY/static/thursday-icon.svg";logo.alt="THURSDAY";launcher.appendChild(logo);
         const panel=document.createElement("div");panel.className="panel";
         const heading=document.createElement("div");heading.className="heading";heading.textContent="THURSDAY";
-        const hint=document.createElement("p");hint.className="hint";hint.textContent="Your assistant, available on this tab.";
+        const hint=document.createElement("p");hint.className="hint";hint.textContent="THURSDAY voice assistant";
         const open=document.createElement("button");open.className="action";open.textContent="Open assistant";
         const read=document.createElement("button");read.className="action";read.textContent="Read this page with THURSDAY";
         const status=document.createElement("div");status.className="status";
