@@ -22,3 +22,10 @@
 .identity-success .identity-card{border-color:rgba(119,231,213,.55);box-shadow:0 0 85px rgba(75,206,190,.12),0 30px 110px rgba(0,0,0,.55)}
 @media(max-width:560px){.identity-gate{padding:13px}.identity-card{padding:25px 19px 20px;border-radius:20px}.identity-emblem{width:54px;height:54px}.identity-kicker{font-size:7px;letter-spacing:1.2px}.identity-card h1{font-size:22px;letter-spacing:6px}.identity-description{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.identity-primary{transition:none}}
+
+.password-label{display:block;margin:4px 0 7px;text-align:left;color:#9db5c0;font-size:9px;font-weight:700;letter-spacing:1.3px}
+.password-input{display:block;width:100%;height:48px;padding:0 14px;border:1px solid rgba(120,220,220,.24);border-radius:11px;outline:none;background:rgba(2,9,16,.72);color:#eaf8fa;font:500 14px "DM Sans",sans-serif;letter-spacing:.4px;box-sizing:border-box}
+.password-input::placeholder{color:#607985}
+.password-input:focus{border-color:rgba(119,231,213,.72);box-shadow:0 0 0 3px rgba(119,231,213,.09)}
+.password-input:disabled{opacity:.6}
+.password-symbol svg{width:43px;height:43px}
