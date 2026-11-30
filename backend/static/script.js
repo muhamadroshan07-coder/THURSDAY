@@ -848,6 +848,33 @@ function parseInspectionAction(reply){
  const host=url.hostname.toLowerCase();if(host==="localhost"||host.endsWith(".localhost")||host==="0.0.0.0"||host==="::1"||/^127\./.test(host)||/^10\./.test(host)||/^192\.168\./.test(host)||/^172\.(1[6-9]|2[0-9]|3[01])\./.test(host))throw new Error("Private network addresses cannot be inspected.");
  return{url:url.href,cleanReply:reply.slice(0,position).trim()};
 }
+function inspectActiveTabWithHelper(){
+ const requestId="inspect-active-"+Date.now()+"-"+Math.random().toString(36).slice(2,9);
+ return new Promise(resolve=>{
+  const timer=window.setTimeout(()=>{pendingWebsiteInspections.delete(requestId);resolve({ok:false,error:"Active-tab inspection timed out. Reload the helper and try again."});},45000);
+  pendingWebsiteInspections.set(requestId,result=>{window.clearTimeout(timer);resolve(result);});
+  if(document.documentElement?.dataset.thursdayExtension!=="ready"){pendingWebsiteInspections.delete(requestId);window.clearTimeout(timer);resolve({ok:false,error:"Install or reload the THURSDAY browser helper first."});return;}
+  window.postMessage({source:"THURSDAY_PAGE",type:"INSPECT_ACTIVE_TAB",requestId},location.origin);
+ });
+}
+function parseActiveTabInspectionAction(reply){
+ const marker="THURSDAY_INSPECT_ACTIVE_TAB:",position=reply.indexOf(marker);
+ if(position<0)return null;
+ return{cleanReply:reply.slice(0,position).trim()};
+}
+function renderActiveTabInspectionAction(row){
+ const bubble=row?.querySelector(".message-bubble");if(!bubble)return;
+ const button=document.createElement("button");button.type="button";button.className="code-lab-open";button.textContent="INSPECT CURRENT TAB · READ ONLY";
+ const note=document.createElement("small");note.className="code-response-prose";note.textContent="Chrome asks permission for the active website. THURSDAY reads visible page structure and styles only; it does not access private fields or click controls.";
+ bubble.append(button,note);
+ button.addEventListener("click",async()=>{
+  if(button.disabled)return;button.disabled=true;button.textContent="REQUESTING SITE ACCESS…";
+  const result=await inspectActiveTabWithHelper();
+  if(!result?.ok||!result.report){button.disabled=false;button.textContent="RETRY INSPECTION";addMessage("assistant","I couldn't inspect the current tab: "+(result?.error||"No report returned."),true);return;}
+  pendingBrowserInspection=result.report;button.textContent="PAGE INSPECTED · ANALYSING…";
+  await sendMessage("Analyse the read-only current-tab inspection report. Map the page architecture, visible layout, links, controls, forms (labels only), and likely front-end interactions. Separate observations, inferences and unknowns. Propose a safe responsive reimplementation and test plan. Do not claim controls were tested.");
+ });
+}
 const pendingWebsiteInspections=new Map();
 function inspectWebsiteWithHelper(url){
  const requestId="inspect-"+Date.now()+"-"+Math.random().toString(36).slice(2,9);
@@ -1121,8 +1148,10 @@ async function sendMessage(content){
     pendingBrowserInspection=null;
     waiting.remove();
     let reply=String(data.reply||"The provider returned an empty response.");
-    const inspectionAction=parseInspectionAction(reply);
+    const activeTabInspectionAction=parseActiveTabInspectionAction(reply);
+    const inspectionAction=activeTabInspectionAction?null:parseInspectionAction(reply);
     if(inspectionAction)reply=inspectionAction.cleanReply||"Click below to inspect the website, Boss.";
+    if(activeTabInspectionAction)reply=activeTabInspectionAction.cleanReply||"I can inspect the current website. Click the read-only inspection button, Boss.";
     const websiteAction=parseWebsiteAction(reply);
     if(websiteAction){
       reply=websiteAction.cleanReply||"Sure, Boss. Use the button below to open the website.";
@@ -1147,6 +1176,7 @@ async function sendMessage(content){
     }
     messages.push({role:"assistant",content:reply});const assistantRow=addMessage("assistant",reply);refreshCount();
     if(inspectionAction)renderInspectionAction(assistantRow,inspectionAction);
+    if(activeTabInspectionAction)renderActiveTabInspectionAction(assistantRow);
     if(websiteAction)renderWebsiteAction(assistantRow,websiteAction);
     if(uploadedDatasets.length&&window.THURSDAY_CSV_ANALYZER){
       const report=document.createElement("div");report.className="thursday-attached-data-reports";
