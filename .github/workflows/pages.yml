@@ -66,8 +66,8 @@ jobs:
           SPOTIFY_CLIENT_ID: ${{ vars.SPOTIFY_CLIENT_ID }}
         run: |
           mkdir -p _site/static _site/browser-extension
-          cp browser-extension/manifest.json browser-extension/thursday-helper.js browser-extension/README.md _site/browser-extension/
-          (cd browser-extension && zip -q -r ../_site/thursday-browser-helper.zip manifest.json thursday-helper.js README.md)
+          cp browser-extension/manifest.json browser-extension/thursday-helper.js browser-extension/thursday-orb-icon.svg browser-extension/README.md _site/browser-extension/
+          (cd browser-extension && zip -q -r ../_site/thursday-browser-helper.zip manifest.json thursday-helper.js thursday-orb-icon.svg README.md)
           cp backend/static/index.html _site/index.html
           cp backend/static/markets.html _site/markets.html
           cp backend/static/markets.css backend/static/markets.js _site/static/
