@@ -431,7 +431,6 @@
           frame.addEventListener("load",()=>setStatus("READY"),{once:true});
         };
         canvasWrap.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();if(!active)return;openAssistantPanel();});
-        close.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();closeAssistantPanel();chrome.runtime.sendMessage({type:"THURSDAY_DISMISS_ORB"},()=>{void chrome.runtime.lastError;});});
         close.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();visible=false;closeAssistantPanel();applyState();chrome.runtime.sendMessage({type:"THURSDAY_DISMISS_ORB"},()=>{void chrome.runtime.lastError;});});
         chrome.runtime.onMessage.addListener(message=>{
           if(message?.type==="THURSDAY_SESSION_STATE"){active=Boolean(message.active);applyState();}
