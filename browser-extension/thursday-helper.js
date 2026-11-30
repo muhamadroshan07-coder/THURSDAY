@@ -180,13 +180,135 @@
     } catch (_) { return false; }
   }
 
+
+  function installThursdayCanvas(canvas,getState){
+    if(!canvas)return ()=>{};
+    const ctx=canvas.getContext("2d");if(!ctx)return ()=>{};
+    const TAU=Math.PI*2,reduce=window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches||false;
+    let w=0,h=0,dpr=1,raf=0,disposed=false;
+    let seed=41371;
+    const rnd=()=>{seed=(seed*48271)%2147483647;return(seed-1)/2147483646;};
+    const nodes=Array.from({length:520},()=>({lon:rnd()*TAU-Math.PI,lat:(rnd()-.5)*Math.PI*1.7,phase:rnd()*TAU,size:.35+rnd()*1.25}));
+    const traces=Array.from({length:210},()=>{const lon=rnd()*TAU-Math.PI,lat=(rnd()-.5)*Math.PI*1.55,len=.015+rnd()*.12,dir=rnd()<.5?-1:1;return{lon,lat,len,dir,phase:rnd()*TAU};});
+    function resize(){const b=canvas.getBoundingClientRect();w=Math.max(1,b.width);h=Math.max(1,b.height);dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);}
+    const resizeObserver=window.ResizeObserver?new ResizeObserver(resize):null;
+    if(resizeObserver)resizeObserver.observe(canvas);
+    window.addEventListener("resize",resize,{passive:true});resize();
+    function project(lon,lat,rot,tilt){const a=lon+rot,cl=Math.cos(lat),x=cl*Math.sin(a),y=Math.sin(lat),z=cl*Math.cos(a);return{x,y:y*Math.cos(tilt)-z*Math.sin(tilt),z:y*Math.sin(tilt)+z*Math.cos(tilt)};}
+    function strokePath(points,cx,cy,r,rot,tilt,alpha,width){ctx.beginPath();let active=false;for(const q of points){const p=project(q[0],q[1],rot,tilt);if(p.z>.015){const x=cx+p.x*r,y=cy+p.y*r;if(!active){ctx.moveTo(x,y);active=true;}else ctx.lineTo(x,y);}else if(active){ctx.strokeStyle="rgba(255,183,91,"+alpha+")";ctx.lineWidth=width;ctx.stroke();ctx.beginPath();active=false;}}if(active){ctx.strokeStyle="rgba(255,183,91,"+alpha+")";ctx.lineWidth=width;ctx.stroke();}}
+    function draw(now){
+      if(disposed)return;
+      raf=requestAnimationFrame(draw);if(!w||!h)return;
+      const t=reduce?0:now*.001,state=String(getState()||"READY").toLowerCase(),listen=state==="listening",think=state==="thinking",speak=state==="speaking";
+      ctx.clearRect(0,0,w,h);const cx=w*.5,cy=h*.49,r=Math.min(w*.39,h*.44,190)*(listen?1.025:1),rot=t*(think?.5:listen?.12:.085),tilt=-.22+Math.sin(t*.16)*.035;
+      const glow=ctx.createRadialGradient(cx,cy,r*.12,cx,cy,r*1.75);glow.addColorStop(0,"rgba(255,157,57,.12)");glow.addColorStop(.55,"rgba(139,67,21,.055)");glow.addColorStop(1,"rgba(0,0,0,0)");ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+      ctx.save();ctx.translate(cx,cy);ctx.rotate(-.25);
+      for(let k=0;k<3;k++){ctx.beginPath();ctx.ellipse(0,0,r*(1.08+k*.22),r*(.28+k*.055),0,k*.7+t*.13,k*.7+t*.13+Math.PI*1.6);ctx.strokeStyle="rgba(255,174,83,"+(.23-k*.05)+")";ctx.lineWidth=.7;ctx.stroke();}
+      ctx.restore();
+      ctx.save();ctx.beginPath();ctx.arc(cx,cy,r,0,TAU);ctx.clip();
+      for(let lat=-78;lat<=78;lat+=13){const pts=[];for(let j=0;j<=180;j++)pts.push([j/180*TAU-Math.PI,lat*Math.PI/180]);strokePath(pts,cx,cy,r,rot,tilt,lat===0?.28:.15,lat===0?.85:.55);}
+      for(let lon=-180;lon<180;lon+=12){const pts=[];for(let j=0;j<=160;j++)pts.push([lon*Math.PI/180,(j/160-.5)*Math.PI]);strokePath(pts,cx,cy,r,rot,tilt,lon%36===0?.26:.13,.6);}
+      for(const d of traces){const p=project(d.lon,d.lat,rot,tilt);if(p.z<.02)continue;const q=project(d.lon+d.len*d.dir,d.lat+d.len*.32*Math.sin(d.phase),rot,tilt);if(q.z<.02)continue;ctx.beginPath();ctx.moveTo(cx+p.x*r,cy+p.y*r);ctx.lineTo(cx+q.x*r,cy+q.y*r);ctx.strokeStyle="rgba(255,188,103,"+(.14+.23*(.5+.5*Math.sin(t*1.3+d.phase)))*p.z+")";ctx.lineWidth=.5;ctx.stroke();}
+      for(let i=0;i<nodes.length;i++){const d=nodes[i],p=project(d.lon,d.lat,rot,tilt);if(p.z<.02)continue;const x=cx+p.x*r,y=cy+p.y*r;ctx.beginPath();ctx.arc(x,y,d.size,0,TAU);ctx.fillStyle="rgba(255,203,129,"+((.35+.45*(.5+.5*Math.sin(t*1.6+d.phase)))*p.z)+")";ctx.fill();if(i%5===0){const d2=nodes[(i+7)%nodes.length],q=project(d2.lon,d2.lat,rot,tilt);if(q.z>.15&&Math.hypot(p.x-q.x,p.y-q.y)<.23){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(cx+q.x*r,cy+q.y*r);ctx.strokeStyle="rgba(255,171,74,"+(.12*p.z)+")";ctx.lineWidth=.45;ctx.stroke();}}}
+      ctx.restore();
+      ctx.beginPath();ctx.arc(cx,cy,r,0,TAU);ctx.strokeStyle="rgba(255,193,112,.55)";ctx.lineWidth=1;ctx.stroke();
+      for(let i=0;i<144;i++){const a=i/144*TAU,major=i%12===0,ri=r*(1.035+(major?0:.015)),ro=r*(major?1.09:1.055);ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*ri,cy+Math.sin(a)*ri);ctx.lineTo(cx+Math.cos(a)*ro,cy+Math.sin(a)*ro);ctx.strokeStyle="rgba(255,184,91,"+(major?.62:.23)+")";ctx.lineWidth=major?.8:.45;ctx.stroke();}
+      for(let i=0;i<16;i++){const p=(t*.16+i/16)%1,a=i*2.4+t*.08,dist=r*(1.08+p*.25),x=cx+Math.cos(a)*dist,y=cy+Math.sin(a)*dist*.62;ctx.beginPath();ctx.arc(x,y,.6+p*1.2,0,TAU);ctx.fillStyle="rgba(255,200,125,"+((1-p)*.7)+")";ctx.fill();}
+      if(listen||speak){const pulse=(t*.5)%1;ctx.beginPath();ctx.arc(cx,cy,r*(1.06+pulse*.5),0,TAU);ctx.strokeStyle="rgba(255,180,86,"+((1-pulse)*.35)+")";ctx.lineWidth=1;ctx.stroke();}
+    }
+    raf=requestAnimationFrame(draw);
+    return ()=>{disposed=true;cancelAnimationFrame(raf);resizeObserver?.disconnect();window.removeEventListener("resize",resize);};
+  }
+
+  function startGmailNewMailMonitor(){
+    if(location.hostname.toLowerCase()!=="mail.google.com"||window.__THURSDAY_GMAIL_MONITOR_ACTIVE__)return;
+    window.__THURSDAY_GMAIL_MONITOR_ACTIVE__=true;
+    const STORAGE_KEY="thursdayGmailKnownThreadIds";
+    const clean=(value,max=500)=>String(value||"").replace(/\s+/g," ").trim().slice(0,max);
+    const hash=value=>{let h=2166136261;for(let i=0;i<value.length;i++){h^=value.charCodeAt(i);h=Math.imul(h,16777619);}return(h>>>0).toString(16);};
+    const visible=el=>{if(!el?.getBoundingClientRect)return false;const r=el.getBoundingClientRect(),s=getComputedStyle(el);return r.width>0&&r.height>0&&s.display!=="none"&&s.visibility!=="hidden";};
+    let known=new Set(),seeded=false,scanTimer=0,storageReady=false;
+    const readRows=()=>{
+      if(!/#inbox(?:\/|$)/i.test(location.hash||""))return [];
+      const rows=Array.from(document.querySelectorAll('[role="main"] tr.zA, tr.zA')).filter(visible).slice(0,40);
+      return rows.map((row,index)=>{
+        const rowText=clean(row.innerText||row.textContent||"",1600);
+        const senderEl=row.querySelector('.yW span[email],.yW span,.yX span[email],.yX span,[email]');
+        const senderEmail=clean(row.querySelector("[email]")?.getAttribute("email")||"",180).toLowerCase();
+        const subjectEl=row.querySelector('.bog,.bqe,.y6 .bog,.y6 .bqe');
+        const snippetEl=row.querySelector('.y2,[data-snippet]');
+        const dateEl=row.querySelector('.xW span[title],.xW span[aria-label],.xW [title],.xW');
+        const sender=clean(senderEl?.innerText||senderEl?.textContent||"",180)||"Unknown sender";
+        const subject=clean(subjectEl?.innerText||subjectEl?.textContent||"",360)||"No subject shown";
+        const snippet=clean(snippetEl?.innerText||snippetEl?.textContent||"",650)||"No preview available";
+        const date=clean(dateEl?.getAttribute("title")||dateEl?.getAttribute("aria-label")||dateEl?.innerText||dateEl?.textContent||"",100)||"Date not visible";
+        const threadId=clean(row.getAttribute("data-thread-id")||row.querySelector("[data-thread-id]")?.getAttribute("data-thread-id")||"",180);
+        const fingerprint=[threadId,senderEmail,sender,subject,date,snippet].join("|").toLowerCase();
+        return{id:hash(fingerprint),sender,senderEmail,subject,snippet,date,rowIndex:index,unread:row.classList.contains("zE"),url:location.href.slice(0,1000),visibleRowText:rowText.slice(0,900)};
+      }).filter(item=>item.sender!=="Unknown sender"||item.subject!=="No subject shown"||item.visibleRowText);
+    };
+    const persist=()=>chrome.storage.local.set({[STORAGE_KEY]:Array.from(known).slice(-600)});
+    const scan=()=>{
+      if(!storageReady)return;
+      const main=document.querySelector('[role="main"]');
+      const rows=readRows();
+      if(!seeded){
+        const ready=Boolean(main)&&(rows.length>0||/no conversations in inbox|you're all done|no messages in inbox/i.test(String(main.innerText||"")));
+        if(!ready)return;
+        if(known.size===0){rows.forEach(item=>known.add(item.id));persist();seeded=true;return;}
+        seeded=true;
+      }
+      const fresh=[];
+      rows.forEach((item,index)=>{if(!known.has(item.id)&&index<10)fresh.push(item);known.add(item.id);});
+      if(fresh.length){
+        persist();
+        fresh.slice(0,8).forEach(item=>{
+          const email={id:item.id,sender:item.sender,senderEmail:item.senderEmail,subject:item.subject,snippet:item.snippet,date:item.date,unread:item.unread,source:"visible-gmail-inbox-preview",url:item.url};
+          chrome.runtime.sendMessage({type:"THURSDAY_GMAIL_NEW_MAIL",email},()=>{void chrome.runtime.lastError;});
+        });
+      }else if(rows.length)persist();
+    };
+    chrome.storage.local.get({[STORAGE_KEY]:[]},data=>{
+      known=new Set(Array.isArray(data?.[STORAGE_KEY])?data[STORAGE_KEY].filter(x=>typeof x==="string").slice(-600):[]);
+      storageReady=true;scan();
+    });
+    const schedule=()=>{clearTimeout(scanTimer);scanTimer=setTimeout(scan,900);};
+    const observer=new MutationObserver(schedule);
+    const begin=()=>{if(document.body)observer.observe(document.body,{childList:true,subtree:true,characterData:true});schedule();};
+    if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",begin,{once:true});else begin();
+    window.addEventListener("hashchange",schedule);
+  }
+
   // Content-script side: this code runs on THURSDAY, Spotify and YouTube.
   if (typeof document !== "undefined" && typeof window !== "undefined") {
     const isThursday=location.origin===THURSDAY_ORIGIN&&location.pathname.startsWith(THURSDAY_PATH);
     if(isThursday){
       const markReady=()=>{if(document.documentElement)document.documentElement.dataset.thursdayExtension="ready";};
       markReady();window.addEventListener("DOMContentLoaded",markReady,{once:true});
+      const attachHomeOrbClose=()=>{
+        const core=document.getElementById("coreWrap");
+        if(!core||core.querySelector(".thursday-home-orb-close"))return;
+        const close=document.createElement("button");
+        close.type="button";close.className="thursday-home-orb-close";close.textContent="×";
+        close.setAttribute("aria-label","Close THURSDAY floating orb");close.title="Close THURSDAY orb";
+        close.style.cssText="all:initial!important;position:absolute!important;right:2px!important;top:2px!important;z-index:2147483647!important;width:25px!important;height:25px!important;display:grid!important;place-items:center!important;border:1px solid rgba(255,193,112,.32)!important;border-radius:50%!important;background:rgba(4,9,20,.16)!important;color:#ffc47b!important;font:400 19px/1 system-ui,sans-serif!important;cursor:pointer!important;pointer-events:auto!important;box-shadow:0 0 10px rgba(255,170,86,.10)!important;";
+        close.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();chrome.runtime.sendMessage({type:"THURSDAY_DISMISS_ORB"},()=>{void chrome.runtime.lastError;});});
+        core.appendChild(close);
+      };
+      const applyHomeOrbVisibility=visible=>{
+        const core=document.getElementById("coreWrap");
+        if(core)core.style.display=visible?"":"none";
+        if(visible)attachHomeOrbClose();
+      };
+      attachHomeOrbClose();
+      window.addEventListener("DOMContentLoaded",attachHomeOrbClose,{once:true});
+      chrome.runtime.sendMessage({type:"THURSDAY_GET_SESSION_STATUS"},response=>{
+        if(!chrome.runtime.lastError)applyHomeOrbVisibility(response?.orbVisible!==false);
+      });
+
       chrome.runtime.onMessage.addListener((message,_sender,sendResponse)=>{
+        if(message?.type==="THURSDAY_ORB_VISIBILITY"){applyHomeOrbVisibility(message.visible!==false);sendResponse({ok:true});return;}
+        if(message?.type==="THURSDAY_GMAIL_NEW_MAIL"){window.postMessage({source:"THURSDAY_EXTENSION",type:"GMAIL_NEW_MAIL",email:message.email||{}},THURSDAY_ORIGIN);sendResponse({ok:true});return;}
         if(message?.type==="THURSDAY_OPEN_PANEL"){
           window.dispatchEvent(new CustomEvent("thursday:external-launch",{detail:{sourceTabId:Number.isInteger(message.sourceTabId)?message.sourceTabId:null}}));
           sendResponse({ok:true});return;
@@ -197,6 +319,10 @@
         if(event.source!==window||event.origin!==THURSDAY_ORIGIN)return;
         const message=event.data;
         if(!message||message.source!=="THURSDAY_PAGE")return;
+        if(message.type==="GMAIL_SUMMARY"){
+          chrome.runtime.sendMessage({type:"THURSDAY_GMAIL_SUMMARY",emailId:String(message.emailId||""),sender:String(message.sender||""),subject:String(message.subject||""),summary:String(message.summary||"").slice(0,1800)},()=>{void chrome.runtime.lastError;});
+          return;
+        }
         if(message.type==="SESSION_STATUS"){
           chrome.runtime.sendMessage({type:"THURSDAY_SESSION_STATUS",active:Boolean(message.active)},()=>{void chrome.runtime.lastError;});
           return;
@@ -213,6 +339,12 @@
         } else if(message.type==="INSPECT_URL"){
           const requestId=String(message.requestId||"").slice(0,100);
           chrome.runtime.sendMessage({type:"THURSDAY_INSPECT_URL",url:message.url,requestId},response=>{
+            const err=chrome.runtime.lastError?.message||null;
+            window.postMessage({source:"THURSDAY_EXTENSION",type:"INSPECT_RESULT",requestId,ok:Boolean(response?.ok)&&!err,report:response?.report||null,error:err||response?.error||null},THURSDAY_ORIGIN);
+          });
+        } else if(message.type==="INSPECT_ACTIVE_TAB"){
+          const requestId=String(message.requestId||"").slice(0,100);
+          chrome.runtime.sendMessage({type:"THURSDAY_INSPECT_ACTIVE_TAB",tabId:message.tabId,requestId},response=>{
             const err=chrome.runtime.lastError?.message||null;
             window.postMessage({source:"THURSDAY_EXTENSION",type:"INSPECT_RESULT",requestId,ok:Boolean(response?.ok)&&!err,report:response?.report||null,error:err||response?.error||null},THURSDAY_ORIGIN);
           });
@@ -242,42 +374,49 @@
       const mountThursdayEdgeControl=()=>{
         if(!document.documentElement||document.getElementById("thursday-edge-host"))return;
         const host=document.createElement("div");host.id="thursday-edge-host";
-        host.style.cssText="all:initial!important;position:fixed!important;right:8px!important;bottom:10px!important;top:auto!important;z-index:2147483647!important;width:180px!important;height:188px!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;pointer-events:none!important;contain:layout style!important;display:none!important;";
+        host.style.cssText="all:initial!important;position:fixed!important;right:18px!important;bottom:18px!important;top:auto!important;z-index:2147483647!important;width:204px!important;height:214px!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;pointer-events:none!important;contain:layout style!important;display:none!important;";
         const shadow=host.attachShadow({mode:"closed"});
-        const style=document.createElement("style");style.textContent="\n:host{all:initial}\n.orb-shell{\n all:initial!important;display:flex!important;flex-direction:column!important;\n align-items:center!important;justify-content:center!important;gap:0!important;\n width:180px!important;height:188px!important;padding:0!important;margin:0!important;\n background:transparent!important;background-color:transparent!important;\n border:0!important;border-radius:0!important;box-shadow:none!important;\n outline:none!important;appearance:none!important;cursor:default!important;\n pointer-events:none!important;color:#ffd08a!important;\n}\n.orb-wrap{display:grid;place-items:center;width:180px;height:164px;pointer-events:none}\n.globe-svg{display:block;width:180px;height:164px;overflow:visible;pointer-events:none;filter:drop-shadow(0 0 7px rgba(242,161,73,.12))}\n.orbit{fill:none;stroke:#eaa04b;stroke-width:.75;opacity:.30;transform-origin:90px 90px;animation:thursday-orbit 24s linear infinite}\n.orbit-b{animation-duration:34s;animation-direction:reverse;opacity:.20}\n.orbit-faint{opacity:.16}\n.grid{fill:none;stroke:#e9aa5e;stroke-width:.75;opacity:.63}\n.grid-soft{opacity:.34}\n.nodes{fill:#ffc16d;opacity:.78;filter:drop-shadow(0 0 2px rgba(255,177,83,.6))}\n.orb-glass{stroke:#efa951;stroke-width:.95;opacity:.82}\n.orb-edge{fill:none;stroke:#f0ad59;stroke-width:.85;opacity:.84}\n.orb-ticks{fill:none;stroke:#f6bd70;stroke-width:1;opacity:.78}\n.orb-beacon{fill:#ffbd68;filter:drop-shadow(0 0 4px #f3a44c)}\n.orb-status{height:18px;display:flex;align-items:center;justify-content:center;gap:7px;\n color:#ffe0b3;font:600 8px/1 system-ui,sans-serif;letter-spacing:1.45px;\n text-shadow:0 0 8px rgba(239,160,73,.45);white-space:nowrap;pointer-events:none}\n.status-dot{width:5px;height:5px;border-radius:50%;background:#ffb767;\n box-shadow:0 0 8px rgba(255,166,77,.85)}\n.orb-shell[data-state=\"LISTENING\"] .status-dot{animation:thursday-pulse 1.1s ease-in-out infinite}\n.orb-shell[data-state=\"THINKING\"] .status-dot{background:#ffe08a;box-shadow:0 0 9px #ffe08a}\n.orb-shell[data-state=\"SPEAKING\"] .status-dot{background:#ffae72;box-shadow:0 0 9px #ffae72}\n.orb-shell[data-state=\"CONNECTING\"] .status-dot{animation:thursday-pulse .7s ease-in-out infinite}\n.orb-shell[data-active=\"true\"] .globe-svg{pointer-events:auto;cursor:pointer}\n.orb-shell[data-active=\"true\"] .globe-svg:hover{filter:drop-shadow(0 0 13px rgba(255,165,77,.34))}\n@keyframes thursday-orbit{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}\n@keyframes thursday-pulse{0%,100%{opacity:.5;transform:scale(.8)}50%{opacity:1;transform:scale(1.25)}}\n@media(max-width:600px){.orb-shell{width:150px!important;height:157px!important}.orb-wrap{width:150px;height:136px}.globe-svg{width:150px;height:136px}}\n@media(prefers-reduced-motion:reduce){.orbit,.status-dot{animation:none!important}}\n";
-        const launcher=document.createElement("button");launcher.className="orb-shell";launcher.type="button";launcher.setAttribute("aria-label","THURSDAY voice assistant. Activate the globe to open the assistant.");launcher.title="THURSDAY · Connected";
-        launcher.dataset.state="READY";launcher.dataset.active="true";launcher.innerHTML="\n<div class=\"orb-wrap\">\n<svg class=\"globe-svg\" viewBox=\"0 0 180 180\" role=\"img\" aria-label=\"THURSDAY orange transparent globe\">\n<defs>\n <radialGradient id=\"th-orb-glass\" cx=\"50%\" cy=\"42%\" r=\"60%\"><stop offset=\"0\" stop-color=\"#f4a94f\" stop-opacity=\".055\"/><stop offset=\".78\" stop-color=\"#ed9c42\" stop-opacity=\".018\"/><stop offset=\"1\" stop-color=\"#ed9c42\" stop-opacity=\"0\"/></radialGradient>\n <clipPath id=\"th-orb-clip\"><circle cx=\"90\" cy=\"90\" r=\"61\"/></clipPath>\n</defs>\n<ellipse class=\"orbit orbit-a\" cx=\"90\" cy=\"90\" rx=\"83\" ry=\"25\" transform=\"rotate(-15 90 90)\"/>\n<ellipse class=\"orbit orbit-b\" cx=\"90\" cy=\"90\" rx=\"82\" ry=\"35\" transform=\"rotate(21 90 90)\"/>\n<path class=\"orbit orbit-faint\" d=\"M12 48Q90 -7 168 48M11 132Q90 187 169 132\"/>\n<circle class=\"orb-glass\" cx=\"90\" cy=\"90\" r=\"62\" fill=\"url(#th-orb-glass)\"/>\n<g clip-path=\"url(#th-orb-clip)\">\n <ellipse class=\"grid\" cx=\"90\" cy=\"90\" rx=\"20\" ry=\"61\"/>\n <ellipse class=\"grid\" cx=\"90\" cy=\"90\" rx=\"40\" ry=\"61\"/>\n <ellipse class=\"grid grid-soft\" cx=\"90\" cy=\"90\" rx=\"54\" ry=\"61\"/>\n <ellipse class=\"grid\" cx=\"90\" cy=\"90\" rx=\"61\" ry=\"19\"/>\n <ellipse class=\"grid\" cx=\"90\" cy=\"90\" rx=\"61\" ry=\"39\"/>\n <path class=\"grid grid-soft\" d=\"M29 90H151M35 68Q90 83 145 68M35 112Q90 97 145 112M47 47Q90 64 133 47M47 133Q90 116 133 133\"/>\n <path class=\"grid grid-soft\" d=\"M90 29V151M70 31Q83 90 70 149M110 31Q97 90 110 149\"/>\n <g class=\"nodes\">\n  <circle cx=\"56\" cy=\"54\" r=\"1.5\"/><circle cx=\"73\" cy=\"43\" r=\"1.1\"/><circle cx=\"91\" cy=\"37\" r=\"1.5\"/>\n  <circle cx=\"111\" cy=\"42\" r=\"1.25\"/><circle cx=\"130\" cy=\"55\" r=\"1.3\"/><circle cx=\"143\" cy=\"75\" r=\"1.4\"/>\n  <circle cx=\"45\" cy=\"82\" r=\"1.1\"/><circle cx=\"63\" cy=\"75\" r=\"1.5\"/><circle cx=\"80\" cy=\"64\" r=\"1.3\"/>\n  <circle cx=\"98\" cy=\"61\" r=\"1.55\"/><circle cx=\"117\" cy=\"72\" r=\"1.15\"/><circle cx=\"137\" cy=\"91\" r=\"1.4\"/>\n  <circle cx=\"52\" cy=\"105\" r=\"1.2\"/><circle cx=\"70\" cy=\"99\" r=\"1.25\"/><circle cx=\"90\" cy=\"88\" r=\"1.8\"/>\n  <circle cx=\"108\" cy=\"97\" r=\"1.2\"/><circle cx=\"126\" cy=\"108\" r=\"1.4\"/><circle cx=\"145\" cy=\"116\" r=\"1.05\"/>\n  <circle cx=\"62\" cy=\"125\" r=\"1.3\"/><circle cx=\"81\" cy=\"119\" r=\"1.25\"/><circle cx=\"101\" cy=\"130\" r=\"1.5\"/>\n  <circle cx=\"120\" cy=\"139\" r=\"1.1\"/><circle cx=\"137\" cy=\"127\" r=\"1.2\"/><circle cx=\"87\" cy=\"145\" r=\"1.35\"/>\n  <circle cx=\"105\" cy=\"51\" r=\"1.05\"/><circle cx=\"76\" cy=\"111\" r=\"1.25\"/><circle cx=\"116\" cy=\"119\" r=\"1.1\"/>\n </g>\n</g>\n<circle class=\"orb-edge\" cx=\"90\" cy=\"90\" r=\"61.5\"/>\n<path class=\"orb-ticks\" d=\"M90 18V25M90 155V162M18 90H25M155 90H162\"/>\n<circle class=\"orb-beacon\" cx=\"90\" cy=\"13\" r=\"1.5\"/>\n</svg>\n</div>\n<div class=\"orb-status\"><span class=\"status-dot\"></span><span class=\"status-text\">READY</span></div>\n";
-        const statusText=launcher.querySelector(".status-text");
-        const setOrbStatus=status=>{
-          const allowed=["READY","LISTENING","THINKING","SPEAKING","CONNECTING"];
-          const value=allowed.includes(String(status||"").toUpperCase())?String(status).toUpperCase():"READY";
-          launcher.dataset.state=value;if(statusText)statusText.textContent=value;launcher.title="THURSDAY · "+value+" · Click the globe to open voice assistant";
-        };
-        const setSessionActive=active=>{
-          const enabled=Boolean(active);host.style.display=enabled?"block":"none";
-          launcher.dataset.active=enabled?"true":"false";
-          if(!enabled)setOrbStatus("READY");
-        };
-        shadow.append(style,launcher);
-        launcher.addEventListener("click",event=>{
-          if(!event.target?.closest?.(".globe-svg"))return;
-          setOrbStatus("CONNECTING");
-          chrome.runtime.sendMessage({type:"THURSDAY_OPEN_PANEL"},response=>{
-            const error=chrome.runtime.lastError?.message||response?.error;
-            if(error){setOrbStatus("READY");launcher.title="THURSDAY could not open: "+error;}
-          });
-        });
+        const style=document.createElement("style");
+        style.textContent=[
+          ":host{all:initial}",
+          ".orb-shell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;width:204px;height:214px;padding:0;margin:0;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;pointer-events:none;color:#ffc77f}",
+          ".orb-canvas-wrap{position:relative;width:190px;height:190px;display:grid;place-items:center;pointer-events:auto;cursor:pointer;filter:drop-shadow(0 0 8px rgba(255,166,75,.10))}",
+          ".orb-canvas{display:block;width:190px;height:190px;background:transparent!important;pointer-events:auto}",
+          ".orb-status{height:18px;display:flex;align-items:center;justify-content:center;gap:7px;background:transparent!important;border:0!important;color:#ffcf94;text-shadow:0 0 8px rgba(239,160,73,.34);font:600 8px/1 system-ui,sans-serif;letter-spacing:1.35px;white-space:nowrap;pointer-events:none}",
+          ".status-dot{width:5px;height:5px;border-radius:50%;background:#ffb767;box-shadow:0 0 8px rgba(255,166,77,.75)}",
+          ".orb-shell[data-state=\"LISTENING\"] .status-dot{animation:thursday-pulse 1.1s ease-in-out infinite}",
+          ".orb-shell[data-state=\"THINKING\"] .status-dot{background:#ffe08a;box-shadow:0 0 9px #ffe08a}",
+          ".orb-shell[data-state=\"SPEAKING\"] .status-dot{background:#ffae72;box-shadow:0 0 9px #ffae72}",
+          ".orb-close{all:initial;position:absolute;right:4px;top:0;z-index:3;width:25px;height:25px;display:grid;place-items:center;border:1px solid rgba(255,193,112,.32);border-radius:50%;background:rgba(4,9,20,.14);color:#ffc47b;font:400 19px/1 system-ui,sans-serif;cursor:pointer;pointer-events:auto;box-shadow:0 0 10px rgba(255,170,86,.10)}",
+          ".orb-close:hover{background:rgba(255,180,92,.12);border-color:rgba(255,193,112,.62)}",
+          "@keyframes thursday-pulse{0%,100%{opacity:.5;transform:scale(.8)}50%{opacity:1;transform:scale(1.25)}}",
+          "@media(max-width:600px){.orb-shell{width:158px;height:170px}.orb-canvas-wrap,.orb-canvas{width:150px;height:150px}.orb-status{font-size:7px}}",
+          "@media(prefers-reduced-motion:reduce){.status-dot{animation:none!important}}"
+        ].join("\n");
+        const launcher=document.createElement("div");launcher.className="orb-shell";launcher.dataset.state="READY";
+        launcher.setAttribute("role","group");launcher.setAttribute("aria-label","THURSDAY floating voice assistant");
+        const canvasWrap=document.createElement("div");canvasWrap.className="orb-canvas-wrap";
+        const canvas=document.createElement("canvas");canvas.className="orb-canvas";canvas.setAttribute("role","button");canvas.setAttribute("aria-label","Open THURSDAY voice assistant");canvas.title="THURSDAY · Click to open";
+        const close=document.createElement("button");close.className="orb-close";close.type="button";close.textContent="×";close.title="Close THURSDAY orb";close.setAttribute("aria-label","Close THURSDAY orb");
+        const status=document.createElement("div");status.className="orb-status";
+        const dot=document.createElement("span");dot.className="status-dot";const label=document.createElement("span");label.className="status-text";label.textContent="READY";status.append(dot,label);
+        canvasWrap.append(canvas);launcher.append(canvasWrap,close,status);shadow.append(style,launcher);
+        let visible=true,active=false;
+        const setStatus=value=>{const allowed=["READY","LISTENING","THINKING","SPEAKING","CONNECTING"];const next=allowed.includes(String(value||"").toUpperCase())?String(value).toUpperCase():"READY";launcher.dataset.state=next;label.textContent=next;canvas.title="THURSDAY · "+next+" · Click to open";};
+        const applyState=()=>{host.style.display=active&&visible?"block":"none";if(!active)setStatus("READY");};
+        installThursdayCanvas(canvas,()=>launcher.dataset.state);
+        canvasWrap.addEventListener("click",()=>{if(!active)return;setStatus("CONNECTING");chrome.runtime.sendMessage({type:"THURSDAY_OPEN_PANEL"},response=>{const error=chrome.runtime.lastError?.message||response?.error;if(error){setStatus("READY");canvas.title="THURSDAY could not open: "+error;}});});
+        close.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();chrome.runtime.sendMessage({type:"THURSDAY_DISMISS_ORB"},()=>{void chrome.runtime.lastError;});});
         chrome.runtime.onMessage.addListener(message=>{
-          if(message?.type==="THURSDAY_SESSION_STATE")setSessionActive(message.active);
-          if(message?.type==="THURSDAY_VOICE_STATUS")setOrbStatus(message.status);
+          if(message?.type==="THURSDAY_SESSION_STATE"){active=Boolean(message.active);applyState();}
+          if(message?.type==="THURSDAY_VOICE_STATUS")setStatus(message.status);
+          if(message?.type==="THURSDAY_ORB_VISIBILITY"){visible=message.visible!==false;applyState();}
         });
         document.documentElement.appendChild(host);
-        chrome.runtime.sendMessage({type:"THURSDAY_GET_SESSION_STATUS"},response=>{
-          if(chrome.runtime.lastError)return;
-          setSessionActive(Boolean(response?.active));if(response?.status)setOrbStatus(response.status);
-        });
+        chrome.runtime.sendMessage({type:"THURSDAY_GET_SESSION_STATUS"},response=>{if(chrome.runtime.lastError)return;active=Boolean(response?.active);visible=response?.orbVisible!==false;setStatus(response?.status);applyState();});
       };
       if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mountThursdayEdgeControl,{once:true});else mountThursdayEdgeControl();
+      startGmailNewMailMonitor();
       const keepOrbMounted=()=>{
         if(!document.documentElement)return;
         const observer=new MutationObserver(()=>{
@@ -336,6 +475,23 @@
     };
     chrome.runtime.onInstalled.addListener(injectIntoExistingTabs);
     chrome.runtime.onStartup.addListener(injectIntoExistingTabs);
+    const setGlobalOrbVisibility=visible=>{
+      const value=Boolean(visible);
+      chrome.storage.local.set({thursdayOrbVisible:value},()=>{
+        chrome.tabs.query({},tabs=>{
+          (tabs||[]).filter(tab=>tab?.id&&/^https?:/i.test(tab.url||""))
+            .forEach(tab=>chrome.tabs.sendMessage(tab.id,{type:"THURSDAY_ORB_VISIBILITY",visible:value},()=>{void chrome.runtime.lastError;}));
+        });
+      });
+    };
+    chrome.action.onClicked.addListener(()=>{chrome.storage.local.get({thursdayOrbVisible:true},data=>setGlobalOrbVisibility(data.thursdayOrbVisible===false));});
+    chrome.notifications.onClicked.addListener(notificationId=>{
+      if(!String(notificationId||"").startsWith("thursday-gmail-"))return;
+      chrome.tabs.query({url:THURSDAY_ORIGIN+"/THURSDAY/*"},tabs=>{
+        const appTab=(tabs||[]).sort((a,b)=>(b.lastAccessed||0)-(a.lastAccessed||0))[0];
+        if(appTab?.id)chrome.tabs.update(appTab.id,{active:true});else chrome.tabs.create({url:THURSDAY_ORIGIN+"/THURSDAY/"});
+      });
+    });
     chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
       if(message?.type==="THURSDAY_OPEN_PANEL"||message?.type==="THURSDAY_CAPTURE_PAGE"){
         const sourceUrl=sender.tab?.url||"";
@@ -358,9 +514,79 @@
         });return true;
       }
       const sessionStore=chrome.storage?.session||chrome.storage?.local;
+      if(message?.type==="THURSDAY_DISMISS_ORB"){
+        setGlobalOrbVisibility(false);sendResponse({ok:true,visible:false});return;
+      }
+      if(message?.type==="THURSDAY_GMAIL_NEW_MAIL"){
+        const gmailUrl=String(sender.tab?.url||"");
+        if(sender.frameId!==0||!/^https:\/\/mail\.google\.com\//i.test(gmailUrl)){sendResponse({ok:false,error:"New-mail events are accepted only from the Gmail tab."});return;}
+        const raw=message.email&&typeof message.email==="object"?message.email:{};
+        const email={
+          id:String(raw.id||"").replace(/[^a-f0-9]/gi,"").slice(0,32),
+          sender:String(raw.sender||"Unknown sender").replace(/\s+/g," ").slice(0,140),
+          senderEmail:String(raw.senderEmail||"").slice(0,180),
+          subject:String(raw.subject||"No subject").replace(/\s+/g," ").slice(0,220),
+          snippet:String(raw.snippet||"No preview available").replace(/\s+/g," ").slice(0,650),
+          date:String(raw.date||"Date not visible").slice(0,100),
+          unread:Boolean(raw.unread)
+        };
+        if(!email.id){sendResponse({ok:false,error:"The email row did not include a stable visible identifier."});return;}
+        const alertId="thursday-gmail-"+email.id;
+        chrome.storage.local.get({thursdayGmailAlertedIds:[]},data=>{
+          const alerted=Array.isArray(data.thursdayGmailAlertedIds)?data.thursdayGmailAlertedIds:[];
+          if(alerted.includes(email.id)){sendResponse({ok:true,duplicate:true});return;}
+          alerted.push(email.id);
+          chrome.storage.local.set({thursdayGmailAlertedIds:alerted.slice(-600)});
+          chrome.notifications.create(alertId,{
+            type:"basic",iconUrl:chrome.runtime.getURL("thursday-orb-icon.svg"),
+            title:"New Gmail message · "+email.sender,
+            message:email.subject+(email.snippet&&email.snippet!=="No preview available"?" — "+email.snippet:""),
+            contextMessage:"THURSDAY is preparing a summary from the visible inbox preview.",
+            priority:1
+          },()=>{void chrome.runtime.lastError;});
+          const deliver=session=>{
+            if(!session?.thursdaySessionActive){
+              chrome.notifications.update(alertId,{contextMessage:"Open THURSDAY and unlock it to get an AI summary."});
+              sendResponse({ok:true,notified:true,summarized:false});return;
+            }
+            chrome.tabs.query({url:THURSDAY_ORIGIN+"/THURSDAY/*"},tabs=>{
+              const appTab=(tabs||[]).sort((a,b)=>(b.lastAccessed||0)-(a.lastAccessed||0))[0];
+              if(!appTab?.id){
+                chrome.notifications.update(alertId,{contextMessage:"Open THURSDAY to summarize this email."});
+                sendResponse({ok:true,notified:true,summarized:false});return;
+              }
+              chrome.tabs.sendMessage(appTab.id,{type:"THURSDAY_GMAIL_NEW_MAIL",email:{...email,alertId}},response=>{
+                const error=chrome.runtime.lastError?.message||null;
+                if(error||!response?.ok)chrome.notifications.update(alertId,{contextMessage:"Open THURSDAY and refresh it to summarize this email."});
+                sendResponse({ok:true,notified:true,summarized:!error&&Boolean(response?.ok)});
+              });
+            });
+          };
+          if(sessionStore)sessionStore.get(["thursdaySessionActive"],deliver);else deliver({});
+        });return true;
+      }
+      if(message?.type==="THURSDAY_GMAIL_SUMMARY"){
+        if(!isThursdaySender(sender)){sendResponse({ok:false,error:"Email summaries must come from THURSDAY."});return;}
+        const emailId=String(message.emailId||"").replace(/[^a-f0-9]/gi,"").slice(0,32);
+        if(!emailId){sendResponse({ok:false,error:"Invalid email notification id."});return;}
+        const summary=String(message.summary||"").replace(/\s+/g," ").slice(0,260);
+        const alertId="thursday-gmail-"+emailId;
+        const options={
+          type:"basic",iconUrl:chrome.runtime.getURL("thursday-orb-icon.svg"),
+          title:"THURSDAY · Email summary",
+          message:summary||"Open THURSDAY to view the full summary.",
+          contextMessage:String(message.sender||"New Gmail message")+" · "+String(message.subject||"").slice(0,100),
+          priority:1
+        };
+        chrome.notifications.update(alertId,options,wasUpdated=>{
+          if(!wasUpdated)chrome.notifications.create(alertId,options,()=>{void chrome.runtime.lastError;});
+          sendResponse({ok:true});
+        });return true;
+      }
       if(message?.type==="THURSDAY_GET_SESSION_STATUS"){
-        if(!sessionStore){sendResponse({ok:true,active:false,status:"READY"});return;}
-        sessionStore.get(["thursdaySessionActive","thursdayVoiceStatus"],data=>sendResponse({ok:true,active:Boolean(data?.thursdaySessionActive),status:data?.thursdayVoiceStatus||"READY"}));
+        const reply=session=>chrome.storage.local.get({thursdayOrbVisible:true},local=>sendResponse({ok:true,active:Boolean(session?.thursdaySessionActive),status:session?.thursdayVoiceStatus||"READY",orbVisible:local.thursdayOrbVisible!==false}));
+        if(!sessionStore){reply({});return true;}
+        sessionStore.get(["thursdaySessionActive","thursdayVoiceStatus"],reply);
         return true;
       }
       if(message?.type==="THURSDAY_SESSION_STATUS"){
@@ -368,7 +594,7 @@
         const active=Boolean(message.active);
         const persist=sessionStore?new Promise(resolve=>sessionStore.set({thursdaySessionActive:active},resolve)):Promise.resolve();
         persist.then(()=>chrome.tabs.query({},tabs=>{
-          (tabs||[]).filter(tab=>tab.id&&/^https?:/i.test(tab.url||"")&&!String(tab.url||"").startsWith(THURSDAY_ORIGIN))
+          (tabs||[]).filter(tab=>tab.id&&/^https?:/i.test(tab.url||""))
             .forEach(tab=>chrome.tabs.sendMessage(tab.id,{type:"THURSDAY_SESSION_STATE",active},()=>{void chrome.runtime.lastError;}));
           sendResponse({ok:true,active});
         }));return true;
@@ -378,13 +604,40 @@
         const status=["READY","LISTENING","THINKING","SPEAKING","CONNECTING"].includes(String(message.status||"").toUpperCase())?String(message.status).toUpperCase():"READY";
         const persist=sessionStore?new Promise(resolve=>sessionStore.set({thursdayVoiceStatus:status},resolve)):Promise.resolve();
         persist.then(()=>chrome.tabs.query({},tabs=>{
-          (tabs||[]).filter(tab=>tab.id&&/^https?:/i.test(tab.url||"")&&!String(tab.url||"").startsWith(THURSDAY_ORIGIN))
+          (tabs||[]).filter(tab=>tab.id&&/^https?:/i.test(tab.url||""))
             .forEach(tab=>chrome.tabs.sendMessage(tab.id,{type:"THURSDAY_VOICE_STATUS",status},()=>{void chrome.runtime.lastError;}));
           sendResponse({ok:true,status});
         }));return true;
       }
       
-            if(message?.type==="THURSDAY_LIST_TABS"){
+            if(message?.type==="THURSDAY_INSPECT_ACTIVE_TAB"){
+        if(!isThursdaySender(sender)){sendResponse({ok:false,error:"Website inspection must be requested from THURSDAY."});return;}
+        const inspect=tab=>{
+          if(!tab?.id||!/^https?:/i.test(tab.url||"")||String(tab.url||"").startsWith(THURSDAY_ORIGIN)){
+            sendResponse({ok:false,error:"No normal website tab is available to inspect. Open the website first."});return;
+          }
+          let origin;try{origin=new URL(tab.url).origin;}catch(_){sendResponse({ok:false,error:"The current tab URL is invalid."});return;}
+          chrome.permissions.request({origins:[origin+"/*"]},granted=>{
+            const denied=chrome.runtime.lastError?.message;
+            if(denied||!granted){sendResponse({ok:false,error:denied||"Site permission was not granted for "+new URL(tab.url).hostname+"."});return;}
+            chrome.scripting.executeScript({target:{tabId:tab.id},func:collectWebsiteInspection},results=>{
+              const error=chrome.runtime.lastError?.message;
+              const report=results?.[0]?.result||null;
+              sendResponse(error||!report?{ok:false,error:error||"No website structure report was returned."}:{ok:true,report});
+            });
+          });
+        };
+        if(Number.isInteger(message.tabId)){
+          chrome.tabs.get(message.tabId,tab=>{const error=chrome.runtime.lastError?.message;if(error)sendResponse({ok:false,error});else inspect(tab);});
+        }else{
+          chrome.tabs.query({currentWindow:true},tabs=>{
+            const candidates=(tabs||[]).filter(tab=>tab?.id&&/^https?:/i.test(tab.url||"")&&!String(tab.url||"").startsWith(THURSDAY_ORIGIN)).sort((a,b)=>(b.lastAccessed||0)-(a.lastAccessed||0));
+            inspect(candidates[0]);
+          });
+        }
+        return true;
+      }
+      if(message?.type==="THURSDAY_LIST_TABS"){
         if(!isThursdaySender(sender)){sendResponse({ok:false,error:"Tab listing must be requested from THURSDAY."});return;}
         chrome.tabs.query({currentWindow:true},tabs=>{
           const error=chrome.runtime.lastError?.message;
