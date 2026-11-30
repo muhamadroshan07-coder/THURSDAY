@@ -7,6 +7,7 @@ const STORE_NAME = "face_profile";
 const PROFILE_KEY = "boss";
 const MODEL_URL = "https://cdn.jsdelivr.net/gh/cgarciagl/face-api.js@0.22.2/weights";
 const MATCH_LIMIT = 0.54;
+const EYE_OPEN_EAR_MIN = 0.11;
 const ENROLL_SAMPLE_COUNT = 9;
 const REQUIRED_MATCH_FRAMES = 3;
 const FACE_DETECTOR_SIZE = 160;
@@ -162,11 +163,49 @@ async function detectOneFace() {
     .withFaceDescriptors();
   if(detections.length!==1) return {count:detections.length};
   const item=detections[0];
+  const box=item.detection.box;
+  const eyes=inspectEyes(item.landmarks,box);
   return {
     count:1,
     descriptor:item.descriptor,
-    box:item.detection.box,
-    score:item.detection.score
+    box,
+    score:item.detection.score,
+    eyes
+  };
+}
+function pointDistance(a,b) {
+  return Math.hypot(a.x-b.x,a.y-b.y);
+}
+function measureEye(points,faceBox) {
+  if(!Array.isArray(points)||points.length!==6||points.some(point=>!Number.isFinite(point?.x)||!Number.isFinite(point?.y))) {
+    return {visible:false,open:false,ear:0,centerX:0};
+  }
+  const width=pointDistance(points[0],points[3]);
+  if(!width) return {visible:false,open:false,ear:0,centerX:0};
+  const ear=(pointDistance(points[1],points[5])+pointDistance(points[2],points[4]))/(2*width);
+  const centerX=points.reduce((sum,point)=>sum+point.x,0)/points.length;
+  const centerY=points.reduce((sum,point)=>sum+point.y,0)/points.length;
+  const insideFrame=points.every(point=>point.x>=0&&point.y>=0&&point.x<=video.videoWidth&&point.y<=video.videoHeight);
+  const insideFace=points.every(point=>
+    point.x>=faceBox.x-faceBox.width*0.08&&
+    point.x<=faceBox.x+faceBox.width*1.08&&
+    point.y>=faceBox.y-faceBox.height*0.08&&
+    point.y<=faceBox.y+faceBox.height*0.58
+  );
+  const visible=insideFrame&&insideFace&&width>=faceBox.width*0.035&&width<=faceBox.width*0.34;
+  return {visible,open:visible&&ear>=EYE_OPEN_EAR_MIN,ear,centerX,centerY};
+}
+function inspectEyes(landmarks,faceBox) {
+  const positions=landmarks?.positions||[];
+  if(positions.length<48||!faceBox) return {visible:false,open:false};
+  const left=measureEye(positions.slice(36,42),faceBox);
+  const right=measureEye(positions.slice(42,48),faceBox);
+  const separated=left.visible&&right.visible&&Math.abs(left.centerX-right.centerX)>=faceBox.width*0.12;
+  return {
+    visible:Boolean(separated),
+    open:Boolean(separated&&left.open&&right.open),
+    leftEar:left.ear,
+    rightEar:right.ear
   };
 }
 async function warmUpFaceDetection() {
@@ -194,6 +233,8 @@ function frameQuality(result) {
   const width=video.videoWidth,height=video.videoHeight;
   if(!box||!width||!height) return {ok:false,message:"Camera is still focusing. Hold still for a moment."};
   if(result.score<0.55) return {ok:false,message:"Face not clear yet. Move into better light and face the camera."};
+  if(!result.eyes?.visible) return {ok:false,message:"Both eyes are not clearly visible. Face the camera and move hair or objects away from your eyes."};
+  if(!result.eyes.open) return {ok:false,message:"Please open both eyes and look towards the camera."};
   if(box.width<width*0.18 || box.height<height*0.20)
     return {ok:false,message:"Move a little closer so your face fills more of the frame."};
   const cx=(box.x+box.width/2)/width;
@@ -300,8 +341,8 @@ async function scanLoop() {
         if(distance<=MATCH_LIMIT){
           matchStreak++;
           status(matchStreak>=REQUIRED_MATCH_FRAMES
-            ?"FACE MATCH CONFIRMED · OPENING THURSDAY…"
-            :"FACE MATCH FOUND · CHECKING CONSISTENCY "+matchStreak+"/"+REQUIRED_MATCH_FRAMES);
+            ?"FACE + EYES VERIFIED · OPENING THURSDAY…"
+            :"FACE + EYES FOUND · CHECKING CONSISTENCY "+matchStreak+"/"+REQUIRED_MATCH_FRAMES);
           if(matchStreak>=REQUIRED_MATCH_FRAMES){
             scanBusy=false;
             await unlock();
@@ -328,7 +369,7 @@ async function beginEnrollment() {
   if(!cameraStream) await startCamera();
   isEnrolling=true;
   setButtons();
-  status("ENROLLING · KEEP YOUR FACE CENTRED AND MOVE NATURALLY…");
+  status("ENROLLING · KEEP BOTH EYES OPEN, VISIBLE AND YOUR FACE CENTRED…");
   const samples=[];
   try{
     for(let i=0;i<ENROLL_SAMPLE_COUNT;i++){
