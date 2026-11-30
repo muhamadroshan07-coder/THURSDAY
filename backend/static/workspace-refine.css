@@ -170,3 +170,24 @@ body.thursday-chat-closed #conversationView.conversation{transform:translateX(ca
   .provider-route-field label{font-size:6px;letter-spacing:.5px}
   #providerSelect,#modelSelect{font-size:7px;padding-inline:5px}
 }
+
+/* Transparent THURSDAY home orb: no panel, no badge, page stays visible */
+#coreWrap.core-wrap,#coreWrap.core-wrap:hover{
+ background:transparent!important;background-color:transparent!important;
+ border:0!important;border-radius:0!important;box-shadow:none!important;
+}
+#coreWrap .orb-stage{background:transparent!important;border:0!important;box-shadow:none!important}
+#coreWrap .orb-stage::before,#coreWrap .orb-stage::after{display:none!important}
+#coreWrap .orb-state-chip{display:none!important}
+#coreWrap #thursdayGlobe{background:transparent!important}
+.voice-transcript{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
+.voice-transcript-state{color:#ffbd70!important;text-shadow:0 0 8px rgba(255,166,77,.35)!important}
+
+/* Inline research charts */
+.thursday-research-chart{margin:16px 0 6px;padding:10px 0 4px;border:0;background:transparent;max-width:100%;color:#e7ecec}
+.thursday-research-chart figcaption{font:600 13px "DM Sans",sans-serif;color:#f1c184;margin-bottom:10px}
+.thursday-research-chart svg{display:block;width:100%;height:auto;max-height:340px;overflow:visible}
+.thursday-research-chart .chart-axis-label{font:10px "DM Sans",sans-serif;color:#9eafb4}
+.thursday-research-chart .chart-note{font:10px/1.5 "DM Sans",sans-serif;color:#9eafb4;margin:6px 0}
+.thursday-research-chart .chart-sources{display:flex;flex-wrap:wrap;gap:8px 14px}
+.thursday-research-chart .chart-sources a{font:10px "DM Sans",sans-serif;color:#f0b36c;text-decoration:underline;text-underline-offset:2px}
