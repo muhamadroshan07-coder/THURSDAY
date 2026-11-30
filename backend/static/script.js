@@ -4,6 +4,7 @@ const $ = id => document.getElementById(id);
 const cfg = window.THURSDAY_CONFIG || {};
 const providerNames = {aimlapi:"AI/ML API",groq:"GROQ",openrouter:"OPENROUTER",requesty:"REQUESTY",vercel:"VERCEL AI GATEWAY",ollama:"OLLAMA"};
 const MODEL_PREFERENCES_KEY = "thursday.ai.model-preferences.v1";
+const PROVIDER_PREFERENCE_KEY = "thursday.ai.provider-preference.v1";
 const fallbackModels = {
   aimlapi:"gpt-4o",
   groq:"llama-3.3-70b-versatile",
@@ -678,6 +679,20 @@ function syncModelControl(){
     }
   }
 }
+function saveProviderPreference(){
+  const selector=$("providerSelect");
+  if(!selector)return;
+  try{localStorage.setItem(PROVIDER_PREFERENCE_KEY,selector.value);}catch(_){}
+  syncModelControl();
+}
+function restoreProviderPreference(){
+  const selector=$("providerSelect");
+  if(!selector)return;
+  try{
+    const saved=localStorage.getItem(PROVIDER_PREFERENCE_KEY)||"";
+    selector.value=Array.from(selector.options).some(option=>option.value===saved)?saved:"openrouter";
+  }catch(_){selector.value="openrouter";}
+}
 function saveModelPreference(){
   const input=$("modelSelect"), selector=$("providerSelect");
   if(!input||!selector)return;
@@ -1240,7 +1255,8 @@ if("speechSynthesis" in window){
 }
 applyReplyStyle(replyStyle);
 refreshVoiceOptions();
-$("providerSelect").addEventListener("change",syncModelControl);
+restoreProviderPreference();
+$("providerSelect").addEventListener("change",saveProviderPreference);
 $("modelSelect").addEventListener("change",saveModelPreference);
 syncModelControl();
 async function initSupabase(){
