@@ -1,42 +1,21 @@
 (() => {
 "use strict";
+
 const $ = (id) => document.getElementById(id);
 const cfg = window.THURSDAY_CONFIG || {};
-const DB_NAME = "THURSDAY_LOCAL_IDENTITY";
-const STORE_NAME = "face_profile";
-const PROFILE_KEY = "boss";
-const MODEL_URL = "https://cdn.jsdelivr.net/gh/cgarciagl/face-api.js@0.22.2/weights";
-const MATCH_LIMIT = 0.54;
-const EYE_OPEN_EAR_MIN = 0.16;
-const ENROLL_SAMPLE_COUNT = 9;
-const REQUIRED_MATCH_FRAMES = 3;
-const FACE_DETECTOR_SIZE = 160;
-const SCAN_INTERVAL_MS = 80;
-const ENROLL_SAMPLE_DELAY_MS = 240;
-const qualityCanvas = document.createElement("canvas");
-qualityCanvas.width = 32;
-qualityCanvas.height = 24;
-const qualityContext = qualityCanvas.getContext("2d",{willReadFrequently:true});
+const DB_NAME = "THURSDAY_PASSKEY_GATE";
+const STORE_NAME = "credentials";
+const PROFILE_KEY = "primary";
+const RP_ID = window.location.hostname;
 const app = $("thursdayApp");
 const gate = $("identityGate");
-const video = $("faceVideo");
 
 let supabase = null;
+let dbPromise = null;
 let resolveAuthReady;
 let resolved = false;
-let cameraStream = null;
-let scanTimer = null;
-let scanBusy = false;
-let modelsReady = false;
-let modelsPromise = null;
-let detectorOptions = null;
-let faceCheckStartedAt = 0;
-let prefetchedDetection = null;
-let savedDescriptor = null;
-let savedTemplates = [];
-let matchStreak = 0;
-let dbPromise = null;
-let isEnrolling = false;
+let savedCredential = null;
+let busy = false;
 
 window.THURSDAY_AUTH_READY = new Promise((resolve) => { resolveAuthReady = resolve; });
 
@@ -45,440 +24,423 @@ function release(client) {
   resolved = true;
   resolveAuthReady(client || null);
 }
+
 function status(message, isError = false) {
   const node = $("identityStatus");
   node.textContent = message;
   node.dataset.error = isError ? "true" : "false";
 }
-function setButtons({camera=false,enroll=false,retry=false,reset=false}={}) {
-  $("cameraButton").hidden = !camera;
-  $("enrollFace").hidden = !enroll;
-  $("retryFace").hidden = !retry;
-  $("resetFace").hidden = !reset;
+
+function setButtons({create=false,unlock=false,remove=false}={}) {
+  $("createPasskeyButton").hidden = !create;
+  $("unlockPasskeyButton").hidden = !unlock;
+  $("removePasskeyButton").hidden = !remove;
 }
+
+function setBusy(value) {
+  busy = value;
+  ["createPasskeyButton","unlockPasskeyButton","removePasskeyButton"].forEach((id) => {
+    const button = $(id);
+    if (button) button.disabled = value;
+  });
+}
+
+function bytesToBase64Url(value) {
+  const bytes = value instanceof Uint8Array ? value : new Uint8Array(value);
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 1) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+
+function base64UrlToBytes(value) {
+  const padded = String(value).replace(/-/g,"+").replace(/_/g,"/");
+  const binary = atob(padded + "=".repeat((4 - padded.length % 4) % 4));
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+function randomBytes(length=32) {
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
+  return bytes;
+}
+
+function concatBytes(...arrays) {
+  const length = arrays.reduce((sum,array) => sum + array.length,0);
+  const result = new Uint8Array(length);
+  let offset = 0;
+  arrays.forEach((array) => {
+    result.set(array,offset);
+    offset += array.length;
+  });
+  return result;
+}
+
 function openDatabase() {
   if (dbPromise) return dbPromise;
   dbPromise = new Promise((resolve,reject) => {
-    if (!("indexedDB" in window)) return reject(new Error("This browser cannot store a local face profile."));
+    if (!("indexedDB" in window)) {
+      reject(new Error("This browser cannot store the passkey's public credential information."));
+      return;
+    }
     const request = indexedDB.open(DB_NAME,1);
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains(STORE_NAME)) db.createObjectStore(STORE_NAME);
     };
     request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error || new Error("Could not open local face storage."));
+    request.onerror = () => reject(request.error || new Error("Could not open local passkey storage."));
   });
   return dbPromise;
 }
-async function readProfile() {
+
+async function readCredential() {
   const db = await openDatabase();
   return new Promise((resolve,reject) => {
-    const tx=db.transaction(STORE_NAME,"readonly");
-    const request=tx.objectStore(STORE_NAME).get(PROFILE_KEY);
-    request.onsuccess=()=>resolve(request.result || null);
-    request.onerror=()=>reject(request.error || new Error("Could not read the local face profile."));
+    const tx = db.transaction(STORE_NAME,"readonly");
+    const request = tx.objectStore(STORE_NAME).get(PROFILE_KEY);
+    request.onsuccess = () => resolve(request.result || null);
+    request.onerror = () => reject(request.error || new Error("Could not read the saved passkey."));
   });
 }
-async function writeProfile(descriptor,templates) {
-  const db=await openDatabase();
-  return new Promise((resolve,reject)=>{
-    const tx=db.transaction(STORE_NAME,"readwrite");
-    // Store numeric face descriptors only. Camera frames are never written.
-    tx.objectStore(STORE_NAME).put({
-      descriptor:Array.from(descriptor),
-      templates:templates.map(item=>Array.from(item)),
-      createdAt:new Date().toISOString(),
-      profileVersion:2
-    },PROFILE_KEY);
-    tx.oncomplete=()=>resolve();
-    tx.onerror=()=>reject(tx.error || new Error("Could not save the local face profile."));
+
+async function saveCredential(record) {
+  const db = await openDatabase();
+  return new Promise((resolve,reject) => {
+    const tx = db.transaction(STORE_NAME,"readwrite");
+    tx.objectStore(STORE_NAME).put(record,PROFILE_KEY);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error("Could not save the passkey on this browser."));
+    tx.onabort = () => reject(tx.error || new Error("Saving the passkey was interrupted."));
   });
 }
-function restoreProfile(profile) {
-  savedDescriptor=Array.isArray(profile?.descriptor)?profile.descriptor:null;
-  savedTemplates=Array.isArray(profile?.templates)&&profile.templates.length
-    ?profile.templates.filter(item=>Array.isArray(item)&&item.length===128)
-    :(savedDescriptor?[savedDescriptor]:[]);
-  if(!savedDescriptor&&savedTemplates.length){
-    savedDescriptor=savedTemplates[0];
-  }
-}
-async function deleteProfile() {
-  const db=await openDatabase();
-  return new Promise((resolve,reject)=>{
-    const tx=db.transaction(STORE_NAME,"readwrite");
+
+async function deleteCredential() {
+  const db = await openDatabase();
+  return new Promise((resolve,reject) => {
+    const tx = db.transaction(STORE_NAME,"readwrite");
     tx.objectStore(STORE_NAME).delete(PROFILE_KEY);
-    tx.oncomplete=()=>resolve();
-    tx.onerror=()=>reject(tx.error || new Error("Could not reset the local face profile."));
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error("Could not remove the saved passkey link."));
   });
 }
-function stopCamera() {
-  if(scanTimer) window.clearTimeout(scanTimer);
-  scanTimer=null;
-  if(cameraStream) cameraStream.getTracks().forEach(track=>track.stop());
-  cameraStream=null;
-  video.srcObject=null;
+
+function requirePasskeySupport() {
+  if (!window.isSecureContext || !window.PublicKeyCredential || !navigator.credentials) {
+    throw new Error("Passkeys are not available in this browser context. Open THURSDAY using its HTTPS website in a current browser.");
+  }
+  if (!crypto?.subtle) {
+    throw new Error("Secure cryptography is unavailable. Update your browser and try again.");
+  }
 }
-async function loadModels() {
-  if(modelsReady) return;
-  if(modelsPromise) return modelsPromise;
-  if(!window.faceapi) throw new Error("The face-matching library did not load. Refresh the page and try again.");
-  modelsPromise=(async()=>{
-    status("LOADING FACE MODELS · OPTIMIZED LOCAL MATCHING…");
-    detectorOptions = new faceapi.TinyFaceDetectorOptions({inputSize:FACE_DETECTOR_SIZE,scoreThreshold:0.55});
-    const nets=[
-      faceapi.nets.tinyFaceDetector,
-      faceapi.nets.faceLandmark68TinyNet,
-      faceapi.nets.faceRecognitionNet
-    ];
-    await Promise.all(nets.map(net=>net.isLoaded?Promise.resolve():net.loadFromUri(MODEL_URL)));
-    modelsReady=true;
-  })();
+
+async function validateClientData(response,expectedType,challenge) {
+  let data;
   try {
-    await modelsPromise;
-  } catch(error) {
-    modelsPromise=null;
-    throw error;
+    data = JSON.parse(new TextDecoder().decode(response.clientDataJSON));
+  } catch (_) {
+    throw new Error("The passkey response could not be read. Please try again.");
   }
-}
-async function startCamera() {
-  if(cameraStream) return;
-  if(!navigator.mediaDevices?.getUserMedia) {
-    throw new Error("Camera access requires HTTPS and a supported browser.");
+  if (data.type !== expectedType ||
+      data.challenge !== bytesToBase64Url(challenge) ||
+      data.origin !== window.location.origin ||
+      data.crossOrigin === true) {
+    throw new Error("The passkey response did not match this THURSDAY website. Try again from the original tab.");
   }
-  status("REQUESTING CAMERA PERMISSION…");
-  cameraStream=await navigator.mediaDevices.getUserMedia({
-    audio:false,
-    video:{facingMode:{ideal:"user"},width:{ideal:640},height:{ideal:480},frameRate:{ideal:30,max:30}}
-  });
-  video.srcObject=cameraStream;
-  await video.play();
-  status("CAMERA READY · FAST LOCAL FACE CHECK ACTIVE…");
+  return new Uint8Array(response.clientDataJSON);
 }
-async function detectOneFace() {
-  if(!modelsReady || video.readyState<2 || !video.videoWidth) return null;
-  const detections=await faceapi
-    .detectAllFaces(video,detectorOptions || new faceapi.TinyFaceDetectorOptions({inputSize:FACE_DETECTOR_SIZE,scoreThreshold:0.55}))
-    .withFaceLandmarks(true)
-    .withFaceDescriptors();
-  if(detections.length!==1) return {count:detections.length};
-  const item=detections[0];
-  const box=item.detection.box;
-  const eyes=inspectEyes(item.landmarks,box);
-  return {
-    count:1,
-    descriptor:item.descriptor,
-    box,
-    score:item.detection.score,
-    eyes
-  };
-}
-function pointDistance(a,b) {
-  return Math.hypot(a.x-b.x,a.y-b.y);
-}
-function measureEye(points,faceBox) {
-  if(!Array.isArray(points)||points.length!==6||points.some(point=>!Number.isFinite(point?.x)||!Number.isFinite(point?.y))) {
-    return {visible:false,open:false,ear:0,centerX:0};
+
+async function validateAuthenticatorData(authenticatorData) {
+  const data = new Uint8Array(authenticatorData);
+  if (data.length < 37) throw new Error("The device returned incomplete passkey verification data.");
+  const expectedRpHash = new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(RP_ID)));
+  for (let i = 0; i < 32; i += 1) {
+    if (data[i] !== expectedRpHash[i]) throw new Error("This passkey belongs to a different website.");
   }
-  const width=pointDistance(points[0],points[3]);
-  if(!width) return {visible:false,open:false,ear:0,centerX:0};
-  const ear=(pointDistance(points[1],points[5])+pointDistance(points[2],points[4]))/(2*width);
-  const centerX=points.reduce((sum,point)=>sum+point.x,0)/points.length;
-  const centerY=points.reduce((sum,point)=>sum+point.y,0)/points.length;
-  const insideFrame=points.every(point=>point.x>=0&&point.y>=0&&point.x<=video.videoWidth&&point.y<=video.videoHeight);
-  const insideFace=points.every(point=>
-    point.x>=faceBox.x-faceBox.width*0.08&&
-    point.x<=faceBox.x+faceBox.width*1.08&&
-    point.y>=faceBox.y-faceBox.height*0.08&&
-    point.y<=faceBox.y+faceBox.height*0.58
-  );
-  const visible=insideFrame&&insideFace&&width>=faceBox.width*0.035&&width<=faceBox.width*0.34;
-  return {visible,open:visible&&ear>=EYE_OPEN_EAR_MIN,ear,centerX,centerY};
-}
-function inspectEyes(landmarks,faceBox) {
-  const positions=landmarks?.positions||[];
-  if(positions.length<48||!faceBox) return {visible:false,open:false};
-  const left=measureEye(positions.slice(36,42),faceBox);
-  const right=measureEye(positions.slice(42,48),faceBox);
-  const separated=left.visible&&right.visible&&Math.abs(left.centerX-right.centerX)>=faceBox.width*0.12;
-  return {
-    visible:Boolean(separated),
-    open:Boolean(separated&&left.open&&right.open),
-    leftEar:left.ear,
-    rightEar:right.ear
-  };
-}
-async function warmUpFaceDetection() {
-  // Run one real camera frame through the models while they are fresh.
-  // Reuse its result as the first scan so warm-up does not add a wasted scan.
-  const deadline=Date.now()+1200;
-  while(video.readyState<2 && Date.now()<deadline) await delay(60);
-  if(video.readyState>=2 && video.videoWidth) {
-    status("CAMERA READY · OPTIMIZING FIRST FACE SCAN…");
-    prefetchedDetection=await detectOneFace();
+  const flags = data[32];
+  const userPresent = (flags & 0x01) !== 0;
+  const userVerified = (flags & 0x04) !== 0;
+  if (!userPresent || !userVerified) {
+    throw new Error("Your device did not confirm local user verification. Try again and complete its Touch ID, Windows Hello, or PIN prompt.");
   }
+  const signCount = new DataView(data.buffer,data.byteOffset + 33,4).getUint32(0,false);
+  return {data,signCount};
 }
-function descriptorDistance(a,b) {
-  if(!a || !b || a.length!==b.length) return Infinity;
-  let sum=0;
-  for(let i=0;i<a.length;i++) {
-    const delta=a[i]-b[i];
-    sum+=delta*delta;
-  }
-  return Math.sqrt(sum);
-}
-function frameQuality(result) {
-  if(!result || result.count!==1) return {ok:false,message:"Keep only one face in the camera frame."};
-  const box=result.box;
-  const width=video.videoWidth,height=video.videoHeight;
-  if(!box||!width||!height) return {ok:false,message:"Camera is still focusing. Hold still for a moment."};
-  if(result.score<0.55) return {ok:false,message:"Face not clear yet. Move into better light and face the camera."};
-  if(!result.eyes?.visible) return {ok:false,message:"Both eyes are not clearly visible. Face the camera and move hair or objects away from your eyes."};
-  if(!result.eyes.open) return {ok:false,message:"Please open both eyes and look towards the camera."};
-  if(box.width<width*0.18 || box.height<height*0.20)
-    return {ok:false,message:"Move a little closer so your face fills more of the frame."};
-  const cx=(box.x+box.width/2)/width;
-  const cy=(box.y+box.height/2)/height;
-  if(cx<0.18||cx>0.82||cy<0.16||cy>0.86)
-    return {ok:false,message:"Centre your face inside the camera guide."};
-  try{
-    if(qualityContext){
-      qualityContext.drawImage(video,0,0,qualityCanvas.width,qualityCanvas.height);
-      const pixels=qualityContext.getImageData(0,0,qualityCanvas.width,qualityCanvas.height).data;
-      let total=0;
-      for(let i=0;i<pixels.length;i+=4){
-        total+=0.2126*pixels[i]+0.7152*pixels[i+1]+0.0722*pixels[i+2];
-      }
-      const brightness=total/(pixels.length/4);
-      if(brightness<34)return {ok:false,message:"The camera looks too dark. Turn on a light in front of you."};
-      if(brightness>232)return {ok:false,message:"The image is too bright. Avoid strong light directly behind you."};
+
+function derEcdsaToRaw(signature) {
+  const bytes = new Uint8Array(signature);
+  let offset = 0;
+  const readLength = () => {
+    let length = bytes[offset++];
+    if (length & 0x80) {
+      const count = length & 0x7f;
+      if (!count || count > 2 || offset + count > bytes.length) throw new Error("Unsupported passkey signature format.");
+      length = 0;
+      for (let i = 0; i < count; i += 1) length = (length << 8) | bytes[offset++];
     }
-  }catch(_){}
-  return {ok:true,message:"Face position and lighting look good."};
+    return length;
+  };
+  if (bytes[offset++] !== 0x30) throw new Error("The passkey signature format was not recognised.");
+  const sequenceLength = readLength();
+  if (offset + sequenceLength !== bytes.length || bytes[offset++] !== 0x02) throw new Error("The passkey signature was incomplete.");
+  let rLength = readLength();
+  let r = bytes.slice(offset,offset + rLength);
+  offset += rLength;
+  if (bytes[offset++] !== 0x02) throw new Error("The passkey signature was incomplete.");
+  let sLength = readLength();
+  let s = bytes.slice(offset,offset + sLength);
+  offset += sLength;
+  if (offset !== bytes.length) throw new Error("The passkey signature contained unexpected data.");
+  if (r.length > 32 && r[0] === 0) r = r.slice(1);
+  if (s.length > 32 && s[0] === 0) s = s.slice(1);
+  if (!r.length || !s.length || r.length > 32 || s.length > 32) throw new Error("The passkey signature size was not supported.");
+  const raw = new Uint8Array(64);
+  raw.set(r,32-r.length);
+  raw.set(s,64-s.length);
+  return raw;
 }
-function averageDescriptors(samples) {
-  if(!samples.length)throw new Error("No face samples were captured.");
-  return samples[0].map((_,index)=>samples.reduce((sum,row)=>sum+row[index],0)/samples.length);
-}
-function profileDistance(descriptor) {
-  const candidates=(savedTemplates.length?savedTemplates:(savedDescriptor?[savedDescriptor]:[]))
-    .map(item=>descriptorDistance(item,descriptor)).filter(Number.isFinite).sort((a,b)=>a-b);
-  if(!candidates.length)return Infinity;
-  const closest=candidates.slice(0,Math.min(2,candidates.length));
-  return closest.reduce((sum,value)=>sum+value,0)/closest.length;
-}
-function delay(ms) { return new Promise(resolve=>window.setTimeout(resolve,ms)); }
 
 async function ensureCloudSession() {
-  if(!cfg.supabaseUrl || !cfg.supabasePublishableKey || !window.supabase?.createClient) {
-    throw new Error("THURSDAY's cloud settings are missing. The face check passed, but the assistant session cannot start yet.");
+  if (!cfg.supabaseUrl || !cfg.supabasePublishableKey || !window.supabase?.createClient) {
+    throw new Error("THURSDAY's cloud settings are missing. The passkey worked, but the assistant session cannot start yet.");
   }
-  if(!supabase) {
-    supabase=window.supabase.createClient(cfg.supabaseUrl,cfg.supabasePublishableKey,{
+  if (!supabase) {
+    supabase = window.supabase.createClient(cfg.supabaseUrl,cfg.supabasePublishableKey,{
       auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}
     });
   }
-  const {data,error}=await supabase.auth.getSession();
-  if(error) throw error;
-  if(!data.session) {
-    const {data:authData,error:authError}=await supabase.auth.signInAnonymously();
-    if(authError) throw authError;
-    if(!authData.session) throw new Error("THURSDAY could not create its private local workspace session.");
+  const {data,error} = await supabase.auth.getSession();
+  if (error) throw error;
+  if (!data.session) {
+    const {data:authData,error:authError} = await supabase.auth.signInAnonymously();
+    if (authError) throw authError;
+    if (!authData.session) throw new Error("THURSDAY could not create its private workspace session.");
   }
   return supabase;
 }
-async function unlock() {
-  stopCamera();
-  const verifiedIn = faceCheckStartedAt ? Math.max(0,Math.round((Date.now()-faceCheckStartedAt)/100)/10) : null;
-  status("FACE VERIFIED"+(verifiedIn===null?"":" IN "+verifiedIn+"s")+" · OPENING THURSDAY");
-  $("authTitle").textContent="Access granted.";
-  $("authMessage").textContent="Welcome home, Boss.";
+
+async function completeUnlock() {
+  status("PASSKEY VERIFIED · OPENING THURSDAY…");
+  $("authTitle").textContent = "Access granted.";
+  $("authMessage").textContent = "Your device verified your passkey.";
   gate.classList.add("identity-success");
-  window.THURSDAY_IDENTITY={displayName:"Boss"};
+  window.THURSDAY_IDENTITY = {displayName:"Boss"};
   try {
     await ensureCloudSession();
-    window.THURSDAY_AUTH_CLIENT=supabase;
-    window.setTimeout(()=>{
-      gate.hidden=true;
-      app.hidden=false;
-      app.inert=false;
+    window.THURSDAY_AUTH_CLIENT = supabase;
+    window.setTimeout(() => {
+      gate.hidden = true;
+      app.hidden = false;
+      app.inert = false;
       app.setAttribute("aria-hidden","false");
       release(supabase);
-      window.THURSDAY_UNLOCKED=true;
+      window.THURSDAY_UNLOCKED = true;
       window.dispatchEvent(new CustomEvent("thursday:unlocked"));
-    },850);
-  } catch(error) {
+    },250);
+  } catch (error) {
     status(error.message || "THURSDAY could not open its cloud session.",true);
-    $("authTitle").textContent="Face recognised.";
-    $("authMessage").textContent="Your face matched, but THURSDAY's cloud session is not available.";
-    setButtons({retry:true,reset:Boolean(savedDescriptor)});
+    $("authTitle").textContent = "Passkey verified.";
+    $("authMessage").textContent = "The device check passed, but the THURSDAY cloud session is unavailable.";
+    setButtons({unlock:true,remove:Boolean(savedCredential)});
   }
 }
-async function scanLoop() {
-  if(!cameraStream || !savedDescriptor || isEnrolling || scanBusy) return;
-  scanBusy=true;
+
+async function createPasskey() {
+  if (busy) return;
+  setBusy(true);
   try {
-    const result=prefetchedDetection!==null
-      ?(prefetchedDetection===false?null:prefetchedDetection)
-      :await detectOneFace();
-    prefetchedDetection=false;
-    if(!result) {
-      status("CAMERA STARTING · POSITION YOUR FACE IN THE GUIDE…");
-      matchStreak=0;
-    } else if(result.count===0) {
-      status("NO FACE FOUND · LOOK TOWARDS THE CAMERA.");
-      matchStreak=0;
-    } else if(result.count>1) {
-      status("MORE THAN ONE FACE FOUND · PLEASE SCAN ALONE.");
-      matchStreak=0;
-    } else {
-      const quality=frameQuality(result);
-      if(!quality.ok){
-        status(quality.message);
-        matchStreak=0;
-      }else{
-        const distance=profileDistance(result.descriptor);
-        if(distance<=MATCH_LIMIT){
-          matchStreak++;
-          status(matchStreak>=REQUIRED_MATCH_FRAMES
-            ?"FACE + EYES VERIFIED · OPENING THURSDAY…"
-            :"FACE + EYES FOUND · CHECKING CONSISTENCY "+matchStreak+"/"+REQUIRED_MATCH_FRAMES);
-          if(matchStreak>=REQUIRED_MATCH_FRAMES){
-            scanBusy=false;
-            await unlock();
-            return;
-          }
-        }else{
-          matchStreak=0;
-          status("THAT FACE DIDN'T MATCH THE SAVED PROFILE. TRY AGAIN IN GOOD LIGHT.");
-          setButtons({retry:true,reset:true});
+    requirePasskeySupport();
+    status("OPENING YOUR DEVICE'S PASSKEY SETUP…");
+    const challenge = randomBytes(32);
+    const userId = randomBytes(16);
+    const credential = await navigator.credentials.create({
+      publicKey:{
+        challenge,
+        rp:{name:"THURSDAY",id:RP_ID},
+        user:{
+          id:userId,
+          name:"boss@thursday.local",
+          displayName:"THURSDAY user"
+        },
+        pubKeyCredParams:[{type:"public-key",alg:-7}],
+        timeout:60000,
+        attestation:"none",
+        authenticatorSelection:{
+          residentKey:"required",
+          requireResidentKey:true,
+          userVerification:"required"
         }
       }
+    });
+    if (!credential || credential.type !== "public-key") throw new Error("Your device did not create a passkey.");
+    const response = credential.response;
+    const clientData = await validateClientData(response,"webauthn.create",challenge);
+    const authDataRaw = typeof response.getAuthenticatorData === "function"
+      ? response.getAuthenticatorData()
+      : null;
+    if (!authDataRaw) throw new Error("This browser cannot read the passkey verification result. Please update it and try again.");
+    const authData = await validateAuthenticatorData(authDataRaw);
+    const publicKey = typeof response.getPublicKey === "function" ? response.getPublicKey() : null;
+    const publicKeyAlgorithm = typeof response.getPublicKeyAlgorithm === "function" ? response.getPublicKeyAlgorithm() : null;
+    if (!publicKey || publicKeyAlgorithm !== -7) {
+      throw new Error("This browser did not expose a supported passkey public key. Update your browser or use a modern Chrome, Edge, or Safari version.");
     }
-  }catch(error){
-    matchStreak=0;
-    status(error.message || "Face check failed. Please try again.",true);
-  }finally{
-    scanBusy=false;
-    if(cameraStream && savedDescriptor && !isEnrolling && !gate.hidden){
-      scanTimer=window.setTimeout(scanLoop,SCAN_INTERVAL_MS);
-    }
-  }
-}
-async function beginEnrollment() {
-  if(!cameraStream) await startCamera();
-  isEnrolling=true;
-  setButtons();
-  status("ENROLLING · KEEP BOTH EYES OPEN, VISIBLE AND YOUR FACE CENTRED…");
-  const samples=[];
-  try{
-    for(let i=0;i<ENROLL_SAMPLE_COUNT;i++){
-      await delay(ENROLL_SAMPLE_DELAY_MS);
-      const result=await detectOneFace();
-      if(!result || result.count!==1){
-        throw new Error(result?.count>1
-          ?"Only one face should be visible during enrolment."
-          :"No clear face found. Centre your face and improve the lighting.");
-      }
-      const quality=frameQuality(result);
-      if(!quality.ok)throw new Error(quality.message+" Then select Register again.");
-      samples.push(Array.from(result.descriptor));
-      status("ENROLLING YOUR FACE · SAMPLE "+(i+1)+"/"+ENROLL_SAMPLE_COUNT);
-    }
-    const average=averageDescriptors(samples);
-    const deviations=samples.map(sample=>descriptorDistance(average,sample)).sort((a,b)=>a-b);
-    const medianDeviation=deviations[Math.floor(deviations.length/2)];
-    if(medianDeviation>0.48)
-      throw new Error("Your face changed too much between samples. Keep your head facing the camera and enrol again.");
-    // Keep a few local templates to handle small natural changes in expression and angle.
-    const templates=samples.filter((_,index)=>index%2===0);
-    await writeProfile(average,templates);
-    savedDescriptor=average;
-    savedTemplates=templates;
-    isEnrolling=false;
-    matchStreak=0;
-    status("FACE PROFILE SAVED ON THIS DEVICE · VERIFYING MATCH…");
-    setButtons({reset:true});
-    scanLoop();
-  }catch(error){
-    isEnrolling=false;
-    status(error.message || "Face enrolment failed. Please try again.",true);
-    setButtons({enroll:true,retry:true,reset:Boolean(savedDescriptor)});
-  }
-}
-async function startOrRetry() {
-  faceCheckStartedAt=Date.now();
-  $("cameraButton").disabled=true;
-  $("retryFace").disabled=true;
-  try {
-    await Promise.all([loadModels(),startCamera()]);
-    await warmUpFaceDetection();
-    if(savedDescriptor) {
-      status("CAMERA READY · LOOKING FOR YOUR ENROLLED FACE…");
-      setButtons({reset:true});
-      scanLoop();
-    } else {
-      status("CAMERA READY · ENROL YOUR FACE ONCE.");
-      setButtons({enroll:true});
-    }
-  } catch(error) {
-    status(error.message || "Camera could not start.",true);
-    setButtons({camera:true,retry:true,reset:Boolean(savedDescriptor)});
+    await saveCredential({
+      credentialId:bytesToBase64Url(credential.rawId),
+      publicKey:bytesToBase64Url(publicKey),
+      userId:bytesToBase64Url(userId),
+      signCount:authData.signCount,
+      createdAt:new Date().toISOString(),
+      rpId:RP_ID,
+      origin:window.location.origin,
+      format:"webauthn-es256-v1"
+    });
+    savedCredential = await readCredential();
+    await completeUnlock();
+  } catch (error) {
+    status(explainPasskeyError(error),true);
+    if (savedCredential) setButtons({unlock:true,remove:true});
+    else setButtons({create:true});
   } finally {
-    $("cameraButton").disabled=false;
-    $("retryFace").disabled=false;
+    setBusy(false);
   }
 }
+
+function explainPasskeyError(error) {
+  if (error?.name === "NotAllowedError") return "Passkey setup was cancelled or timed out. Select Create Passkey and complete the device prompt.";
+  if (error?.name === "InvalidStateError") return "A passkey may already exist on this device. Try Verify with Passkey.";
+  if (error?.name === "NotSupportedError") return "This device or browser does not support the requested passkey type.";
+  if (error?.name === "SecurityError") return "The passkey request was blocked for this website. Open THURSDAY on its HTTPS address.";
+  return error?.message || "Passkey setup failed. Please try again.";
+}
+
+async function unlockWithPasskey() {
+  if (busy) return;
+  setBusy(true);
+  try {
+    requirePasskeySupport();
+    if (!savedCredential || savedCredential.rpId !== RP_ID || savedCredential.origin !== window.location.origin) {
+      throw new Error("No passkey is linked to this browser for this THURSDAY address. Create a passkey first.");
+    }
+    status("WAITING FOR YOUR DEVICE TO VERIFY THE PASSKEY…");
+    const challenge = randomBytes(32);
+    const credential = await navigator.credentials.get({
+      publicKey:{
+        challenge,
+        rpId:RP_ID,
+        allowCredentials:[{
+          type:"public-key",
+          id:base64UrlToBytes(savedCredential.credentialId)
+        }],
+        userVerification:"required",
+        timeout:60000
+      }
+    });
+    if (!credential || credential.type !== "public-key" ||
+        bytesToBase64Url(credential.rawId) !== savedCredential.credentialId) {
+      throw new Error("The selected passkey did not match the THURSDAY credential saved in this browser.");
+    }
+    const response = credential.response;
+    const clientData = await validateClientData(response,"webauthn.get",challenge);
+    const authData = await validateAuthenticatorData(response.authenticatorData);
+    if (response.userHandle && bytesToBase64Url(response.userHandle) !== savedCredential.userId) {
+      throw new Error("The passkey returned a different THURSDAY user identity.");
+    }
+    const clientDataHash = new Uint8Array(await crypto.subtle.digest("SHA-256",clientData));
+    const signedData = concatBytes(authData.data,clientDataHash);
+    const publicKey = await crypto.subtle.importKey(
+      "spki",
+      base64UrlToBytes(savedCredential.publicKey),
+      {name:"ECDSA",namedCurve:"P-256"},
+      false,
+      ["verify"]
+    );
+    const rawSignature = derEcdsaToRaw(response.signature);
+    const valid = await crypto.subtle.verify(
+      {name:"ECDSA",hash:"SHA-256"},
+      publicKey,
+      rawSignature,
+      signedData
+    );
+    if (!valid) throw new Error("Passkey signature verification failed. Try again with the saved passkey.");
+    const newSignCount = authData.signCount;
+    if (savedCredential.signCount && newSignCount && newSignCount <= savedCredential.signCount) {
+      throw new Error("This passkey response could not be confirmed as fresh. Retry the device prompt.");
+    }
+    savedCredential.signCount = Math.max(savedCredential.signCount || 0,newSignCount || 0);
+    await saveCredential(savedCredential);
+    await completeUnlock();
+  } catch (error) {
+    status(explainPasskeyError(error),true);
+    setButtons({unlock:Boolean(savedCredential),create:!savedCredential,remove:Boolean(savedCredential)});
+  } finally {
+    setBusy(false);
+  }
+}
+
 async function lock() {
-  if(!supabase) return;
-  window.THURSDAY_UNLOCKED=false;
+  window.THURSDAY_UNLOCKED = false;
   window.dispatchEvent(new CustomEvent("thursday:locked"));
-  app.hidden=true;
-  app.inert=true;
+  app.hidden = true;
+  app.inert = true;
   app.setAttribute("aria-hidden","true");
-  gate.hidden=false;
+  gate.hidden = false;
   gate.classList.remove("identity-success");
-  $("authTitle").textContent="Welcome home, Boss.";
-  $("authMessage").textContent="THURSDAY is checking your enrolled face on this device.";
-  matchStreak=0;
-  try {
-    if(!savedDescriptor) restoreProfile(await readProfile());
-    await startOrRetry();
-  } catch(error) {
-    status(error.message || "Could not reopen the face check.",true);
-    setButtons({camera:true,enroll:!savedDescriptor,reset:Boolean(savedDescriptor)});
-  }
+  $("authTitle").textContent = "Welcome back.";
+  $("authMessage").textContent = "Verify with the passkey saved for this browser.";
+  setButtons({unlock:Boolean(savedCredential),create:!savedCredential,remove:Boolean(savedCredential)});
+  status(savedCredential ? "THURSDAY IS LOCKED · PASSKEY READY." : "NO PASSKEY IS LINKED TO THIS BROWSER.");
 }
+
 async function boot() {
-  status("STARTING LOCAL FACE CHECK…");
   try {
-    restoreProfile(await readProfile());
-    await startOrRetry();
-    window.THURSDAY_LOCK=lock;
-  } catch(error) {
-    status(error.message || "THURSDAY face access could not start.",true);
-    setButtons({camera:true,enroll:!savedDescriptor,reset:Boolean(savedDescriptor)});
+    requirePasskeySupport();
+    savedCredential = await readCredential();
+    if (savedCredential && (savedCredential.rpId !== RP_ID || savedCredential.origin !== window.location.origin)) {
+      savedCredential = null;
+    }
+    if (savedCredential) {
+      $("authTitle").textContent = "Welcome back.";
+      $("authMessage").textContent = "Use your device passkey to open THURSDAY. Your browser may ask for Touch ID, Windows Hello, a PIN, or another saved passkey.";
+      setButtons({unlock:true,remove:true});
+      status("PASSKEY FOUND · READY FOR DEVICE VERIFICATION.");
+    } else {
+      $("authTitle").textContent = "Set up your passkey.";
+      $("authMessage").textContent = "Create a passkey with your device or password manager. THURSDAY will not use your camera.";
+      setButtons({create:true});
+      status("NO PASSKEY LINKED · CREATE ONE TO CONTINUE.");
+    }
+  } catch (error) {
+    $("authTitle").textContent = "Passkeys unavailable.";
+    $("authMessage").textContent = "Open THURSDAY in a current browser on its HTTPS website to use a passkey.";
+    status(explainPasskeyError(error),true);
+    setButtons();
   }
+  window.THURSDAY_LOCK = lock;
 }
-$("cameraButton").addEventListener("click",()=>startOrRetry());
-$("retryFace").addEventListener("click",()=>startOrRetry());
-$("enrollFace").addEventListener("click",()=>beginEnrollment());
-$("resetFace").addEventListener("click",async()=>{
-  if(!window.confirm("Delete the face profile stored on this browser and enrol your face again?")) return;
+
+$("createPasskeyButton").addEventListener("click",createPasskey);
+$("unlockPasskeyButton").addEventListener("click",unlockWithPasskey);
+$("removePasskeyButton").addEventListener("click",async () => {
+  if (busy || !savedCredential) return;
+  const confirmed = window.confirm("Remove THURSDAY's saved passkey link from this browser? This does not delete the passkey from your Apple, Google, Microsoft, or password-manager account.");
+  if (!confirmed) return;
   try {
-    await deleteProfile();
-    savedDescriptor=null;
-    savedTemplates=[];
-    matchStreak=0;
-    status("LOCAL FACE PROFILE DELETED · ENROL YOUR FACE AGAIN.");
-    setButtons({enroll:true});
-  } catch(error) {
-    status(error.message || "Could not reset the face profile.",true);
+    await deleteCredential();
+    savedCredential = null;
+    status("PASSKEY LINK REMOVED FROM THIS BROWSER.");
+    $("authTitle").textContent = "Set up your passkey.";
+    $("authMessage").textContent = "Create a passkey with your device or password manager. THURSDAY will not use your camera.";
+    setButtons({create:true});
+  } catch (error) {
+    status(error.message || "Could not remove the saved passkey link.",true);
   }
 });
-$("lockButton")?.addEventListener("click",()=>lock().catch(error=>status(error.message,true)));
-boot().catch(error=>{
-  status(error.message || "THURSDAY face check could not start.",true);
-  setButtons({camera:true,enroll:!savedDescriptor,reset:Boolean(savedDescriptor)});
+
+$("lockButton")?.addEventListener("click",() => lock().catch(error => status(error.message,true)));
+boot().catch((error) => {
+  status(explainPasskeyError(error),true);
+  setButtons({create:true});
 });
 })();
