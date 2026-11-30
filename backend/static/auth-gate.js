@@ -26,6 +26,7 @@ async function ensureCloudSession() {
 function revealApp() {
   gate.hidden = true; app.hidden = false; app.inert = false; app.setAttribute("aria-hidden","false");
   window.THURSDAY_UNLOCKED = true; window.THURSDAY_AUTH_CLIENT = supabase; release(supabase);
+  try{window.postMessage({source:"THURSDAY_PAGE",type:"SESSION_STATUS",active:true},location.origin);}catch(_){}
   window.dispatchEvent(new CustomEvent("thursday:unlocked"));
 }
 async function validateSavedSession() {
@@ -57,7 +58,9 @@ async function login() {
   } finally { setBusy(false); }
 }
 async function lock() {
-  clearSessionToken(); window.THURSDAY_UNLOCKED = false; window.dispatchEvent(new CustomEvent("thursday:locked"));
+  clearSessionToken(); window.THURSDAY_UNLOCKED = false;
+  try{window.postMessage({source:"THURSDAY_PAGE",type:"SESSION_STATUS",active:false},location.origin);}catch(_){}
+  window.dispatchEvent(new CustomEvent("thursday:locked"));
   app.hidden = true; app.inert = true; app.setAttribute("aria-hidden","true"); gate.hidden = false; gate.classList.remove("identity-success");
   $("authTitle").textContent = "Welcome back."; $("authMessage").textContent = "Enter your THURSDAY password to continue.";
   $("passwordInput").value = ""; status("THURSDAY IS LOCKED · PASSWORD REQUIRED."); $("passwordInput").focus();
