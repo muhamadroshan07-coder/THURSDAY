@@ -77,6 +77,53 @@ const PROVIDERS = {
 };
 
 const rateBuckets = new Map<string, number[]>();
+const passwordAttemptBuckets = new Map<string, number[]>();
+const PASSWORD_ATTEMPT_LIMIT = 5;
+const PASSWORD_ATTEMPT_WINDOW_MS = 5 * 60_000;
+function allowPasswordAttempt(userId: string): boolean {
+  const now = Date.now();
+  const recent = (passwordAttemptBuckets.get(userId) || []).filter((time) => now - time < PASSWORD_ATTEMPT_WINDOW_MS);
+  if (recent.length >= PASSWORD_ATTEMPT_LIMIT) { passwordAttemptBuckets.set(userId, recent); return false; }
+  recent.push(now); passwordAttemptBuckets.set(userId, recent); return true;
+}
+function base64UrlEncode(bytes: Uint8Array): string {
+  let binary = ""; for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function base64UrlDecode(value: string): Uint8Array {
+  const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+  const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+  return Uint8Array.from(binary, (char) => char.charCodeAt(0));
+}
+function constantTimeEqual(left: string, right: string): boolean {
+  const a = new TextEncoder().encode(left), b = new TextEncoder().encode(right);
+  let difference = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) difference |= (a[i] || 0) ^ (b[i] || 0);
+  return difference === 0;
+}
+async function signSessionPayload(payload: string, secret: string): Promise<Uint8Array> {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload)));
+}
+async function createSessionToken(userId: string, secret: string): Promise<{ token: string; expiresAt: number }> {
+  const expiresAt = Date.now() + 12 * 60 * 60_000;
+  const payload = base64UrlEncode(new TextEncoder().encode(JSON.stringify({ sub: userId, exp: expiresAt, version: 1 })));
+  const signature = await signSessionPayload(payload, secret);
+  return { token: payload + "." + base64UrlEncode(signature), expiresAt };
+}
+async function validSessionToken(token: string, userId: string, secret: string): Promise<boolean> {
+  try {
+    if (token.length > 2048) return false;
+    const parts = token.split("."); if (parts.length !== 2) return false;
+    const expected = await signSessionPayload(parts[0], secret), actual = base64UrlDecode(parts[1]);
+    if (actual.length !== expected.length) return false;
+    let difference = 0; for (let i = 0; i < expected.length; i++) difference |= expected[i] ^ actual[i];
+    if (difference !== 0) return false;
+    const payload = JSON.parse(new TextDecoder().decode(base64UrlDecode(parts[0])));
+    return payload?.version === 1 && payload?.sub === userId && Number.isFinite(payload?.exp) && payload.exp > Date.now();
+  } catch { return false; }
+}
+
 const RATE_LIMIT = 12;
 const RATE_WINDOW_MS = 60_000;
 
@@ -88,7 +135,7 @@ function headersFor(origin: string | null): Headers {
   });
   if (origin && ALLOWED_ORIGINS.has(origin)) {
     headers.set("Access-Control-Allow-Origin", origin);
-    headers.set("Access-Control-Allow-Headers", "authorization, apikey, x-client-info, content-type");
+    headers.set("Access-Control-Allow-Headers", "authorization, apikey, x-client-info, content-type, x-thursday-session");
     headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
     headers.set("Access-Control-Max-Age", "86400");
   }
@@ -576,6 +623,22 @@ Deno.serve(async (request: Request) => {
     return respond({ ok: false, error: "The request body must be valid JSON." }, 400, origin);
   }
 
+  if (body.action === "login") {
+    const configuredPassword = Deno.env.get("THURSDAY_PASSWORD") || "";
+    if (!configuredPassword) return respond({ ok: false, error: "THURSDAY password is not configured on the server." }, 503, origin);
+    const suppliedPassword = typeof body.password === "string" ? body.password : "";
+    if (!allowPasswordAttempt(userId)) return respond({ ok: false, error: "Too many password attempts. Wait five minutes and try again." }, 429, origin);
+    if (!suppliedPassword || suppliedPassword.length > 512 || !constantTimeEqual(suppliedPassword, configuredPassword)) {
+      return respond({ ok: false, error: "The password is incorrect. Please try again." }, 401, origin);
+    }
+    const session = await createSessionToken(userId, configuredPassword);
+    return respond({ ok: true, sessionToken: session.token, expiresAt: session.expiresAt }, 200, origin);
+  }
+  const configuredPassword = Deno.env.get("THURSDAY_PASSWORD") || "";
+  const sessionToken = request.headers.get("x-thursday-session") || "";
+  if (!configuredPassword || !await validSessionToken(sessionToken, userId, configuredPassword)) {
+    return respond({ ok: false, error: "Your THURSDAY session has expired. Enter your password again." }, 401, origin);
+  }
   if (body.action === "status") {
     return respond({ ok: true, providers: providerStatus() }, 200, origin);
   }
