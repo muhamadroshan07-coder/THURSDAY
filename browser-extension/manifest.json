@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "THURSDAY Browser Assistant",
-  "version": "2.4.1",
+  "version": "2.4.2",
   "description": "Keeps THURSDAY available in the current website tab with an inline voice panel, without redirecting to the home page.",
   "permissions": [
     "storage",
