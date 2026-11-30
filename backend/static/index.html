@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="dns-prefetch" href="//cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="static/auth-gate.css?v=2"><link rel="stylesheet" href="static/style.css"><link rel="stylesheet" href="static/thursday-interface.css"><link rel="stylesheet" href="static/thursday-premium.css"><link rel="stylesheet" href="static/premium-controls.css"><link rel="stylesheet" href="static/signature-experience.css"><link rel="stylesheet" href="static/calendar.css?v=5"><link rel="stylesheet" href="static/sonar-interface.css?v=1"><link rel="stylesheet" href="static/workspace-refine.css?v=2">
+  <link rel="stylesheet" href="static/auth-gate.css?v=2"><link rel="stylesheet" href="static/style.css"><link rel="stylesheet" href="static/thursday-interface.css"><link rel="stylesheet" href="static/thursday-premium.css"><link rel="stylesheet" href="static/premium-controls.css"><link rel="stylesheet" href="static/signature-experience.css"><link rel="stylesheet" href="static/calendar.css?v=5"><link rel="stylesheet" href="static/sonar-interface.css?v=1"><link rel="stylesheet" href="static/workspace-refine.css?v=3">
 </head>
 <body>
 
@@ -54,7 +54,7 @@
     <header class="topbar">
       <div class="brand-line"><img class="brand-emblem" src="static/thursday-icon.svg" alt="THURSDAY emblem"><div><strong>THURSDAY</strong><small>ADAPTIVE INTELLIGENCE SYSTEM</small></div></div>
       <div class="topbar-center"><span class="top-status"><i></i><b id="connectionLabel">INITIALISING</b></span><span class="top-divider"></span><span id="clockTime">--:--:--</span><button class="world-clock-toggle" id="worldClockToggle" type="button" aria-expanded="false" aria-controls="worldClockPanel">WORLD CLOCK</button></div>
-      <button id="chatDockToggle" class="greeting-button chat-dock-toggle" type="button">CHAT</button><button id="greetingButton" class="greeting-button" type="button">ENABLE SPOKEN GREETING</button><button id="lockButton" class="greeting-button lock-button" type="button" aria-label="Lock THURSDAY">LOCK</button>
+      <button id="chatDockToggle" class="greeting-button chat-dock-toggle" type="button" hidden>CHAT</button><button id="greetingButton" class="greeting-button" type="button">ENABLE SPOKEN GREETING</button><button id="lockButton" class="greeting-button lock-button" type="button" aria-label="Lock THURSDAY">LOCK</button>
       <button class="profile-chip" id="voiceStatus" type="button" aria-label="Voice status"><span class="profile-avatar"><img src="static/thursday-icon.svg" alt=""></span><span><b>VOICE CHANNEL</b><small id="voiceState">VOICE STANDBY</small></span><span class="profile-dot"></span></button>
     </header>
     <section class="world-clock-panel" id="worldClockPanel" hidden aria-label="World clock">
@@ -83,6 +83,10 @@
       </div>
       <div class="quick-prompts" id="quickPrompts"><button data-prompt="Give me a concise briefing of what you can help me with.">Explore capabilities <span>↗</span></button><button data-prompt="Help me plan today's priorities.">Plan my day <span>↗</span></button><button data-prompt="Let's continue working on my project.">Continue a project <span>↗</span></button></div>
     </section>
+    <div class="voice-transcript" id="voiceTranscript" hidden aria-live="polite" aria-atomic="true">
+      <span class="voice-transcript-state" id="voiceTranscriptState">LISTENING</span>
+      <span class="voice-transcript-text" id="voiceTranscriptText"></span>
+    </div>
 
     <section class="conversation" id="conversationView">
       <div class="conversation-head">
@@ -240,5 +244,5 @@
     </form>
   </section>
 </div>
-<script src="static/csv-analysis.js?v=1"></script><script src="static/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script><script src="static/auth-gate.js?v=7"></script><script src="static/script.js?v=21"></script><script src="static/premium-controls.js"></script><script src="static/sonar-interface.js?v=2"></script><script src="static/calendar.js?v=7"></script>
+<script src="static/csv-analysis.js?v=1"></script><script src="static/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script><script src="static/auth-gate.js?v=7"></script><script src="static/script.js?v=22"></script><script src="static/premium-controls.js"></script><script src="static/sonar-interface.js?v=2"></script><script src="static/calendar.js?v=7"></script>
 </body></html>
