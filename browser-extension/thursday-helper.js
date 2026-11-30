@@ -74,6 +74,12 @@
             const err=chrome.runtime.lastError?.message||null;
             window.postMessage({source:"THURSDAY_EXTENSION",type:"INSPECT_RESULT",requestId,ok:Boolean(response?.ok)&&!err,report:response?.report||null,error:err||response?.error||null},THURSDAY_ORIGIN);
           });
+        } else if(message.type==="LIST_TABS"||message.type==="READ_TAB"){
+          const requestId=String(message.requestId||"").slice(0,100);
+          chrome.runtime.sendMessage({type:"THURSDAY_"+message.type,tabId:message.tabId,requestId},response=>{
+            const err=chrome.runtime.lastError?.message||null;
+            window.postMessage({source:"THURSDAY_EXTENSION",type:message.type==="LIST_TABS"?"TABS_RESULT":"READ_TAB_RESULT",requestId,ok:Boolean(response?.ok)&&!err,tabs:response?.tabs||[],report:response?.report||null,error:err||response?.error||null},THURSDAY_ORIGIN);
+          });
         } else if(message.type==="MEDIA_CONTROL"){
           const requestId=String(message.requestId||"").slice(0,100);
           chrome.runtime.sendMessage({type:"THURSDAY_MEDIA_CONTROL",target:message.target,action:message.action,requestId},response=>{
@@ -124,6 +130,42 @@
   // Service-worker side: only the THURSDAY website may request tab actions.
   if (typeof chrome !== "undefined" && chrome.runtime?.onMessage) {
     chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
+      if(message?.type==="THURSDAY_LIST_TABS"){
+        if(!isThursdaySender(sender)){sendResponse({ok:false,error:"Tab listing must be requested from THURSDAY."});return;}
+        chrome.tabs.query({currentWindow:true},tabs=>{
+          const error=chrome.runtime.lastError?.message;
+          if(error){sendResponse({ok:false,error});return;}
+          const safe=(tabs||[]).filter(tab=>tab.id&&/^https?:/i.test(tab.url||"")).map(tab=>({id:tab.id,title:String(tab.title||"Untitled tab").slice(0,240),url:String(tab.url||"").slice(0,1200),active:Boolean(tab.active),index:tab.index}));
+          sendResponse({ok:true,tabs:safe});
+        });return true;
+      }
+      if(message?.type==="THURSDAY_READ_TAB"){
+        if(!isThursdaySender(sender)){sendResponse({ok:false,error:"Tab reading must be requested from THURSDAY."});return;}
+        const finishRead=tab=>{
+          if(!tab?.id||!/^https?:/i.test(tab.url||"")){sendResponse({ok:false,error:"Choose a normal website tab. Browser settings and extension pages cannot be read."});return;}
+          let origin;try{origin=new URL(tab.url).origin;}catch(_){sendResponse({ok:false,error:"Invalid tab URL."});return;}
+          chrome.permissions.request({origins:[origin+"/*"]},granted=>{
+            const permissionError=chrome.runtime.lastError?.message;
+            if(permissionError||!granted){sendResponse({ok:false,error:permissionError||"Site permission was not granted for "+new URL(tab.url).hostname+"."});return;}
+            chrome.scripting.executeScript({target:{tabId:tab.id},func:()=>({
+              title:String(document.title||"").slice(0,240),
+              url:String(location.href||"").slice(0,1200),
+              text:String(document.body?.innerText||"").replace(/\\n{3,}/g,"\\n\\n").slice(0,18000),
+              collectedAt:new Date().toISOString(),
+              mode:"visible rendered page text only; input values and passwords are not collected"
+            })},results=>{
+              const error=chrome.runtime.lastError?.message;
+              if(error){sendResponse({ok:false,error:"Could not read this tab: "+error});return;}
+              const report=results?.[0]?.result;
+              if(!report){sendResponse({ok:false,error:"The tab returned no readable text."});return;}
+              sendResponse({ok:true,report});
+            });
+          });
+        };
+        if(Number.isInteger(message.tabId)){chrome.tabs.get(message.tabId,tab=>{const error=chrome.runtime.lastError?.message;if(error)sendResponse({ok:false,error});else finishRead(tab);});}
+        else chrome.tabs.query({active:true,currentWindow:true},tabs=>finishRead(tabs?.[0]));
+        return true;
+      }
       if(message?.type==="THURSDAY_INSPECT_URL"){
         if(!isThursdaySender(sender)){sendResponse({ok:false,error:"Website inspection must be requested from THURSDAY."});return;}
         let target;try{target=parsePublicHttpUrl(message.url);}catch(error){sendResponse({ok:false,error:error instanceof Error?error.message:"Invalid URL."});return;}
