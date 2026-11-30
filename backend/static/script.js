@@ -948,10 +948,10 @@ async function readActiveBrowserTab(){
 async function sendMessage(content){
   if(!content||busy)return;
   const command=content.trim();
-  if(/^(?:hey\\s+)?(?:thursday[, ]*)?(?:show|list|see|open)\\s+(?:my\\s+)?(?:browser\\s+)?tabs?\\s*[.!?]*$/i.test(command)||/^(?:hey\\s+)?thursday[, ]*\\s*(?:show|list)\\s+(?:my\\s+)?open tabs?[.!?]*$/i.test(command)){
+  if(/^(?:hey\s+)?(?:thursday[, ]*)?(?:show|list|see|open)\s+(?:my\s+)?(?:browser\s+)?tabs?\s*[.!?]*$/i.test(command)||/^(?:hey\s+)?thursday[, ]*\s*(?:show|list)\s+(?:my\s+)?open tabs?[.!?]*$/i.test(command)){
     const panel=$("browserTabsPanel");if(panel)panel.hidden=false;await loadBrowserTabs();return;
   }
-  if(/^(?:hey\\s+)?(?:thursday[, ]*)?(?:read|summarize|explain)\\s+(?:this|the|my active|current)\\s+(?:browser )?tab\\s*[.!?]*$/i.test(command)){
+  if(/^(?:hey\s+)?(?:thursday[, ]*)?(?:read|summarize|explain)\s+(?:this|the|my active|current)\s+(?:browser )?tab\s*[.!?]*$/i.test(command)){
     await readActiveBrowserTab();return;
   }
   if(await handleMediaCommand(content))return;
