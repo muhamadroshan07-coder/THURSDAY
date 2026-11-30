@@ -81,3 +81,15 @@ body[data-state="listening"] .core-orb{filter:drop-shadow(0 0 40px rgba(83,223,2
 .provider-test-result{display:block;margin-top:10px;padding:9px 10px;border:1px solid rgba(145,170,255,.2);border-radius:8px;color:#9bb1bc;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
 .provider-test-result.success{color:#9cebd0;border-color:rgba(119,230,210,.35);background:rgba(26,111,91,.12)}
 .provider-test-result.failure{color:#ffc0b5;border-color:rgba(255,140,120,.35);background:rgba(120,45,35,.12)}
+
+
+/* THURSDAY amber filament orb + explicit browser tab reader */
+.orb-stage{background:radial-gradient(ellipse at 50% 45%,rgba(70,30,7,.18),transparent 66%)}
+#thursdayGlobe{filter:sepia(1) saturate(2.8) hue-rotate(345deg) brightness(1.18)}
+.browser-tabs-panel{margin:10px 0 14px;padding:15px;border:1px solid rgba(231,157,83,.26);border-radius:12px;background:linear-gradient(145deg,rgba(27,19,13,.9),rgba(8,12,17,.95))}
+.browser-tabs-panel[hidden]{display:none!important}.browser-tabs-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.browser-tabs-heading strong,.browser-tabs-heading small{display:block}.browser-tabs-heading strong{font-size:10px;letter-spacing:1.4px;color:#f0c18a}.browser-tabs-heading small{margin-top:5px;font-size:10px;color:#a99b8a}
+.browser-tab-select-label{display:block;margin:14px 0 6px;color:#b9a38a;font-size:8px;letter-spacing:1px}.browser-tabs-panel select{width:100%;padding:10px;border:1px solid #4b3928;border-radius:8px;background:#110f0d;color:#f0e2d0;font-size:11px}
+.browser-tab-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}.browser-tab-actions span{flex:1;min-width:160px;color:#9d9b98;font-size:10px;line-height:1.5}
+.browser-tabs-panel #readBrowserTab{border-color:rgba(226,165,94,.45);color:#f4c48c}.browser-tabs-panel #readBrowserTab:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:650px){.browser-tab-actions{align-items:stretch}.browser-tab-actions button{width:100%}}
