@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "THURSDAY Browser Assistant",
-  "version": "1.4.0",
-  "description": "Shows a small THURSDAY assistant button on web pages, reads visible page text only when requested, and supports approved tab actions.",
+  "version": "1.5.0",
+  "description": "Keeps a compact THURSDAY assistant orb at the bottom-right of websites and reads visible page text only when you request it.",
   "permissions": [
     "system.display",
     "tabs",
