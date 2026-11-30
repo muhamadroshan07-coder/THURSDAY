@@ -282,6 +282,7 @@
   // Content-script side: this code runs on THURSDAY, Spotify and YouTube.
   if (typeof document !== "undefined" && typeof window !== "undefined") {
     const isThursday=location.origin===THURSDAY_ORIGIN&&location.pathname.startsWith(THURSDAY_PATH);
+    if(isThursday&&window.top!==window.self)return;
     if(isThursday){
       const markReady=()=>{if(document.documentElement)document.documentElement.dataset.thursdayExtension="ready";};
       markReady();window.addEventListener("DOMContentLoaded",markReady,{once:true});
@@ -405,7 +406,32 @@
         const setStatus=value=>{const allowed=["READY","LISTENING","THINKING","SPEAKING","CONNECTING"];const next=allowed.includes(String(value||"").toUpperCase())?String(value).toUpperCase():"READY";launcher.dataset.state=next;label.textContent=next;canvas.title="THURSDAY · "+next+" · Click to open";};
         const applyState=()=>{host.style.display=active&&visible?"block":"none";if(!active)setStatus("READY");};
         installThursdayCanvas(canvas,()=>launcher.dataset.state);
-        canvasWrap.addEventListener("click",()=>{if(!active)return;setStatus("CONNECTING");chrome.runtime.sendMessage({type:"THURSDAY_OPEN_PANEL"},response=>{const error=chrome.runtime.lastError?.message||response?.error;if(error){setStatus("READY");canvas.title="THURSDAY could not open: "+error;}});});
+        let assistantFrame=null;
+        const closeAssistantPanel=()=>{if(assistantFrame){assistantFrame.remove();assistantFrame=null;}};
+        const openAssistantPanel=()=>{
+          if(assistantFrame){closeAssistantPanel();return;}
+          setStatus("CONNECTING");
+          const panel=document.createElement("section");
+          panel.id="thursday-inline-assistant";
+          panel.style.cssText="position:fixed;right:18px;bottom:18px;width:min(410px,calc(100vw - 28px));height:min(690px,calc(100vh - 36px));z-index:2147483647;background:transparent;border:1px solid rgba(255,183,105,.35);border-radius:18px;overflow:hidden;box-shadow:0 14px 55px rgba(0,0,0,.28);";
+          const bar=document.createElement("div");
+          bar.style.cssText="height:34px;position:absolute;top:0;left:0;right:0;z-index:2;display:flex;justify-content:flex-end;align-items:center;pointer-events:none;background:linear-gradient(180deg,rgba(4,9,20,.62),transparent);";
+          const panelClose=document.createElement("button");
+          panelClose.type="button";panelClose.textContent="×";panelClose.title="Close THURSDAY panel";
+          panelClose.style.cssText="pointer-events:auto;margin:4px 7px 0 0;width:25px;height:25px;border:1px solid rgba(255,193,112,.5);border-radius:50%;background:rgba(5,10,18,.55);color:#ffc47b;font:20px/1 system-ui;cursor:pointer;";
+          panelClose.addEventListener("click",closeAssistantPanel);
+          const frame=document.createElement("iframe");
+          frame.title="THURSDAY voice assistant";
+          frame.src=THURSDAY_ORIGIN+THURSDAY_PATH+"?mini=1&embedded=1";
+          frame.allow="microphone; autoplay; clipboard-read; clipboard-write";
+          frame.referrerPolicy="strict-origin-when-cross-origin";
+          frame.style.cssText="display:block;width:100%;height:100%;border:0;background:transparent;";
+          panel.append(frame,bar);bar.append(panelClose);
+          document.documentElement.appendChild(panel);assistantFrame=panel;
+          frame.addEventListener("load",()=>setStatus("READY"),{once:true});
+        };
+        canvasWrap.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();if(!active)return;openAssistantPanel();});
+        close.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();closeAssistantPanel();chrome.runtime.sendMessage({type:"THURSDAY_DISMISS_ORB"},()=>{void chrome.runtime.lastError;});});
         close.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();chrome.runtime.sendMessage({type:"THURSDAY_DISMISS_ORB"},()=>{void chrome.runtime.lastError;});});
         chrome.runtime.onMessage.addListener(message=>{
           if(message?.type==="THURSDAY_SESSION_STATE"){active=Boolean(message.active);applyState();}
