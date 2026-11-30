@@ -703,7 +703,7 @@ async function testSelectedProvider(){
     const client=await (window.THURSDAY_SUPABASE_READY||Promise.resolve(null));
     if(!client)throw new Error("Supabase session is not ready. Refresh THURSDAY and try again.");
     const model=$("modelSelect")?.value?.trim()||defaultModelFor(provider);
-    const {data,error}=await client.functions.invoke("thursday-ai",{body:{action:"test-provider",provider,model}});
+    const {data,error}=await client.functions.invoke("thursday-ai",{body:{action:"test-provider",provider,model},headers:window.THURSDAY_AUTH_HEADERS?.()||{}});
     if(error){let detail=error.message||"AI gateway request failed.";try{const body=await error.context?.json?.();if(body?.error)detail=body.error+(body.detail?" · "+body.detail:"");}catch(_){}throw new Error(detail);}
     if(!data?.ok)throw new Error((data?.error||"Provider test failed.")+(data?.detail?" · "+data.detail:""));
     result.textContent="CONNECTED · "+(providerNames[provider]||provider)+" · "+(data.model||model)+" · Live request succeeded.";
@@ -719,7 +719,7 @@ async function checkStatus(){
     return;
   }
   try{
-    const {data,error}=await client.functions.invoke("thursday-ai",{body:{action:"status"}});
+    const {data,error}=await client.functions.invoke("thursday-ai",{body:{action:"status"},headers:window.THURSDAY_AUTH_HEADERS?.()||{}});
     if(error){
       let detail=error.message||"The AI gateway could not be reached.";
       try{const body=await error.context?.json?.();if(body?.error)detail=body.error;}catch(_){}
@@ -992,7 +992,8 @@ async function sendMessage(content){
   try{
     const calendarContext=await getCalendarContext();
     const {data,error}=await supabaseClient.functions.invoke("thursday-ai",{
-      body:{action:"chat",provider,model,language:replyStyle,messages:messages.slice(-60),calendarContext,datasetContext:uploadedDatasets.map(({fileName,summary})=>({fileName,summary})),browserInspection:pendingBrowserInspection}
+      body:{action:"chat",provider,model,language:replyStyle,messages:messages.slice(-60),calendarContext,datasetContext:uploadedDatasets.map(({fileName,summary})=>({fileName,summary})),browserInspection:pendingBrowserInspection},
+      headers:window.THURSDAY_AUTH_HEADERS?.()||{}
     });
     if(error){
       let detail=error.message||"AI request failed.";
@@ -1226,7 +1227,7 @@ async function initSupabase(){
   const gatedClient=await (window.THURSDAY_AUTH_READY||Promise.resolve(null));
   if(!gatedClient){
     $("supabaseStatus").textContent="LOCKED";
-    $("supabaseDetail").textContent="Authenticate with your THURSDAY passkey to open this workspace.";
+    $("supabaseDetail").textContent="Enter your THURSDAY password to open this workspace.";
     window.THURSDAY_SUPABASE_READY=Promise.resolve(null);
     return null;
   }
@@ -1234,7 +1235,7 @@ async function initSupabase(){
   window.THURSDAY_SUPABASE_CLIENT=supabaseClient;
   window.THURSDAY_SUPABASE_READY=Promise.resolve(supabaseClient);
   $("supabaseStatus").textContent="CONNECTED";
-  $("supabaseDetail").textContent="Passkey-authenticated THURSDAY workspace. Cloud data remains protected by Supabase Auth and RLS.";
+  $("supabaseDetail").textContent="Password-authenticated THURSDAY session. Cloud requests require a valid server-issued session.";
   $("railConnectionText").textContent="SECURE CLOUD SESSION";
   return supabaseClient;
 }
