@@ -1,14 +1,15 @@
 {
   "manifest_version": 3,
   "name": "THURSDAY Browser Assistant",
-  "version": "2.1.0",
-  "description": "Shows THURSDAY on websites, shows a transparent orange globe voice core across authenticated browser tabs, identifies and reads visible browser tabs, summarizes visible Gmail inbox messages, and finds YouTube videos from voice commands.",
+  "version": "2.2.0",
+  "description": "Displays the same THURSDAY 3D orange orb across browser tabs, supports one-click hide/show, and watches the visible Gmail inbox for new-message summaries.",
   "permissions": [
     "storage",
     "system.display",
     "tabs",
     "activeTab",
-    "scripting"
+    "scripting",
+    "notifications"
   ],
   "host_permissions": [
     "https://muhamadroshan07-coder.github.io/*",
@@ -35,5 +36,8 @@
       ],
       "run_at": "document_start"
     }
-  ]
+  ],
+  "action": {
+    "default_title": "Show or hide THURSDAY orb"
+  }
 }
