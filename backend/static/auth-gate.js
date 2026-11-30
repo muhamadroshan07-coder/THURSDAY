@@ -65,8 +65,26 @@ async function lock() {
   $("authTitle").textContent = "Welcome back."; $("authMessage").textContent = "Enter your THURSDAY password to continue.";
   $("passwordInput").value = ""; status("THURSDAY IS LOCKED · PASSWORD REQUIRED."); $("passwordInput").focus();
 }
+async function restoreEmbeddedSession(){
+  if(new URLSearchParams(location.search).get("embedded")!=="1")return;
+  const existing=sessionToken();if(existing)return;
+  const token=await new Promise(resolve=>{
+    let settled=false;
+    const finish=value=>{if(settled)return;settled=true;window.removeEventListener("message",onMessage);clearTimeout(timer);resolve(value||"");};
+    const onMessage=event=>{
+      if(event.source!==window||event.origin!==location.origin)return;
+      const message=event.data;
+      if(message?.source==="THURSDAY_EXTENSION"&&message.type==="EMBEDDED_AUTH_SESSION")finish(String(message.token||""));
+    };
+    const timer=window.setTimeout(()=>finish(""),1800);
+    window.addEventListener("message",onMessage);
+    window.postMessage({source:"THURSDAY_PAGE",type:"REQUEST_EMBEDDED_AUTH_SESSION"},location.origin);
+  });
+  if(token){try{sessionStorage.setItem(TOKEN_KEY,token);}catch(_){}}
+}
 async function boot() {
   try {
+    await restoreEmbeddedSession();
     await ensureCloudSession();
     if (await validateSavedSession()) { status("SESSION VERIFIED · OPENING THURSDAY…"); revealApp(); return; }
     $("authTitle").textContent = "Welcome back."; $("authMessage").textContent = "Enter your THURSDAY password to open your workspace.";
