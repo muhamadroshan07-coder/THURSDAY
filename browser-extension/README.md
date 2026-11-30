@@ -34,6 +34,8 @@ The helper can receive playback commands from the THURSDAY website and send Play
 After updating this helper, open `chrome://extensions`, enable Developer mode, and click **Reload** on THURSDAY Background Tab Helper. Re-approve the new Spotify and YouTube site permissions if Chrome asks. Keep the Spotify or YouTube tab open while using voice commands.
 
 
-## Floating assistant button (v1.4.0)
+## Floating assistant button (v1.5.0)
 
-A small THURSDAY icon appears on the right edge of ordinary HTTP/HTTPS pages. Click it to open the THURSDAY assistant or explicitly send the current page's visible text for a summary. Page text is not collected automatically. Passwords and form field values are not read. The extension requests access to websites so it can display the button across tabs; you can disable or remove it from `chrome://extensions`.
+A compact THURSDAY orb stays fixed at the bottom-right of ordinary HTTP/HTTPS pages. Click it to open THURSDAY in its own tab or explicitly send the current page's visible text for a spoken summary. Page text is not collected automatically. Passwords and form field values are not read. The extension requests access to websites so it can display the button across tabs; you can disable or remove it from `chrome://extensions`.
+
+After downloading an updated helper ZIP, extract it and either use **Load unpacked** with the new folder or replace the existing folder and click **Reload** on `chrome://extensions`.
