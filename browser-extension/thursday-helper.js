@@ -243,7 +243,7 @@
         const snippet=clean(snippetEl?.innerText||snippetEl?.textContent||"",650)||"No preview available";
         const date=clean(dateEl?.getAttribute("title")||dateEl?.getAttribute("aria-label")||dateEl?.innerText||dateEl?.textContent||"",100)||"Date not visible";
         const threadId=clean(row.getAttribute("data-thread-id")||row.querySelector("[data-thread-id]")?.getAttribute("data-thread-id")||"",180);
-        const fingerprint=[threadId,senderEmail,sender,subject,date,snippet].join("|").toLowerCase();
+        const fingerprint=(threadId?"thread:"+threadId:[senderEmail,sender,subject,date].join("|")).toLowerCase();
         return{id:hash(fingerprint),sender,senderEmail,subject,snippet,date,rowIndex:index,unread:row.classList.contains("zE"),url:location.href.slice(0,1000),visibleRowText:rowText.slice(0,900)};
       }).filter(item=>item.sender!=="Unknown sender"||item.subject!=="No subject shown"||item.visibleRowText);
     };
