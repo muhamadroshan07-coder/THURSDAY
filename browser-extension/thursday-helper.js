@@ -193,7 +193,10 @@
         if(event.source!==window||event.origin!==THURSDAY_ORIGIN)return;
         const message=event.data;
         if(!message||message.source!=="THURSDAY_PAGE")return;
-        if(message.type==="OPEN_URL"){
+        if(message.type==="VOICE_STATUS"){
+          const status=["READY","LISTENING","THINKING","SPEAKING","CONNECTING"].includes(String(message.status||"").toUpperCase())?String(message.status).toUpperCase():"READY";
+          chrome.runtime.sendMessage({type:"THURSDAY_VOICE_STATUS",status});
+        } else if(message.type==="OPEN_URL"){
           const requestId=String(message.requestId||"").slice(0,100);
           chrome.runtime.sendMessage({type:"THURSDAY_OPEN_URL",url:message.url,activate:Boolean(message.activate),requestId},response=>{
             const runtimeError=chrome.runtime.lastError?.message||null;
@@ -327,6 +330,17 @@
             if(chrome.runtime.lastError){sendResponse({ok:false,error:"Refresh the THURSDAY tab once, then try again."});return;}
             chrome.tabs.update(appTab.id,{active:true},()=>sendResponse({ok:true,delivered:true,tabId:appTab.id}));
           });
+        });return true;
+      }
+      if(message?.type==="THURSDAY_VOICE_STATUS"){
+        if(!isThursdaySender(sender)){sendResponse({ok:false,error:"Voice status must come from THURSDAY."});return;}
+        const status=["READY","LISTENING","THINKING","SPEAKING","CONNECTING"].includes(String(message.status||"").toUpperCase())?String(message.status).toUpperCase():"READY";
+        const windowId=sender.tab?.windowId;
+        if(!Number.isInteger(windowId)){sendResponse({ok:false,error:"THURSDAY browser window is unavailable."});return;}
+        chrome.tabs.query({windowId},tabs=>{
+          (tabs||[]).filter(tab=>tab.id&&/^https?:/i.test(tab.url||"")&&!String(tab.url||"").startsWith(THURSDAY_ORIGIN))
+            .forEach(tab=>chrome.tabs.sendMessage(tab.id,{type:"THURSDAY_VOICE_STATUS",status},()=>{void chrome.runtime.lastError;}));
+          sendResponse({ok:true,status});
         });return true;
       }
             if(message?.type==="THURSDAY_LIST_TABS"){
