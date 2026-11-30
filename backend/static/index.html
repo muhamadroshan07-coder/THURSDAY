@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="dns-prefetch" href="//cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="static/auth-gate.css?v=2"><link rel="stylesheet" href="static/style.css"><link rel="stylesheet" href="static/thursday-interface.css"><link rel="stylesheet" href="static/thursday-premium.css"><link rel="stylesheet" href="static/premium-controls.css"><link rel="stylesheet" href="static/signature-experience.css"><link rel="stylesheet" href="static/calendar.css?v=5"><link rel="stylesheet" href="static/sonar-interface.css?v=1"><link rel="stylesheet" href="static/workspace-refine.css?v=4">
+  <link rel="stylesheet" href="static/auth-gate.css?v=2"><link rel="stylesheet" href="static/style.css"><link rel="stylesheet" href="static/thursday-interface.css"><link rel="stylesheet" href="static/thursday-premium.css"><link rel="stylesheet" href="static/premium-controls.css"><link rel="stylesheet" href="static/signature-experience.css"><link rel="stylesheet" href="static/calendar.css?v=5"><link rel="stylesheet" href="static/sonar-interface.css?v=1"><link rel="stylesheet" href="static/workspace-refine.css?v=5">
 </head>
 <body>
 
@@ -53,10 +53,24 @@
   <main class="main-view">
     <header class="topbar">
       <div class="brand-line"><img class="brand-emblem" src="static/thursday-icon.svg" alt="THURSDAY emblem"><div><strong>THURSDAY</strong><small>ADAPTIVE INTELLIGENCE SYSTEM</small></div></div>
-      <div class="topbar-provider-control"><label for="providerSelect">AI PROVIDER</label><select id="providerSelect" aria-label="AI provider" title="Choose which AI provider THURSDAY uses"><option value="openrouter" selected>OPENROUTER</option><option value="aimlapi">AI/ML API</option><option value="groq">GROQ</option><option value="requesty">REQUESTY</option><option value="vercel">VERCEL AI GATEWAY</option><option value="ollama">OLLAMA · LOCAL</option></select></div>
+      
       <div class="topbar-center"><span class="top-status"><i></i><b id="connectionLabel">INITIALISING</b></span><span class="top-divider"></span><span id="clockTime">--:--:--</span><button class="world-clock-toggle" id="worldClockToggle" type="button" aria-expanded="false" aria-controls="worldClockPanel">WORLD CLOCK</button></div>
       <button id="chatDockToggle" class="greeting-button chat-dock-toggle" type="button" hidden>CHAT</button><button id="greetingButton" class="greeting-button" type="button">ENABLE SPOKEN GREETING</button><button id="lockButton" class="greeting-button lock-button" type="button" aria-label="Lock THURSDAY">LOCK</button>
       <button class="profile-chip" id="voiceStatus" type="button" aria-label="Voice status"><span class="profile-avatar"><img src="static/thursday-icon.svg" alt=""></span><span><b>VOICE CHANNEL</b><small id="voiceState">VOICE STANDBY</small></span><span class="profile-dot"></span></button>
+
+      <div class="topbar-provider-control" aria-label="AI provider and model routing">
+        <div class="provider-route-field">
+          <label for="providerSelect">AI PROVIDER</label>
+          <select id="providerSelect" aria-label="AI provider" title="Choose which AI provider THURSDAY uses">
+            <option value="openrouter" selected>OPENROUTER</option><option value="aimlapi">AI/ML API</option><option value="groq">GROQ</option><option value="requesty">REQUESTY</option><option value="vercel">VERCEL AI GATEWAY</option><option value="ollama">OLLAMA · LOCAL</option>
+          </select>
+        </div>
+        <div class="provider-route-field provider-model-field">
+          <label for="modelSelect">MODEL ID</label>
+          <input id="modelSelect" type="text" maxlength="160" list="modelSuggestions" placeholder="Provider default" autocomplete="off" spellcheck="false" aria-label="Model identifier">
+          <datalist id="modelSuggestions"></datalist>
+        </div>
+      </div>
     </header>
     <section class="world-clock-panel" id="worldClockPanel" hidden aria-label="World clock">
       <div class="world-clock-panel-heading"><div><span class="overline">THURSDAY / GLOBAL TIME</span><h2>World Clock</h2><p>Live time in different countries, automatically adjusted for daylight-saving changes.</p></div>
@@ -112,7 +126,7 @@
           <div class="composer-engine-controls">
 <div class="composer-engine-controls">
             
-            <div class="route-control model-route-control"><label for="modelSelect">MODEL ID</label><input id="modelSelect" type="text" maxlength="160" list="modelSuggestions" placeholder="Provider default" autocomplete="off" spellcheck="false" aria-label="Model identifier"><datalist id="modelSuggestions"></datalist></div>
+            
             <div class="route-control response-style-control"><label for="responseStyleSelect">TALK STYLE</label><select id="responseStyleSelect" aria-label="THURSDAY reply language"><option value="simple">SIMPLE ENGLISH</option><option value="tanglish">TANGLISH</option><option value="tamil">TAMIL</option></select></div>
             <div class="route-control voice-select-control"><label for="voiceSelect">VOICE</label><select id="voiceSelect" aria-label="Choose THURSDAY's spoken voice"><option value="auto">NATURAL · AUTO</option></select></div>
             <div class="route-control voice-select-control"><label for="voiceAccentSelect">ENGLISH ACCENT</label><select id="voiceAccentSelect" aria-label="Choose English accent"><option value="auto">AUTO / INDIAN</option><option value="en-GB">BRITISH ENGLISH</option><option value="en-US">AMERICAN ENGLISH</option><option value="ta-IN">TAMIL VOICE</option></select></div>
@@ -245,5 +259,5 @@
     </form>
   </section>
 </div>
-<script src="static/csv-analysis.js?v=1"></script><script src="static/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script><script src="static/auth-gate.js?v=7"></script><script src="static/script.js?v=29"></script><script src="static/premium-controls.js"></script><script src="static/sonar-interface.js?v=2"></script><script src="static/calendar.js?v=7"></script>
+<script src="static/csv-analysis.js?v=1"></script><script src="static/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script><script src="static/auth-gate.js?v=7"></script><script src="static/script.js?v=30"></script><script src="static/premium-controls.js"></script><script src="static/sonar-interface.js?v=2"></script><script src="static/calendar.js?v=7"></script>
 </body></html>
