@@ -293,7 +293,7 @@
         close.type="button";close.className="thursday-home-orb-close";close.textContent="×";
         close.setAttribute("aria-label","Close THURSDAY floating orb");close.title="Close THURSDAY orb";
         close.style.cssText="all:initial!important;position:absolute!important;right:2px!important;top:2px!important;z-index:2147483647!important;width:25px!important;height:25px!important;display:grid!important;place-items:center!important;border:1px solid rgba(255,193,112,.32)!important;border-radius:50%!important;background:rgba(4,9,20,.16)!important;color:#ffc47b!important;font:400 19px/1 system-ui,sans-serif!important;cursor:pointer!important;pointer-events:auto!important;box-shadow:0 0 10px rgba(255,170,86,.10)!important;";
-        close.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();chrome.runtime.sendMessage({type:"THURSDAY_DISMISS_ORB"},()=>{void chrome.runtime.lastError;});});
+        close.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();applyHomeOrbVisibility(false);chrome.runtime.sendMessage({type:"THURSDAY_DISMISS_ORB"},()=>{void chrome.runtime.lastError;});});
         core.appendChild(close);
       };
       const applyHomeOrbVisibility=visible=>{
@@ -432,11 +432,11 @@
         };
         canvasWrap.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();if(!active)return;openAssistantPanel();});
         close.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();closeAssistantPanel();chrome.runtime.sendMessage({type:"THURSDAY_DISMISS_ORB"},()=>{void chrome.runtime.lastError;});});
-        close.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();chrome.runtime.sendMessage({type:"THURSDAY_DISMISS_ORB"},()=>{void chrome.runtime.lastError;});});
+        close.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();visible=false;closeAssistantPanel();applyState();chrome.runtime.sendMessage({type:"THURSDAY_DISMISS_ORB"},()=>{void chrome.runtime.lastError;});});
         chrome.runtime.onMessage.addListener(message=>{
           if(message?.type==="THURSDAY_SESSION_STATE"){active=Boolean(message.active);applyState();}
           if(message?.type==="THURSDAY_VOICE_STATUS")setStatus(message.status);
-          if(message?.type==="THURSDAY_ORB_VISIBILITY"){visible=message.visible!==false;applyState();}
+          if(message?.type==="THURSDAY_ORB_VISIBILITY"){visible=message.visible!==false;if(!visible)closeAssistantPanel();applyState();}
         });
         document.documentElement.appendChild(host);
         chrome.runtime.sendMessage({type:"THURSDAY_GET_SESSION_STATUS"},response=>{if(chrome.runtime.lastError)return;active=Boolean(response?.active);visible=response?.orbVisible!==false;setStatus(response?.status);applyState();});
