@@ -32,3 +32,8 @@ To remove the helper, open `chrome://extensions` and select **Remove** on THURSD
 The helper can receive playback commands from the THURSDAY website and send Play/Pause to an open Spotify Web Player or YouTube tab. It does not read passwords or account credentials. Spotify playlist access and full Spotify account playback control still require Spotify's own account authorisation; YouTube/Spotify playback may need one manual Play click first because browsers restrict script-started audio.
 
 After updating this helper, open `chrome://extensions`, enable Developer mode, and click **Reload** on THURSDAY Background Tab Helper. Re-approve the new Spotify and YouTube site permissions if Chrome asks. Keep the Spotify or YouTube tab open while using voice commands.
+
+
+## Floating assistant button (v1.4.0)
+
+A small THURSDAY icon appears on the right edge of ordinary HTTP/HTTPS pages. Click it to open the THURSDAY assistant or explicitly send the current page's visible text for a summary. Page text is not collected automatically. Passwords and form field values are not read. The extension requests access to websites so it can display the button across tabs; you can disable or remove it from `chrome://extensions`.
