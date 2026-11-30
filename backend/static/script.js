@@ -545,8 +545,11 @@ function renderCodeBlocks(bubble,text){
   return true;
 }
 function renderThursdayChart(target,raw){
- const match=String(raw||"").match(/THURSDAY_CHART:\s*(\{[\s\S]*?\})\s*(?:\n|$)/);if(!match)return false;
- let chart;try{chart=JSON.parse(match[1]);}catch(_){return false;}
+ const source=String(raw||""),marker=source.indexOf("THURSDAY_CHART:");if(marker<0)return false;
+ const start=source.indexOf("{",marker);if(start<0)return false;
+ let depth=0,inString=false,escaped=false,end=-1;
+ for(let i=start;i<source.length;i++){const ch=source[i];if(inString){if(escaped)escaped=false;else if(ch==="\\")escaped=true;else if(ch==='"')inString=false;continue;}if(ch==='"'){inString=true;continue;}if(ch==="{")depth++;else if(ch==="}"){depth--;if(depth===0){end=i+1;break;}}}
+ if(end<0)return false;let chart;try{chart=JSON.parse(source.slice(start,end));}catch(_){return false;}
  if(!chart||!Array.isArray(chart.points)||chart.points.length<2||chart.points.length>24||!Array.isArray(chart.sources)||!chart.sources.length)return false;
  const points=chart.points.map(p=>({label:String(p.label??""),value:Number(p.value)})).filter(p=>p.label&&Number.isFinite(p.value));if(points.length<2)return false;
  const card=document.createElement("figure");card.className="thursday-research-chart";
