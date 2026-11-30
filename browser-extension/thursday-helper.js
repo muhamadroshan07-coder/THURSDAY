@@ -71,7 +71,7 @@
         if(!message||message.source!=="THURSDAY_PAGE")return;
         if(message.type==="OPEN_URL"){
           const requestId=String(message.requestId||"").slice(0,100);
-          chrome.runtime.sendMessage({type:"THURSDAY_OPEN_URL",url:message.url,requestId},response=>{
+          chrome.runtime.sendMessage({type:"THURSDAY_OPEN_URL",url:message.url,activate:Boolean(message.activate),requestId},response=>{
             const runtimeError=chrome.runtime.lastError?.message||null;
             window.postMessage({source:"THURSDAY_EXTENSION",type:"OPEN_RESULT",requestId,ok:Boolean(response?.ok)&&!runtimeError,background:Boolean(response?.background),error:runtimeError||response?.error||null},THURSDAY_ORIGIN);
           });
@@ -127,6 +127,15 @@
         document.documentElement.appendChild(host);
       };
       if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",mountThursdayEdgeControl,{once:true});else mountThursdayEdgeControl();
+      const keepOrbMounted=()=>{
+        if(!document.documentElement)return;
+        const observer=new MutationObserver(()=>{
+          if(document.documentElement&&!document.getElementById("thursday-edge-host"))mountThursdayEdgeControl();
+        });
+        observer.observe(document.documentElement,{childList:true,subtree:true});
+      };
+      if(document.documentElement)keepOrbMounted();
+      else document.addEventListener("DOMContentLoaded",keepOrbMounted,{once:true});
       chrome.runtime.onMessage.addListener((message,_sender,sendResponse)=>{
 
         if(message?.type!=="THURSDAY_MEDIA_CONTROL")return;
@@ -275,6 +284,32 @@
       if(!isThursdaySender(sender)){sendResponse({ok:false,error:"Request did not come from the THURSDAY website."});return;}
       try{
         const target=parsePublicHttpUrl(message.url);
+        if(message.activate===true){
+          chrome.tabs.query({url:target.origin+"/*"},tabs=>{
+            const queryError=chrome.runtime.lastError?.message||null;
+            if(queryError){sendResponse({ok:false,error:queryError});return;}
+            const existing=(tabs||[]).filter(tab=>tab.id).sort((a,b)=>(b.lastAccessed||0)-(a.lastAccessed||0))[0];
+            const finishActive=tabId=>{
+              if(!Number.isInteger(tabId)){sendResponse({ok:false,error:"The requested site tab could not be opened."});return;}
+              chrome.tabs.update(tabId,{active:true},()=>{
+                const tabError=chrome.runtime.lastError?.message||null;
+                if(tabError){sendResponse({ok:false,error:tabError});return;}
+                chrome.tabs.get(tabId,tab=>{
+                  const windowId=tab?.windowId;
+                  if(!Number.isInteger(windowId)){sendResponse({ok:true,active:true,background:false,tabId});return;}
+                  chrome.windows.update(windowId,{focused:true},()=>sendResponse({ok:true,active:true,background:false,tabId}));
+                });
+              });
+            };
+            if(existing?.id){finishActive(existing.id);return;}
+            chrome.tabs.create({url:target.href,active:true,windowId:sender.tab?.windowId},tab=>{
+              const error=chrome.runtime.lastError?.message||null;
+              if(error)sendResponse({ok:false,error});
+              else finishActive(tab?.id);
+            });
+          });
+          return true;
+        }
         const openInactiveTab=()=>{
           chrome.tabs.create({url:target.href,active:false},tab=>{
             const error=chrome.runtime.lastError?.message||null;
