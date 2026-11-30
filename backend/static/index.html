@@ -87,7 +87,12 @@
     </section>
 
     <section class="conversation" id="conversationView">
-      <div class="conversation-head"><div><span class="overline">PRIVATE CHANNEL / 01</span><h2>Conversation</h2><p>Speak naturally or write a message. THURSDAY keeps the thread in context.</p><a href="thursday-browser-helper.zip" download style="display:inline-block;margin-top:8px;color:#8edfd6;font-size:12px">Install background-tab helper ↗</a></div><div class="conversation-actions"><button class="quiet-button" id="clearBtn">NEW SESSION</button><button class="quiet-button" id="stopSpeakingBtn" disabled>INTERRUPT</button></div></div>
+      <div class="conversation-head"><div><span class="overline">PRIVATE CHANNEL / 01</span><h2>Conversation</h2><p>Speak naturally or write a message. THURSDAY keeps the thread in context.</p><a href="thursday-browser-helper.zip" download style="display:inline-block;margin-top:8px;color:#8edfd6;font-size:12px">Install background-tab helper ↗</a></div><div class="conversation-actions"><button class="quiet-button" id="browserTabsButton" type="button">OPEN TABS</button><button class="quiet-button" id="clearBtn">NEW SESSION</button><button class="quiet-button" id="stopSpeakingBtn" disabled>INTERRUPT</button></div></div>
+      <section class="browser-tabs-panel" id="browserTabsPanel" hidden aria-label="Browser tabs">
+        <div class="browser-tabs-heading"><div><strong>YOUR OPEN TABS</strong><small>Choose a tab, then explicitly read its visible page text.</small></div><button class="quiet-button" id="refreshBrowserTabs" type="button">REFRESH</button></div>
+        <label class="browser-tab-select-label" for="browserTabSelect">SELECT TAB</label><select id="browserTabSelect"><option value="">Load your open tabs…</option></select>
+        <div class="browser-tab-actions"><button class="quiet-button" id="readBrowserTab" type="button" disabled>READ SELECTED TAB</button><span id="browserTabStatus" role="status">Tab titles and URLs only until you choose Read.</span></div>
+      </section>
       <div class="chat-window" id="chat" aria-live="polite"><div class="welcome-message"><span class="message-mark"><img src="static/thursday-icon.svg" alt="THURSDAY"></span><div><strong>Good to have you here.</strong><p>Tell me what you're thinking about. We can work through a question, plan something, or simply talk.</p><small>YOUR ASSISTANT IS READY WHEN YOU ARE</small></div></div></div>
       <div class="composer-shell">
         <div class="composer-tools">
@@ -226,5 +231,5 @@
     </form>
   </section>
 </div>
-<script src="static/csv-analysis.js?v=1"></script><script src="static/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script><script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script><script src="static/auth-gate.js?v=3"></script><script src="static/script.js?v=19"></script><script src="static/premium-controls.js"></script><script src="static/sonar-interface.js?v=1"></script><script src="static/calendar.js?v=7"></script>
+<script src="static/csv-analysis.js?v=1"></script><script src="static/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script><script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script><script src="static/auth-gate.js?v=3"></script><script src="static/script.js?v=20"></script><script src="static/premium-controls.js"></script><script src="static/sonar-interface.js?v=2"></script><script src="static/calendar.js?v=7"></script>
 </body></html>
