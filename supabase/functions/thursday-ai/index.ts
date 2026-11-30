@@ -631,12 +631,15 @@ Deno.serve(async (request: Request) => {
     if (!suppliedPassword || suppliedPassword.length > 512 || !constantTimeEqual(suppliedPassword, configuredPassword)) {
       return respond({ ok: false, error: "The password is incorrect. Please try again." }, 401, origin);
     }
-    const session = await createSessionToken(userId, configuredPassword);
+    const signingKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+    if (!signingKey) return respond({ ok: false, error: "THURSDAY session signing is not configured on the server." }, 503, origin);
+    const session = await createSessionToken(userId, signingKey);
     return respond({ ok: true, sessionToken: session.token, expiresAt: session.expiresAt }, 200, origin);
   }
   const configuredPassword = Deno.env.get("THURSDAY_PASSWORD") || "";
+  const signingKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
   const sessionToken = request.headers.get("x-thursday-session") || "";
-  if (!configuredPassword || !await validSessionToken(sessionToken, userId, configuredPassword)) {
+  if (!configuredPassword || !signingKey || !await validSessionToken(sessionToken, userId, signingKey)) {
     return respond({ ok: false, error: "Your THURSDAY session has expired. Enter your password again." }, 401, origin);
   }
   if (body.action === "status") {
