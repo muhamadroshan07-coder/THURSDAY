@@ -849,6 +849,19 @@ window.addEventListener("message",event=>{
  if(data.type==="TABS_RESULT"){const done=pendingBrowserTabRequests.get(data.requestId);if(done){pendingBrowserTabRequests.delete(data.requestId);done({ok:Boolean(data.ok),tabs:data.tabs||[],error:data.error||null});}}
  else if(data.type==="READ_TAB_RESULT"){const done=pendingBrowserTabRequests.get(data.requestId);if(done){pendingBrowserTabRequests.delete(data.requestId);done({ok:Boolean(data.ok),report:data.report||null,error:data.error||null});}}
  else if(data.type==="OPEN_RESULT"){const done=pendingWebsiteOpens.get(data.requestId);if(done){pendingWebsiteOpens.delete(data.requestId);done(Boolean(data.ok&&data.background));}}
+ else if(data.type==="PAGE_CAPTURED"){
+   const report=data.report||{};
+   const title=String(report.title||"Browser page").slice(0,240);
+   const url=String(report.url||"").slice(0,1200);
+   const text=String(report.text||"").slice(0,16000);
+   if(text){
+    document.body.classList.remove("thursday-chat-closed");
+    document.body.classList.add("thursday-chat-open");
+    const dock=$("conversationView");if(dock)dock.scrollIntoView({behavior:"smooth",block:"nearest"});
+    const question=String(data.question||"Summarize and explain this page for me.").slice(0,500);
+    sendMessage(question+"\n\nPage: "+title+"\nURL: "+url+"\n\nVisible page text (read only):\n"+text);
+   }
+  }
  else if(data.type==="INSPECT_RESULT"){const done=pendingWebsiteInspections.get(data.requestId);if(done){pendingWebsiteInspections.delete(data.requestId);done({ok:Boolean(data.ok),report:data.report||null,error:data.error||null});}}
 });
 async function renderWebsiteAction(row,action){
@@ -1154,6 +1167,17 @@ $("browserTabsButton")?.addEventListener("click",()=>{const panel=$("browserTabs
 $("refreshBrowserTabs")?.addEventListener("click",loadBrowserTabs);
 $("browserTabSelect")?.addEventListener("change",()=>{$("readBrowserTab").disabled=!$("browserTabSelect").value;});
 $("readBrowserTab")?.addEventListener("click",readSelectedBrowserTab);
+function initChatDock(){
+ const button=$("chatDockToggle"),close=$("closeChatDock");
+ const open=window.matchMedia("(min-width: 901px)").matches;
+ document.body.classList.toggle("thursday-chat-closed",!open);
+ document.body.classList.toggle("thursday-chat-open",open);
+ const update=()=>{const expanded=!document.body.classList.contains("thursday-chat-closed");if(button){button.setAttribute("aria-expanded",String(expanded));button.textContent=expanded?"HIDE CHAT":"CHAT";}};
+ button?.addEventListener("click",()=>{document.body.classList.toggle("thursday-chat-closed");document.body.classList.toggle("thursday-chat-open",!document.body.classList.contains("thursday-chat-closed"));update();});
+ close?.addEventListener("click",()=>{document.body.classList.add("thursday-chat-closed");document.body.classList.remove("thursday-chat-open");update();});
+ update();
+}
+initChatDock();
 initCsvAttachments();
 initWorldClock();
 $("commandForm").addEventListener("submit",event=>{event.preventDefault();const value=$("messageInput").value.trim();if(!value)return;$("messageInput").value="";sendMessage(value);});
