@@ -15,18 +15,18 @@
 
 
 <div class="identity-gate" id="identityGate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
-  <div class="identity-card passkey-card">
+  <div class="identity-card password-card">
     <img class="identity-emblem" src="static/thursday-icon.svg" alt="THURSDAY">
-    <div class="identity-kicker"><span></span> PRIVATE ACCESS / DEVICE PASSKEY</div>
+    <div class="identity-kicker"><span></span> PRIVATE ACCESS / PASSWORD AUTHENTICATION</div>
     <h1>THURSDAY</h1>
-    <div class="passkey-symbol" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><path d="M39.5 27.5a13.5 13.5 0 1 0-5.2 10.6L40 44h7v7h8v-8.8L42.7 30.9a13.4 13.4 0 0 0-3.2-3.4Z" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="26" cy="27" r="4" fill="currentColor"/></svg></div>
+    <div class="passkey-symbol password-symbol" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><rect x="13" y="27" width="38" height="27" rx="5" stroke="currentColor" stroke-width="2.6"/><path d="M21 27v-8a11 11 0 0 1 22 0v8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="32" cy="39" r="3" fill="currentColor"/><path d="M32 42v5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></div>
     <h2 id="authTitle">Welcome back.</h2>
-    <p class="identity-description" id="authMessage">Use your device passkey to open THURSDAY. Your browser may ask for Touch ID, Windows Hello, a PIN, or another saved passkey.</p>
-    <button class="identity-primary" id="createPasskeyButton" type="button" hidden>CREATE PASSKEY <span>↗</span></button>
-    <button class="identity-primary" id="unlockPasskeyButton" type="button" hidden>VERIFY WITH PASSKEY <span>↗</span></button>
-    <button class="identity-secondary" id="removePasskeyButton" type="button" hidden>REMOVE THIS BROWSER'S PASSKEY LINK</button>
-    <div class="identity-status" id="identityStatus" role="status" aria-live="polite">CHECKING PASSKEY SUPPORT…</div>
-    <p class="identity-privacy">THURSDAY does not access your camera. Your device or password manager handles the passkey prompt. This static-site passkey gate is a device-level convenience lock; it is not a substitute for server-side account authentication or protection of sensitive data.</p>
+    <p class="identity-description" id="authMessage">Enter your THURSDAY password to open your workspace.</p>
+    <label class="password-label" for="passwordInput">YOUR PASSWORD</label>
+    <input class="password-input" id="passwordInput" type="password" autocomplete="current-password" maxlength="512" spellcheck="false" placeholder="Enter your password">
+    <button class="identity-primary" id="passwordLoginButton" type="button">UNLOCK THURSDAY <span>↗</span></button>
+    <div class="identity-status" id="identityStatus" role="status" aria-live="polite">CONNECTING TO PRIVATE AUTHENTICATION…</div>
+    <p class="identity-privacy">Your password is checked by the Supabase server over HTTPS. It is not stored in this website or in the public GitHub repository.</p>
   </div>
 </div>
 <div class="app-shell" id="thursdayApp" hidden inert aria-hidden="true">
@@ -240,5 +240,5 @@
     </form>
   </section>
 </div>
-<script src="static/csv-analysis.js?v=1"></script><script src="static/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script><script src="static/auth-gate.js?v=6"></script><script src="static/script.js?v=20"></script><script src="static/premium-controls.js"></script><script src="static/sonar-interface.js?v=2"></script><script src="static/calendar.js?v=7"></script>
+<script src="static/csv-analysis.js?v=1"></script><script src="static/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script><script src="static/auth-gate.js?v=7"></script><script src="static/script.js?v=21"></script><script src="static/premium-controls.js"></script><script src="static/sonar-interface.js?v=2"></script><script src="static/calendar.js?v=7"></script>
 </body></html>
