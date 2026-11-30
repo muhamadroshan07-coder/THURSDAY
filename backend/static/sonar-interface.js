@@ -6,7 +6,7 @@ const TAU=Math.PI*2,reduce=matchMedia("(prefers-reduced-motion: reduce)").matche
 let w=0,h=0,dpr=1,raf=0;
 let seed=41371;const rnd=()=>{seed=(seed*48271)%2147483647;return(seed-1)/2147483646;};
 const nodes=Array.from({length:520},()=>({lon:rnd()*TAU-Math.PI,lat:(rnd()-.5)*Math.PI*1.7,phase:rnd()*TAU,size:.35+rnd()*1.25}));
-const traces=Array.from({length:210},()=>{const lon=rnd()*TAU-Math.PI,lat:(rnd()-.5)*Math.PI*1.55,len=.015+rnd()*.12,dir=rnd()<.5?-1:1;return{lon,lat,len,dir,phase:rnd()*TAU};});
+const traces=Array.from({length:210},()=>{const lon=rnd()*TAU-Math.PI,lat=(rnd()-.5)*Math.PI*1.55,len=.015+rnd()*.12,dir=rnd()<.5?-1:1;return{lon,lat,len,dir,phase:rnd()*TAU};});
 function resize(){const b=canvas.getBoundingClientRect();w=Math.max(1,b.width);h=Math.max(1,b.height);dpr=Math.min(devicePixelRatio||1,2);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);}
 if(window.ResizeObserver)new ResizeObserver(resize).observe(canvas);addEventListener("resize",resize,{passive:true});resize();
 function project(lon,lat,rot,tilt){const a=lon+rot,cl=Math.cos(lat),x=cl*Math.sin(a),y=Math.sin(lat),z=cl*Math.cos(a);return{x,y:y*Math.cos(tilt)-z*Math.sin(tilt),z:y*Math.sin(tilt)+z*Math.cos(tilt)};}
