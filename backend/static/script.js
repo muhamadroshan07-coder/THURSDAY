@@ -935,8 +935,25 @@ const pendingBrowserTabRequests=new Map();
 function requestBrowserTabs(type,tabId){return new Promise(resolve=>{const requestId="browser-"+Date.now()+"-"+Math.random().toString(36).slice(2,8);const timer=window.setTimeout(()=>{pendingBrowserTabRequests.delete(requestId);resolve({ok:false,error:"Browser helper did not respond. Reload extension and THURSDAY."});},15000);pendingBrowserTabRequests.set(requestId,result=>{window.clearTimeout(timer);resolve(result);});if(document.documentElement?.dataset.thursdayExtension!=="ready"){pendingBrowserTabRequests.delete(requestId);window.clearTimeout(timer);resolve({ok:false,error:"Install or reload the THURSDAY browser helper extension first."});return;}window.postMessage({source:"THURSDAY_PAGE",type,requestId,tabId},location.origin);});}
 async function loadBrowserTabs(){const status=$("browserTabStatus"),select=$("browserTabSelect"),read=$("readBrowserTab");status.textContent="Requesting open tab titles…";read.disabled=true;const result=await requestBrowserTabs("LIST_TABS");if(!result.ok){status.textContent=result.error||"Could not list tabs.";return;}select.replaceChildren(new Option("Choose a tab…",""));result.tabs.forEach(tab=>{let host="web tab";try{host=new URL(tab.url).hostname}catch(_){}select.add(new Option((tab.active?"● ":"")+tab.title+" — "+host,String(tab.id)));});status.textContent=result.tabs.length+" web tab(s) found. Content stays unread until you choose Read.";}
 async function readSelectedBrowserTab(){const select=$("browserTabSelect"),status=$("browserTabStatus"),read=$("readBrowserTab"),tabId=Number(select?.value);if(!Number.isInteger(tabId)){status.textContent="Choose a tab first.";return;}read.disabled=true;status.textContent="Chrome will ask permission for this website…";const result=await requestBrowserTabs("READ_TAB",tabId);read.disabled=false;if(!result.ok||!result.report){status.textContent=result.error||"Could not read selected tab.";return;}pendingBrowserInspection=result.report;status.textContent="Read "+(result.report.title||"selected tab")+". Sending visible text to your selected AI provider…";await sendMessage("Summarize and explain the visible text from the browser tab I explicitly selected. Identify the page and key points. Do not perform actions or send messages.\n\nBrowser tab content follows:\n"+result.report.text);status.textContent="Tab text was sent to the selected AI provider for this response.";}
+async function readActiveBrowserTab(){
+ const status=$("browserTabStatus"),panel=$("browserTabsPanel");if(panel)panel.hidden=false;
+ if(status)status.textContent="Reading the active tab after your command… Chrome may ask site permission.";
+ const result=await requestBrowserTabs("READ_TAB");
+ if(!result.ok||!result.report){if(status)status.textContent=result.error||"Could not read active tab.";addMessage("assistant","I couldn't read the active browser tab: "+(result.error||"No page text returned."),true);return;}
+ pendingBrowserInspection=result.report;
+ if(status)status.textContent="Read "+(result.report.title||"active tab")+". Sending visible text to your selected AI provider…";
+ await sendMessage("Summarize and explain the visible text from the active browser tab I explicitly asked you to read. Do not perform actions or send messages.\n\nBrowser tab content follows:\n"+result.report.text);
+ if(status)status.textContent="Active tab text was sent to the selected AI provider for this response.";
+}
 async function sendMessage(content){
   if(!content||busy)return;
+  const command=content.trim();
+  if(/^(?:hey\\s+)?(?:thursday[, ]*)?(?:show|list|see|open)\\s+(?:my\\s+)?(?:browser\\s+)?tabs?\\s*[.!?]*$/i.test(command)||/^(?:hey\\s+)?thursday[, ]*\\s*(?:show|list)\\s+(?:my\\s+)?open tabs?[.!?]*$/i.test(command)){
+    const panel=$("browserTabsPanel");if(panel)panel.hidden=false;await loadBrowserTabs();return;
+  }
+  if(/^(?:hey\\s+)?(?:thursday[, ]*)?(?:read|summarize|explain)\\s+(?:this|the|my active|current)\\s+(?:browser )?tab\\s*[.!?]*$/i.test(command)){
+    await readActiveBrowserTab();return;
+  }
   if(await handleMediaCommand(content))return;
   if(handleTimeQuery(content))return;
   const requestedStyle=detectReplyStyleCommand(content);
