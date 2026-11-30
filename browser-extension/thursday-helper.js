@@ -435,7 +435,7 @@
           panelClose.addEventListener("click",closeAssistantPanel);
           const frame=document.createElement("iframe");
           frame.title="THURSDAY voice assistant";
-          frame.src=THURSDAY_ORIGIN+THURSDAY_PATH+"?mini=1&embedded=1&launchVoice=1";
+          frame.src=THURSDAY_ORIGIN+THURSDAY_PATH+"?mini=1&embedded=1";
           frame.allow="microphone; autoplay; clipboard-read; clipboard-write";
           frame.referrerPolicy="strict-origin-when-cross-origin";
           frame.style.cssText="display:block;width:100%;height:100%;border:0;background:transparent;";
