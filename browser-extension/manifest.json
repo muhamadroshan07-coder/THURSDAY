@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "THURSDAY Browser Assistant",
-  "version": "1.7.0",
-  "description": "Shows a compact THURSDAY voice orb on ordinary websites, including Gmail, and reads visible page content when you request it.",
+  "version": "1.8.0",
+  "description": "Shows THURSDAY on websites, identifies and reads visible browser tabs, and finds YouTube videos from voice commands.",
   "permissions": [
     "system.display",
     "tabs",
