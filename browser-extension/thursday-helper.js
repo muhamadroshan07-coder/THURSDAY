@@ -371,7 +371,7 @@
               const extractError=chrome.runtime.lastError?.message||null;
               if(extractError){sendResponse({ok:false,error:"YouTube results could not be read: "+extractError});return;}
               const matches=results?.[0]?.result||[],best=matches[0];
-              if(!best?.url){sendResponse({ok:true,found:false,searchUrl,title:"",url:""});return;}
+              if(!best?.url||best.score<0.15){sendResponse({ok:true,found:false,searchUrl,title:"",url:""});return;}
               chrome.tabs.update(tab.id,{url:best.url,active:true},()=>{
                 const updateError=chrome.runtime.lastError?.message||null;
                 if(updateError)sendResponse({ok:false,error:updateError});
