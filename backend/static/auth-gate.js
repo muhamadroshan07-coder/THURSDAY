@@ -9,8 +9,8 @@ const MODEL_URL = "https://cdn.jsdelivr.net/gh/cgarciagl/face-api.js@0.22.2/weig
 const MATCH_LIMIT = 0.54;
 const ENROLL_SAMPLE_COUNT = 9;
 const REQUIRED_MATCH_FRAMES = 3;
-const FACE_DETECTOR_SIZE = 192;
-const SCAN_INTERVAL_MS = 100;
+const FACE_DETECTOR_SIZE = 160;
+const SCAN_INTERVAL_MS = 80;
 const ENROLL_SAMPLE_DELAY_MS = 240;
 const qualityCanvas = document.createElement("canvas");
 qualityCanvas.width = 32;
@@ -28,6 +28,8 @@ let scanTimer = null;
 let scanBusy = false;
 let modelsReady = false;
 let modelsPromise = null;
+let detectorOptions = null;
+let faceCheckStartedAt = 0;
 let prefetchedDetection = null;
 let savedDescriptor = null;
 let savedTemplates = [];
@@ -122,6 +124,7 @@ async function loadModels() {
   if(!window.faceapi) throw new Error("The face-matching library did not load. Refresh the page and try again.");
   modelsPromise=(async()=>{
     status("LOADING FACE MODELS · OPTIMIZED LOCAL MATCHING…");
+    detectorOptions = new faceapi.TinyFaceDetectorOptions({inputSize:FACE_DETECTOR_SIZE,scoreThreshold:0.55});
     const nets=[
       faceapi.nets.tinyFaceDetector,
       faceapi.nets.faceLandmark68TinyNet,
@@ -154,7 +157,7 @@ async function startCamera() {
 async function detectOneFace() {
   if(!modelsReady || video.readyState<2 || !video.videoWidth) return null;
   const detections=await faceapi
-    .detectAllFaces(video,new faceapi.TinyFaceDetectorOptions({inputSize:FACE_DETECTOR_SIZE,scoreThreshold:0.55}))
+    .detectAllFaces(video,detectorOptions || new faceapi.TinyFaceDetectorOptions({inputSize:FACE_DETECTOR_SIZE,scoreThreshold:0.55}))
     .withFaceLandmarks(true)
     .withFaceDescriptors();
   if(detections.length!==1) return {count:detections.length};
@@ -245,7 +248,8 @@ async function ensureCloudSession() {
 }
 async function unlock() {
   stopCamera();
-  status("IDENTITY MATCHED · OPENING THURSDAY");
+  const verifiedIn = faceCheckStartedAt ? Math.max(0,Math.round((Date.now()-faceCheckStartedAt)/100)/10) : null;
+  status("FACE VERIFIED"+(verifiedIn===null?"":" IN "+verifiedIn+"s")+" · OPENING THURSDAY");
   $("authTitle").textContent="Access granted.";
   $("authMessage").textContent="Welcome home, Boss.";
   gate.classList.add("identity-success");
@@ -362,6 +366,7 @@ async function beginEnrollment() {
   }
 }
 async function startOrRetry() {
+  faceCheckStartedAt=Date.now();
   $("cameraButton").disabled=true;
   $("retryFace").disabled=true;
   try {
