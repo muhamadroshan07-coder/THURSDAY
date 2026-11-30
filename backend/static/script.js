@@ -869,7 +869,7 @@ function openWebsiteWithHelper(action){
   return new Promise(resolve=>{
     const timer=window.setTimeout(()=>{pendingWebsiteOpens.delete(requestId);resolve(false);},1800);
     pendingWebsiteOpens.set(requestId,ok=>{window.clearTimeout(timer);resolve(ok);});
-    window.postMessage({source:"THURSDAY_PAGE",type:"OPEN_URL",requestId,url:action.url},"https://muhamadroshan07-coder.github.io");
+    window.postMessage({source:"THURSDAY_PAGE",type:"OPEN_URL",requestId,url:action.url,activate:Boolean(action.activate)},"https://muhamadroshan07-coder.github.io");
   });
 }
 window.addEventListener("message",event=>{
@@ -877,7 +877,7 @@ window.addEventListener("message",event=>{
  const data=event.data;if(data?.source!=="THURSDAY_EXTENSION")return;
  if(data.type==="TABS_RESULT"){const done=pendingBrowserTabRequests.get(data.requestId);if(done){pendingBrowserTabRequests.delete(data.requestId);done({ok:Boolean(data.ok),tabs:data.tabs||[],error:data.error||null});}}
  else if(data.type==="READ_TAB_RESULT"){const done=pendingBrowserTabRequests.get(data.requestId);if(done){pendingBrowserTabRequests.delete(data.requestId);done({ok:Boolean(data.ok),report:data.report||null,error:data.error||null});}}
- else if(data.type==="OPEN_RESULT"){const done=pendingWebsiteOpens.get(data.requestId);if(done){pendingWebsiteOpens.delete(data.requestId);done(Boolean(data.ok&&data.background));}}
+ else if(data.type==="OPEN_RESULT"){const done=pendingWebsiteOpens.get(data.requestId);if(done){pendingWebsiteOpens.delete(data.requestId);done(Boolean(data.ok));}}
  else if(data.type==="PAGE_CAPTURED"){
    const report=data.report||{};
    const title=String(report.title||"Browser page").slice(0,240);
@@ -905,7 +905,7 @@ async function renderWebsiteAction(row,action){
   bubble.appendChild(link);
   const opened=await openWebsiteWithHelper(action);
   if(opened){
-    link.textContent="✓ OPENED IN BACKGROUND TAB";
+    link.textContent=action.activate?"✓ OPENED":"✓ OPENED IN BACKGROUND TAB";
     link.dataset.opened="true";
     if($("micHint"))$("micHint").textContent="WEBSITE OPENED IN A BACKGROUND TAB";
   }else{
@@ -989,7 +989,7 @@ async function sendMessage(content){
   if(/^(?:hey\\s+)?(?:thursday[, ]*)?(?:show|list|see|open)\\s+(?:my\\s+)?(?:browser\\s+)?tabs?\\s*[.!?]*$/i.test(command)||/^(?:hey\\s+)?thursday[, ]*\\s*(?:show|list)\\s+(?:my\\s+)?open tabs?[.!?]*$/i.test(command)){
     const panel=$("browserTabsPanel");if(panel)panel.hidden=false;await loadBrowserTabs();return;
   }
-  if(/^(?:hey\\s+)?(?:thursday[, ]*)?(?:read|summarize|explain)\\s+(?:(?:this|the|my active|current)\\s+)?(?:browser )?(?:tab|page|website|email|message|inbox)(?:\\s+(?:aloud|out loud|word for word|verbatim))?\\s*[.!?]*$/i.test(command)){
+  if((/\\b(?:read|summarize|explain)\\b/i.test(command)&&/\\b(?:this|it|what(?:\\s+is)?(?:\\s+inside)?|contents?|email|message|inbox|tab|page|website)\\b/i.test(command))||/^(?:read|summarize|explain)\\s+(?:the\\s+)?(?:whole\\s+)?(?:email|message|inbox|page|tab)\\s*[.!?]*$/i.test(command)){
     await readActiveBrowserTab();return;
   }
   if(await handleMediaCommand(content))return;
