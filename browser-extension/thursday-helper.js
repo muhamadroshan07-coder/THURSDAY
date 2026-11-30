@@ -282,7 +282,6 @@
   // Content-script side: this code runs on THURSDAY, Spotify and YouTube.
   if (typeof document !== "undefined" && typeof window !== "undefined") {
     const isThursday=location.origin===THURSDAY_ORIGIN&&location.pathname.startsWith(THURSDAY_PATH);
-    if(isThursday&&window.top!==window.self)return;
     if(isThursday){
       const markReady=()=>{if(document.documentElement)document.documentElement.dataset.thursdayExtension="ready";};
       markReady();window.addEventListener("DOMContentLoaded",markReady,{once:true});
@@ -306,6 +305,10 @@
       chrome.runtime.sendMessage({type:"THURSDAY_GET_SESSION_STATUS"},response=>{
         if(!chrome.runtime.lastError)applyHomeOrbVisibility(response?.orbVisible!==false);
       });
+      try{
+        const token=String(sessionStorage.getItem("thursday.password-session.v1")||"");
+        if(token)chrome.runtime.sendMessage({type:"THURSDAY_CACHE_AUTH_SESSION",active:true,token},()=>{void chrome.runtime.lastError;});
+      }catch(_){}
 
       chrome.runtime.onMessage.addListener((message,_sender,sendResponse)=>{
         if(message?.type==="THURSDAY_ORB_VISIBILITY"){applyHomeOrbVisibility(message.visible!==false);sendResponse({ok:true});return;}
@@ -325,7 +328,17 @@
           return;
         }
         if(message.type==="SESSION_STATUS"){
-          chrome.runtime.sendMessage({type:"THURSDAY_SESSION_STATUS",active:Boolean(message.active)},()=>{void chrome.runtime.lastError;});
+          const active=Boolean(message.active);
+          let token="";
+          try{token=active?String(sessionStorage.getItem("thursday.password-session.v1")||""):"";}catch(_){}
+          chrome.runtime.sendMessage({type:"THURSDAY_CACHE_AUTH_SESSION",active,token},()=>{void chrome.runtime.lastError;});
+          chrome.runtime.sendMessage({type:"THURSDAY_SESSION_STATUS",active},()=>{void chrome.runtime.lastError;});
+          return;
+        }
+        if(message.type==="REQUEST_EMBEDDED_AUTH_SESSION"){
+          chrome.runtime.sendMessage({type:"THURSDAY_GET_EMBEDDED_AUTH_SESSION"},response=>{
+            window.postMessage({source:"THURSDAY_EXTENSION",type:"EMBEDDED_AUTH_SESSION",token:String(response?.token||"")},THURSDAY_ORIGIN);
+          });
           return;
         }
         if(message.type==="VOICE_STATUS"){
@@ -370,7 +383,7 @@
           });
         }
       });
-    } else {
+    } else if(window.top===window.self) {
       
       const mountThursdayEdgeControl=()=>{
         if(!document.documentElement||document.getElementById("thursday-edge-host"))return;
@@ -422,7 +435,7 @@
           panelClose.addEventListener("click",closeAssistantPanel);
           const frame=document.createElement("iframe");
           frame.title="THURSDAY voice assistant";
-          frame.src=THURSDAY_ORIGIN+THURSDAY_PATH+"?mini=1&embedded=1";
+          frame.src=THURSDAY_ORIGIN+THURSDAY_PATH+"?mini=1&embedded=1&launchVoice=1";
           frame.allow="microphone; autoplay; clipboard-read; clipboard-write";
           frame.referrerPolicy="strict-origin-when-cross-origin";
           frame.style.cssText="display:block;width:100%;height:100%;border:0;background:transparent;";
@@ -430,9 +443,10 @@
           document.documentElement.appendChild(panel);assistantFrame=panel;
           frame.addEventListener("load",()=>setStatus("READY"),{once:true});
         };
-        canvasWrap.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();if(!active)return;openAssistantPanel();});
+        canvasWrap.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();openAssistantPanel();});
         close.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();visible=false;closeAssistantPanel();applyState();chrome.runtime.sendMessage({type:"THURSDAY_DISMISS_ORB"},()=>{void chrome.runtime.lastError;});});
         chrome.runtime.onMessage.addListener(message=>{
+          if(message?.type==="THURSDAY_INLINE_OPEN"){openAssistantPanel();return;}
           if(message?.type==="THURSDAY_SESSION_STATE"){active=Boolean(message.active);applyState();}
           if(message?.type==="THURSDAY_VOICE_STATUS")setStatus(message.status);
           if(message?.type==="THURSDAY_ORB_VISIBILITY"){visible=message.visible!==false;if(!visible)closeAssistantPanel();applyState();}
@@ -518,7 +532,16 @@
       });
     });
     chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
-      if(message?.type==="THURSDAY_OPEN_PANEL"||message?.type==="THURSDAY_CAPTURE_PAGE"){
+      if(message?.type==="THURSDAY_OPEN_PANEL"){
+        const tabId=sender.tab?.id;
+        if(!Number.isInteger(tabId)){sendResponse({ok:false,error:"The current browser tab is unavailable."});return;}
+        chrome.tabs.sendMessage(tabId,{type:"THURSDAY_INLINE_OPEN"},{frameId:0},response=>{
+          const error=chrome.runtime.lastError?.message||null;
+          sendResponse(error?{ok:false,error}:{ok:Boolean(response?.ok),inline:true});
+        });
+        return true;
+      }
+      if(message?.type==="THURSDAY_CAPTURE_PAGE"){
         const sourceUrl=sender.tab?.url||"";
         if(!/^https?:\/\//i.test(sourceUrl)||sourceUrl.startsWith(THURSDAY_ORIGIN)){sendResponse({ok:false,error:"This action is available from a normal website tab."});return;}
         const sourceTabId=Number.isInteger(sender.tab?.id)?sender.tab.id:null;
@@ -539,6 +562,25 @@
         });return true;
       }
       const sessionStore=chrome.storage?.session||chrome.storage?.local;
+      if(message?.type==="THURSDAY_CACHE_AUTH_SESSION"){
+        if(!isThursdaySender(sender)){sendResponse({ok:false,error:"Authentication sync must come from THURSDAY."});return;}
+        const active=Boolean(message.active);
+        const token=typeof message.token==="string"?message.token.slice(0,4096):"";
+        if(sessionStore){
+          if(active&&token)sessionStore.set({thursdayAuthToken:token,thursdaySessionActive:true},()=>sendResponse({ok:!chrome.runtime.lastError}));
+          else {
+            sessionStore.remove("thursdayAuthToken",()=>{if(chrome.runtime.lastError){sendResponse({ok:false,error:chrome.runtime.lastError.message});return;}sendResponse({ok:true,active:false});});
+          }
+          return true;
+        }
+        sendResponse({ok:false,error:"Chrome session storage is unavailable."});return;
+      }
+      if(message?.type==="THURSDAY_GET_EMBEDDED_AUTH_SESSION"){
+        if(!isThursdaySender(sender)||sender.frameId===0){sendResponse({ok:false,error:"Embedded authentication requests must come from the THURSDAY panel."});return;}
+        if(!sessionStore){sendResponse({ok:false,token:""});return;}
+        sessionStore.get(["thursdayAuthToken"],data=>sendResponse({ok:true,token:String(data?.thursdayAuthToken||"")}));
+        return true;
+      }
       if(message?.type==="THURSDAY_DISMISS_ORB"){
         setGlobalOrbVisibility(false);sendResponse({ok:true,visible:false});return;
       }
