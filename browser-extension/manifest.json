@@ -6,6 +6,7 @@
   "permissions": [
     "system.display",
     "tabs",
+    "activeTab",
     "scripting"
   ],
   "host_permissions": [
