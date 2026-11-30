@@ -846,7 +846,9 @@ function openWebsiteWithHelper(action){
 window.addEventListener("message",event=>{
  if(event.source!==window||event.origin!=="https://muhamadroshan07-coder.github.io")return;
  const data=event.data;if(data?.source!=="THURSDAY_EXTENSION")return;
- if(data.type==="OPEN_RESULT"){const done=pendingWebsiteOpens.get(data.requestId);if(done){pendingWebsiteOpens.delete(data.requestId);done(Boolean(data.ok&&data.background));}}
+ if(data.type==="TABS_RESULT"){const done=pendingBrowserTabRequests.get(data.requestId);if(done){pendingBrowserTabRequests.delete(data.requestId);done({ok:Boolean(data.ok),tabs:data.tabs||[],error:data.error||null});}}
+ else if(data.type==="READ_TAB_RESULT"){const done=pendingBrowserTabRequests.get(data.requestId);if(done){pendingBrowserTabRequests.delete(data.requestId);done({ok:Boolean(data.ok),report:data.report||null,error:data.error||null});}}
+ else if(data.type==="OPEN_RESULT"){const done=pendingWebsiteOpens.get(data.requestId);if(done){pendingWebsiteOpens.delete(data.requestId);done(Boolean(data.ok&&data.background));}}
  else if(data.type==="INSPECT_RESULT"){const done=pendingWebsiteInspections.get(data.requestId);if(done){pendingWebsiteInspections.delete(data.requestId);done({ok:Boolean(data.ok),report:data.report||null,error:data.error||null});}}
 });
 async function renderWebsiteAction(row,action){
@@ -929,6 +931,10 @@ function initCsvAttachments(){
   renderDatasetStatus();
 }
 
+const pendingBrowserTabRequests=new Map();
+function requestBrowserTabs(type,tabId){return new Promise(resolve=>{const requestId="browser-"+Date.now()+"-"+Math.random().toString(36).slice(2,8);const timer=window.setTimeout(()=>{pendingBrowserTabRequests.delete(requestId);resolve({ok:false,error:"Browser helper did not respond. Reload extension and THURSDAY."});},15000);pendingBrowserTabRequests.set(requestId,result=>{window.clearTimeout(timer);resolve(result);});if(document.documentElement?.dataset.thursdayExtension!=="ready"){pendingBrowserTabRequests.delete(requestId);window.clearTimeout(timer);resolve({ok:false,error:"Install or reload the THURSDAY browser helper extension first."});return;}window.postMessage({source:"THURSDAY_PAGE",type,requestId,tabId},location.origin);});}
+async function loadBrowserTabs(){const status=$("browserTabStatus"),select=$("browserTabSelect"),read=$("readBrowserTab");status.textContent="Requesting open tab titles…";read.disabled=true;const result=await requestBrowserTabs("LIST_TABS");if(!result.ok){status.textContent=result.error||"Could not list tabs.";return;}select.replaceChildren(new Option("Choose a tab…",""));result.tabs.forEach(tab=>{let host="web tab";try{host=new URL(tab.url).hostname}catch(_){}select.add(new Option((tab.active?"● ":"")+tab.title+" — "+host,String(tab.id)));});status.textContent=result.tabs.length+" web tab(s) found. Content stays unread until you choose Read.";}
+async function readSelectedBrowserTab(){const select=$("browserTabSelect"),status=$("browserTabStatus"),read=$("readBrowserTab"),tabId=Number(select?.value);if(!Number.isInteger(tabId)){status.textContent="Choose a tab first.";return;}read.disabled=true;status.textContent="Chrome will ask permission for this website…";const result=await requestBrowserTabs("READ_TAB",tabId);read.disabled=false;if(!result.ok||!result.report){status.textContent=result.error||"Could not read selected tab.";return;}pendingBrowserInspection=result.report;status.textContent="Read "+(result.report.title||"selected tab")+". Sending visible text to your selected AI provider…";await sendMessage("Summarize and explain the visible text from the browser tab I explicitly selected. Identify the page and key points. Do not perform actions or send messages.\n\nBrowser tab content follows:\n"+result.report.text);status.textContent="Tab text was sent to the selected AI provider for this response.";}
 async function sendMessage(content){
   if(!content||busy)return;
   if(await handleMediaCommand(content))return;
@@ -1127,6 +1133,10 @@ $("micButton").addEventListener("click",toggleVoice);
 $("voiceStatus").addEventListener("click",toggleVoice);
 $("coreWrap").addEventListener("click",toggleVoice);
 $("coreWrap").addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();toggleVoice();}});
+$("browserTabsButton")?.addEventListener("click",()=>{const panel=$("browserTabsPanel");panel.hidden=!panel.hidden;if(!panel.hidden)loadBrowserTabs();});
+$("refreshBrowserTabs")?.addEventListener("click",loadBrowserTabs);
+$("browserTabSelect")?.addEventListener("change",()=>{$("readBrowserTab").disabled=!$("browserTabSelect").value;});
+$("readBrowserTab")?.addEventListener("click",readSelectedBrowserTab);
 initCsvAttachments();
 initWorldClock();
 $("commandForm").addEventListener("submit",event=>{event.preventDefault();const value=$("messageInput").value.trim();if(!value)return;$("messageInput").value="";sendMessage(value);});
