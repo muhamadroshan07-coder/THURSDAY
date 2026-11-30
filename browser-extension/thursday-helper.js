@@ -81,11 +81,18 @@
             const err=chrome.runtime.lastError?.message||null;
             window.postMessage({source:"THURSDAY_EXTENSION",type:"INSPECT_RESULT",requestId,ok:Boolean(response?.ok)&&!err,report:response?.report||null,error:err||response?.error||null},THURSDAY_ORIGIN);
           });
-        } else if(message.type==="LIST_TABS"||message.type==="READ_TAB"){
+        } else if(message.type==="LIST_TABS"||message.type==="READ_TAB"||message.type==="READ_ALL_TABS"){
           const requestId=String(message.requestId||"").slice(0,100);
           chrome.runtime.sendMessage({type:"THURSDAY_"+message.type,tabId:message.tabId,requestId},response=>{
             const err=chrome.runtime.lastError?.message||null;
-            window.postMessage({source:"THURSDAY_EXTENSION",type:message.type==="LIST_TABS"?"TABS_RESULT":"READ_TAB_RESULT",requestId,ok:Boolean(response?.ok)&&!err,tabs:response?.tabs||[],report:response?.report||null,error:err||response?.error||null},THURSDAY_ORIGIN);
+            const resultType=message.type==="LIST_TABS"?"TABS_RESULT":message.type==="READ_ALL_TABS"?"READ_ALL_TABS_RESULT":"READ_TAB_RESULT";
+            window.postMessage({source:"THURSDAY_EXTENSION",type:resultType,requestId,ok:Boolean(response?.ok)&&!err,tabs:response?.tabs||[],reports:response?.reports||[],report:response?.report||null,omittedTabs:response?.omittedTabs||0,error:err||response?.error||null},THURSDAY_ORIGIN);
+          });
+        } else if(message.type==="OPEN_YOUTUBE_VIDEO"){
+          const requestId=String(message.requestId||"").slice(0,100);
+          chrome.runtime.sendMessage({type:"THURSDAY_OPEN_YOUTUBE_VIDEO",query:message.query,requestId},response=>{
+            const err=chrome.runtime.lastError?.message||null;
+            window.postMessage({source:"THURSDAY_EXTENSION",type:"YOUTUBE_VIDEO_RESULT",requestId,ok:Boolean(response?.ok)&&!err,found:Boolean(response?.found),title:response?.title||"",url:response?.url||"",searchUrl:response?.searchUrl||"",error:err||response?.error||null},THURSDAY_ORIGIN);
           });
         } else if(message.type==="MEDIA_CONTROL"){
           const requestId=String(message.requestId||"").slice(0,100);
@@ -236,7 +243,56 @@
           });
         };
         if(Number.isInteger(message.tabId)){chrome.tabs.get(message.tabId,tab=>{const error=chrome.runtime.lastError?.message;if(error)sendResponse({ok:false,error});else finishRead(tab);});}
-        else chrome.tabs.query({active:true,currentWindow:true},tabs=>finishRead(tabs?.[0]));
+        else chrome.tabs.query({currentWindow:true},tabs=>{
+          const candidates=(tabs||[]).filter(item=>item?.id&&/^https?:/i.test(item.url||"")&&!String(item.url||"").startsWith(THURSDAY_ORIGIN));
+          candidates.sort((a,b)=>(b.lastAccessed||0)-(a.lastAccessed||0));
+          finishRead(candidates[0]);
+        });
+        return true;
+      }
+      if(message?.type==="THURSDAY_READ_ALL_TABS"){
+        if(!isThursdaySender(sender)){sendResponse({ok:false,error:"Reading all tabs must be requested from THURSDAY."});return;}
+        chrome.tabs.query({currentWindow:true},tabs=>{
+          const eligible=(tabs||[])
+            .filter(tab=>tab?.id&&/^https?:/i.test(tab.url||"")&&!String(tab.url||"").startsWith(THURSDAY_ORIGIN))
+            .sort((a,b)=>(a.index||0)-(b.index||0));
+          const maxTabs=12,chosen=eligible.slice(0,maxTabs),reports=[];
+          let index=0;
+          const finish=()=>sendResponse({ok:true,reports,totalTabs:eligible.length,omittedTabs:Math.max(0,eligible.length-chosen.length)});
+          const next=()=>{
+            if(index>=chosen.length){finish();return;}
+            const tab=chosen[index++];
+            let origin="";
+            try{origin=new URL(tab.url).origin;}catch(_){reports.push({tabId:tab.id,title:tab.title||"Untitled tab",url:tab.url||"",active:Boolean(tab.active),error:"Invalid website address."});next();return;}
+            const capture=()=>{
+              chrome.scripting.executeScript({target:{tabId:tab.id},func:()=>{
+                const visible=el=>{if(!el||!el.getBoundingClientRect)return false;const r=el.getBoundingClientRect(),s=getComputedStyle(el);return r.width>0&&r.height>0&&s.display!=="none"&&s.visibility!=="hidden";};
+                const clean=value=>String(value||"").replace(/\n{3,}/g,"\n\n").trim();
+                const gmailBodies=Array.from(document.querySelectorAll("[role=main] .a3s,.a3s")).filter(visible);
+                const main=document.querySelector("[role=main],main,[role=article]")||document.body;
+                let text="",contentScope="visible main page content";
+                if(gmailBodies.length){text=gmailBodies.map(el=>clean(el.innerText||el.textContent)).filter(Boolean).join("\n\n--- NEXT VISIBLE EMAIL IN THREAD ---\n\n");contentScope="visible bodies of the currently open Gmail conversation";}
+                else{text=clean(main?.innerText||"");if(location.hostname==="mail.google.com")contentScope="visible Gmail inbox or currently open page area";}
+                if(!text)text=clean(document.body?.innerText||"");
+                const textLength=text.length,maxChars=9000;
+                return{title:String(document.title||"").slice(0,240),url:String(location.href||"").slice(0,1200),text:text.slice(0,maxChars),textLength,truncated:textLength>maxChars,contentScope,collectedAt:new Date().toISOString(),mode:"visible rendered text only; hidden content, form values and passwords are not collected"};
+              }},results=>{
+                const error=chrome.runtime.lastError?.message||null,report=results?.[0]?.result||null;
+                reports.push({tabId:tab.id,title:String(tab.title||report?.title||"Untitled tab").slice(0,240),url:String(tab.url||report?.url||"").slice(0,1200),active:Boolean(tab.active),report,error:error||(!report?"No readable text was returned.":null)});
+                next();
+              });
+            };
+            chrome.permissions.contains({origins:[origin+"/*"]},granted=>{
+              if(granted){capture();return;}
+              chrome.permissions.request({origins:[origin+"/*"]},allowed=>{
+                if(allowed)capture();
+                else{reports.push({tabId:tab.id,title:String(tab.title||"Untitled tab").slice(0,240),url:String(tab.url||"").slice(0,1200),active:Boolean(tab.active),error:"Site permission was not granted."});next();}
+              });
+            });
+          };
+          if(!chosen.length){finish();return;}
+          next();
+        });
         return true;
       }
       if(message?.type==="THURSDAY_INSPECT_URL"){
@@ -280,7 +336,53 @@
         });
         return true;
       }
-      if(message?.type!=="THURSDAY_OPEN_URL")return;
+      if(message?.type==="THURSDAY_OPEN_YOUTUBE_VIDEO"){
+        if(!isThursdaySender(sender)){sendResponse({ok:false,error:"YouTube video selection must be requested from THURSDAY."});return;}
+        const query=typeof message.query==="string"?message.query.trim().slice(0,180):"";
+        if(!query){sendResponse({ok:false,error:"Tell THURSDAY what video topic or title to search for."});return;}
+        const searchUrl="https://www.youtube.com/results?search_query="+encodeURIComponent(query);
+        chrome.tabs.create({url:searchUrl,active:true,windowId:sender.tab?.windowId},tab=>{
+          const createError=chrome.runtime.lastError?.message||null;
+          if(createError||!tab?.id){sendResponse({ok:false,error:createError||"Could not open YouTube."});return;}
+          waitForInspectionTab(tab.id,35000).then(()=>{
+            chrome.scripting.executeScript({target:{tabId:tab.id},func:(searchQuery)=>{
+              const visible=el=>{if(!el||!el.getBoundingClientRect)return false;const r=el.getBoundingClientRect(),s=getComputedStyle(el);return r.width>0&&r.height>0&&s.display!=="none"&&s.visibility!=="hidden";};
+              const terms=String(searchQuery||"").toLowerCase().split(/[^a-z0-9]+/).filter(x=>x.length>2);
+              const seen=new Set(),items=[];
+              const links=Array.from(document.querySelectorAll("ytd-video-renderer a#video-title[href],a#video-title[href],a[href]"));
+              for(const anchor of links){
+                if(!visible(anchor))continue;
+                const rawHref=anchor.getAttribute("href")||anchor.href||"";
+                if(!rawHref.includes("/watch?v="))continue;
+                let url;try{url=new URL(rawHref,location.origin);}catch(_){continue;}
+                if(url.hostname!=="www.youtube.com"||url.pathname!=="/watch"||!url.searchParams.get("v"))continue;
+                const id=url.searchParams.get("v");if(seen.has(id))continue;seen.add(id);
+                const renderer=anchor.closest("ytd-video-renderer,ytd-rich-item-renderer")||anchor.parentElement;
+                const title=String(anchor.getAttribute("title")||anchor.getAttribute("aria-label")||anchor.innerText||renderer?.querySelector("#video-title")?.textContent||"").replace(/\s+/g," ").trim();
+                if(!title)continue;
+                const words=title.toLowerCase().split(/[^a-z0-9]+/).filter(x=>x.length>2);
+                const score=terms.length?terms.reduce((sum,term)=>sum+(words.some(word=>word===term)?2:words.some(word=>word.includes(term)||term.includes(word))?1:0),0)/terms.length:0;
+                items.push({title,url:url.href,score});
+                if(items.length>=16)break;
+              }
+              items.sort((a,b)=>b.score-a.score);
+              return items.slice(0,8);
+            },args:[query]},results=>{
+              const extractError=chrome.runtime.lastError?.message||null;
+              if(extractError){sendResponse({ok:false,error:"YouTube results could not be read: "+extractError});return;}
+              const matches=results?.[0]?.result||[],best=matches[0];
+              if(!best?.url){sendResponse({ok:true,found:false,searchUrl,title:"",url:""});return;}
+              chrome.tabs.update(tab.id,{url:best.url,active:true},()=>{
+                const updateError=chrome.runtime.lastError?.message||null;
+                if(updateError)sendResponse({ok:false,error:updateError});
+                else sendResponse({ok:true,found:true,title:best.title,url:best.url,searchUrl});
+              });
+            });
+          }).catch(error=>sendResponse({ok:false,error:error instanceof Error?error.message:"YouTube search did not finish loading."}));
+        });
+        return true;
+      }
+            if(message?.type!=="THURSDAY_OPEN_URL")return;
       if(!isThursdaySender(sender)){sendResponse({ok:false,error:"Request did not come from the THURSDAY website."});return;}
       try{
         const target=parsePublicHttpUrl(message.url);
