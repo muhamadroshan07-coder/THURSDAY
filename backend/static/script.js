@@ -825,7 +825,7 @@ function parseWebsiteAction(reply){
     throw new Error("For safety, THURSDAY can only open normal HTTP or HTTPS website addresses.");
   if(url.hostname==="localhost"||url.hostname.endsWith(".localhost")||url.hostname==="0.0.0.0"||url.hostname==="::1"||/^127\\./.test(url.hostname)||/^10\\./.test(url.hostname)||/^192\\.168\\./.test(url.hostname)||/^172\\.(1[6-9]|2[0-9]|3[01])\\./.test(url.hostname))
     throw new Error("THURSDAY cannot open local network or private device addresses.");
-  return {url:url.href,cleanReply:reply.slice(0,position).trim()};
+  return {url:url.href,activate:data.activate===true,cleanReply:reply.slice(0,position).trim()};
 }
 function parseInspectionAction(reply){
  const marker="THURSDAY_INSPECT_WEBSITE:",position=reply.indexOf(marker);if(position<0)return null;
