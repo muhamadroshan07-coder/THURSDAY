@@ -20,6 +20,130 @@
   }
 
 
+
+  // Collect only user-visible content from the active tab. Gmail inbox rows receive
+  // structured extraction so the assistant can distinguish senders, subjects,
+  // snippets, dates, and unread status without opening or changing any message.
+  function collectVisibleTabReport() {
+    const visible = el => {
+      if (!el || !el.getBoundingClientRect) return false;
+      const rect = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      return rect.width > 0 && rect.height > 0 && style.display !== "none" && style.visibility !== "hidden";
+    };
+    const clean = (value, max = 1200) => String(value || "").replace(/\s+/g, " ").trim().slice(0, max);
+    const host = location.hostname.toLowerCase();
+    const isGmail = host === "mail.google.com";
+    const main = document.querySelector('[role="main"], main') || document.body;
+    let text = "";
+    let contentScope = "visible main page content";
+    let gmailInbox = null;
+    let isGmailConversation = false;
+
+    if (isGmail) {
+      const bodies = Array.from(document.querySelectorAll('[role="main"] .a3s, .a3s')).filter(visible);
+      if (bodies.length) {
+        isGmailConversation = true;
+        text = bodies.map(el => String(el.innerText || el.textContent || "").trim()).filter(Boolean)
+          .join("\n\n--- NEXT VISIBLE EMAIL IN THREAD ---\n\n");
+        contentScope = "visible bodies of the currently open Gmail conversation";
+      } else {
+        let rows = Array.from(document.querySelectorAll('[role="main"] tr.zA, tr.zA')).filter(visible);
+        if (!rows.length) {
+          rows = Array.from(document.querySelectorAll('[role="main"] [data-thread-id], [data-thread-id]'))
+            .filter(visible)
+            .filter(el => !Array.from(el.children || []).some(child => child.matches?.('[data-thread-id]')));
+        }
+        const messages = rows.map((row, index) => {
+          const rowText = clean(row.innerText || row.textContent || "", 1800);
+          const aria = clean(row.getAttribute("aria-label") || "", 1200);
+          const senderEl = row.querySelector('.yW span[email], .yW span, .yX span[email], .yX span, [email]');
+          const subjectEl = row.querySelector('.bog, .bqe, .y6 .bog, .y6 .bqe');
+          const snippetEl = row.querySelector('.y2, [data-snippet]');
+          const dateEl = row.querySelector('.xW span[title], .xW span[aria-label], .xW [title], .xW');
+          const sender = clean(senderEl?.innerText || senderEl?.textContent || "", 180);
+          const subject = clean(subjectEl?.innerText || subjectEl?.textContent || "", 420);
+          const snippet = clean(snippetEl?.innerText || snippetEl?.textContent || "", 800);
+          const date = clean(dateEl?.getAttribute("title") || dateEl?.getAttribute("aria-label") || dateEl?.innerText || dateEl?.textContent || "", 120);
+          const unread = row.classList.contains("zE") || /\bunread\b/i.test(aria)
+            || Boolean(subjectEl && Number.parseInt(getComputedStyle(subjectEl).fontWeight, 10) >= 600);
+          const labels = Array.from(row.querySelectorAll('[title]'))
+            .filter(visible).map(el => clean(el.getAttribute("title"), 80))
+            .filter(value => value && !value.includes("@")).slice(0, 4);
+          return {
+            number: index + 1,
+            sender: sender || "Sender not identified in the visible row",
+            subject: subject || (aria ? aria.slice(0, 240) : "Subject not identified in the visible row"),
+            date: date || "Date not visible",
+            snippet: snippet || "No message preview visible",
+            unread,
+            labels,
+            visibleRowText: rowText.slice(0, 1200)
+          };
+        }).filter(item => item.visibleRowText || item.subject !== "Subject not identified in the visible row");
+
+        const mainText = String(main?.innerText || main?.textContent || "").replace(/\s{2,}/g, " ").trim();
+        const pageRangeMatch = mainText.match(/\b\d[\d,]*\s*[–-]\s*\d[\d,]*\s+of\s+[\d,]+\b/i)
+          || String(document.body?.innerText || "").match(/\b\d[\d,]*\s*[–-]\s*\d[\d,]*\s+of\s+[\d,]+\b/i);
+        const activeNav = Array.from(document.querySelectorAll('[role="navigation"] [aria-current="page"], nav [aria-current="page"], [role="navigation"] [aria-selected="true"]'))
+          .filter(visible).map(el => clean(el.innerText || el.getAttribute("aria-label") || "", 100)).find(Boolean) || "";
+        const unreadCount = messages.filter(item => item.unread).length;
+        const isInboxList = messages.length > 0
+          || (!isGmailConversation && (/no conversations in inbox|you're all done|no messages in inbox/i.test(mainText)
+            || /#inbox$/i.test(location.hash)));
+        gmailInbox = {
+          isInboxList,
+          folder: activeNav || (/inbox/i.test(location.hash) ? "Inbox" : "Gmail message list"),
+          visibleMessageCount: messages.length,
+          unreadCount,
+          readCount: Math.max(0, messages.length - unreadCount),
+          pageRange: pageRangeMatch ? clean(pageRangeMatch[0], 80) : "",
+          messages
+        };
+        if (isInboxList) {
+          text = [
+            "GMAIL INBOX / MESSAGE LIST — VISIBLE ROWS ONLY",
+            "Folder: " + gmailInbox.folder,
+            "Visible messages parsed: " + gmailInbox.visibleMessageCount,
+            "Unread in visible list: " + gmailInbox.unreadCount,
+            "Read in visible list: " + gmailInbox.readCount,
+            gmailInbox.pageRange ? "Gmail page indicator: " + gmailInbox.pageRange : "",
+            ...messages.map(item =>
+              item.number + ". [" + (item.unread ? "UNREAD" : "READ") + "] " +
+              "Sender: " + item.sender + " | Subject: " + item.subject +
+              " | Date: " + item.date + " | Preview: " + item.snippet +
+              (item.labels.length ? " | Labels: " + item.labels.join(", ") : "")
+            ),
+            "SCOPE: This report contains only message rows currently rendered and visible in Gmail. It does not include unopened message bodies or other inbox pages."
+          ].filter(Boolean).join("\n");
+          contentScope = "visible Gmail inbox or message-list rows, parsed into sender, subject, date, snippet, and unread status";
+        } else {
+          text = String(main?.innerText || main?.textContent || "").trim();
+          contentScope = "visible Gmail page area; no inbox message rows were detected";
+        }
+      }
+    } else {
+      text = String(main?.innerText || main?.textContent || "").trim();
+    }
+
+    if (!text) text = String(document.body?.innerText || document.body?.textContent || "").trim();
+    const textLength = text.length;
+    const maxChars = 400000;
+    return {
+      title: String(document.title || "").slice(0, 240),
+      url: String(location.href || "").slice(0, 1200),
+      text: text.slice(0, maxChars),
+      textLength,
+      truncated: textLength > maxChars,
+      contentScope,
+      isGmail,
+      isGmailConversation,
+      gmailInbox,
+      collectedAt: new Date().toISOString(),
+      mode: "visible rendered page text only; no hidden content, passwords, form values, or page controls are collected"
+    };
+  }
+
   function collectWebsiteInspection() {
     const clean=(value,max=180)=>String(value||"").replace(/\s+/g," ").trim().slice(0,max);
     const visible=el=>{if(!el||!el.getBoundingClientRect)return false;const r=el.getBoundingClientRect(),s=getComputedStyle(el);return r.width>0&&r.height>0&&s.display!=="none"&&s.visibility!=="hidden";};
@@ -222,18 +346,7 @@
           chrome.permissions.request({origins:[origin+"/*"]},granted=>{
             const permissionError=chrome.runtime.lastError?.message;
             if(permissionError||!granted){sendResponse({ok:false,error:permissionError||"Site permission was not granted for "+new URL(tab.url).hostname+"."});return;}
-            chrome.scripting.executeScript({target:{tabId:tab.id},func:()=>{
-              const visible=el=>{if(!el||!el.getBoundingClientRect)return false;const r=el.getBoundingClientRect(),s=getComputedStyle(el);return r.width>0&&r.height>0&&s.display!=="none"&&s.visibility!=="hidden";};
-              const clean=value=>String(value||"").replace(/\n{3,}/g,"\n\n").trim();
-              const gmailBodies=Array.from(document.querySelectorAll("[role=main] .a3s, .a3s")).filter(visible);
-              const main=document.querySelector("[role=main],main,[role=article]")||document.body;
-              let text="",contentScope="visible main page content";
-              if(gmailBodies.length){text=gmailBodies.map(el=>clean(el.innerText||el.textContent)).filter(Boolean).join("\n\n--- NEXT VISIBLE EMAIL IN THREAD ---\n\n");contentScope="visible bodies of the currently open Gmail conversation";}
-              else{text=clean(main?.innerText||"");if(location.hostname==="mail.google.com")contentScope="visible Gmail inbox or currently open page area";}
-              if(!text)text=clean(document.body?.innerText||"");
-              const originalLength=text.length,maxChars=400000;
-              return{title:String(document.title||"").slice(0,240),url:String(location.href||"").slice(0,1200),text:text.slice(0,maxChars),textLength:originalLength,truncated:originalLength>maxChars,contentScope,collectedAt:new Date().toISOString(),mode:"visible rendered page text only; form values, passwords, hidden data and page controls are not collected"};
-            }},results=>{
+            chrome.scripting.executeScript({target:{tabId:tab.id},func:collectVisibleTabReport},results=>{
               const error=chrome.runtime.lastError?.message;
               if(error){sendResponse({ok:false,error:"Could not read this tab: "+error});return;}
               const report=results?.[0]?.result;
@@ -265,18 +378,7 @@
             let origin="";
             try{origin=new URL(tab.url).origin;}catch(_){reports.push({tabId:tab.id,title:tab.title||"Untitled tab",url:tab.url||"",active:Boolean(tab.active),error:"Invalid website address."});next();return;}
             const capture=()=>{
-              chrome.scripting.executeScript({target:{tabId:tab.id},func:()=>{
-                const visible=el=>{if(!el||!el.getBoundingClientRect)return false;const r=el.getBoundingClientRect(),s=getComputedStyle(el);return r.width>0&&r.height>0&&s.display!=="none"&&s.visibility!=="hidden";};
-                const clean=value=>String(value||"").replace(/\n{3,}/g,"\n\n").trim();
-                const gmailBodies=Array.from(document.querySelectorAll("[role=main] .a3s,.a3s")).filter(visible);
-                const main=document.querySelector("[role=main],main,[role=article]")||document.body;
-                let text="",contentScope="visible main page content";
-                if(gmailBodies.length){text=gmailBodies.map(el=>clean(el.innerText||el.textContent)).filter(Boolean).join("\n\n--- NEXT VISIBLE EMAIL IN THREAD ---\n\n");contentScope="visible bodies of the currently open Gmail conversation";}
-                else{text=clean(main?.innerText||"");if(location.hostname==="mail.google.com")contentScope="visible Gmail inbox or currently open page area";}
-                if(!text)text=clean(document.body?.innerText||"");
-                const textLength=text.length,maxChars=9000;
-                return{title:String(document.title||"").slice(0,240),url:String(location.href||"").slice(0,1200),text:text.slice(0,maxChars),textLength,truncated:textLength>maxChars,contentScope,collectedAt:new Date().toISOString(),mode:"visible rendered text only; hidden content, form values and passwords are not collected"};
-              }},results=>{
+              chrome.scripting.executeScript({target:{tabId:tab.id},func:collectVisibleTabReport},results=>{
                 const error=chrome.runtime.lastError?.message||null,report=results?.[0]?.result||null;
                 reports.push({tabId:tab.id,title:String(tab.title||report?.title||"Untitled tab").slice(0,240),url:String(tab.url||report?.url||"").slice(0,1200),active:Boolean(tab.active),report,error:error||(!report?"No readable text was returned.":null)});
                 next();
