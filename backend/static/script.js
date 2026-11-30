@@ -19,6 +19,9 @@ const modelPreferences = (() => {
   } catch (_) { return {}; }
 })();
 let providerStatus = {}, messages = [], apiOnline = false, busy = false;
+const launchParams = new URLSearchParams(window.location.search);
+let externalReadTabId = Number(launchParams.get("sourceTabId")) || null;
+let pendingExternalVoiceStart = launchParams.get("launchVoice") === "1";
 let pendingBrowserInspection = null;
 let speakingEnabled = true, voiceSessionActive = false, recognition = null, listening = false;
 let latestVoicePhrase = "";
@@ -1197,9 +1200,20 @@ if (floatingCore) {
 }
 const floatingTranscript = $("voiceTranscript");
 if (floatingTranscript) $("thursdayApp").appendChild(floatingTranscript);
-window.addEventListener("thursday:external-launch", () => {
-  updateVoiceTranscript("Tap the THURSDAY core to start a voice session.", "READY");
+window.addEventListener("thursday:external-launch", event => {
+  const sourceTabId = Number(event.detail?.sourceTabId);
+  if (Number.isInteger(sourceTabId) && sourceTabId > 0) externalReadTabId = sourceTabId;
+  pendingExternalVoiceStart = true;
+  updateVoiceTranscript("Starting voice mode… allow microphone access if Chrome asks.", "STARTING");
   floatingCore?.focus();
+  if (window.THURSDAY_UNLOCKED) {
+    window.setTimeout(() => {
+      if (pendingExternalVoiceStart && !voiceSessionActive) {
+        pendingExternalVoiceStart = false;
+        toggleVoice();
+      }
+    }, 350);
+  }
 });
 $("micButton").addEventListener("click",toggleVoice);
 $("voiceStatus").addEventListener("click",toggleVoice);
@@ -1278,12 +1292,20 @@ async function initSupabase(){
 let welcomeSpokenForUnlock=false;
 window.addEventListener("thursday:unlocked",()=>{
   welcomeSpokenForUnlock=true;
+  if(pendingExternalVoiceStart){
+    window.setTimeout(()=>{if(pendingExternalVoiceStart&&!voiceSessionActive){pendingExternalVoiceStart=false;toggleVoice();}},450);
+    return;
+  }
   window.setTimeout(()=>speakText(replyStyle==="tanglish"?"Welcome home, Boss! THURSDAY ready-ah irukku. Enna pannalaam?":replyStyle==="tamil"?"வீட்டிற்கு வரவேற்கிறேன், Boss. THURSDAY தயார். என்ன செய்யலாம்?":"Welcome home, Boss. THURSDAY is ready. What shall we work on today?",true),250);
 });
 window.addEventListener("thursday:locked",()=>{welcomeSpokenForUnlock=false;});
 if(window.THURSDAY_UNLOCKED&&!welcomeSpokenForUnlock){
   welcomeSpokenForUnlock=true;
-  window.setTimeout(()=>speakText(replyStyle==="tanglish"?"Welcome home, Boss! THURSDAY ready-ah irukku. Enna pannalaam?":replyStyle==="tamil"?"வீட்டிற்கு வரவேற்கிறேன், Boss. THURSDAY தயார். என்ன செய்யலாம்?":"Welcome home, Boss. THURSDAY is ready. What shall we work on today?",true),450);
+  if(pendingExternalVoiceStart){
+    window.setTimeout(()=>{if(pendingExternalVoiceStart&&!voiceSessionActive){pendingExternalVoiceStart=false;toggleVoice();}},500);
+  }else{
+    window.setTimeout(()=>speakText(replyStyle==="tanglish"?"Welcome home, Boss! THURSDAY ready-ah irukku. Enna pannalaam?":replyStyle==="tamil"?"வீட்டிற்கு வரவேற்கிறேன், Boss. THURSDAY தயார். என்ன செய்யலாம்?":"Welcome home, Boss. THURSDAY is ready. What shall we work on today?",true),450);
+  }
 }
 clock();window.setInterval(clock,1000);
 window.THURSDAY_SUPABASE_READY=initSupabase();
