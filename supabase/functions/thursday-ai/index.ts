@@ -124,7 +124,7 @@ async function validSessionToken(token: string, userId: string, secret: string):
   } catch { return false; }
 }
 
-const RATE_LIMIT = 12;
+const RATE_LIMIT = 30;
 const RATE_WINDOW_MS = 60_000;
 
 function headersFor(origin: string | null): Headers {
