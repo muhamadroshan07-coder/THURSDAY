@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "THURSDAY Browser Assistant",
-  "version": "1.6.0",
-  "description": "Keeps a compact THURSDAY assistant orb at the bottom-right of websites and reads visible page text only when you request it.",
+  "version": "1.7.0",
+  "description": "Shows a compact THURSDAY voice orb on ordinary websites, including Gmail, and reads visible page content when you request it.",
   "permissions": [
     "system.display",
     "tabs",
@@ -11,6 +11,7 @@
   ],
   "host_permissions": [
     "https://muhamadroshan07-coder.github.io/*",
+    "https://mail.google.com/*",
     "https://open.spotify.com/*",
     "https://www.youtube.com/*",
     "https://music.youtube.com/*",
@@ -24,6 +25,7 @@
     {
       "matches": [
         "https://muhamadroshan07-coder.github.io/THURSDAY/*",
+        "https://mail.google.com/*",
         "https://*/*",
         "http://*/*"
       ],
@@ -32,9 +34,5 @@
       ],
       "run_at": "document_start"
     }
-  ],
-  "optional_host_permissions": [
-    "https://*/*",
-    "http://*/*"
   ]
 }
