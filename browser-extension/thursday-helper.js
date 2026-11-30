@@ -393,7 +393,7 @@
         const style=document.createElement("style");
         style.textContent=[
           ":host{all:initial}",
-          ".orb-shell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;width:204px;height:214px;padding:0;margin:0;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;pointer-events:none;color:#ffc77f}",
+          ".orb-shell{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;width:204px;height:214px;padding:0;margin:0;background:transparent!important;border:0!important;border-radius:0!important;box-shadow:none!important;pointer-events:none!important;color:#ffc77f}",
           ".orb-canvas-wrap{position:relative;width:190px;height:190px;display:grid;place-items:center;pointer-events:auto;cursor:pointer;filter:drop-shadow(0 0 8px rgba(255,166,75,.10))}",
           ".orb-canvas{display:block;width:190px;height:190px;background:transparent!important;pointer-events:auto}",
           ".orb-status{height:18px;display:flex;align-items:center;justify-content:center;gap:7px;background:transparent!important;border:0!important;color:#ffcf94;text-shadow:0 0 8px rgba(239,160,73,.34);font:600 8px/1 system-ui,sans-serif;letter-spacing:1.35px;white-space:nowrap;pointer-events:none}",
@@ -401,7 +401,7 @@
           ".orb-shell[data-state=\"LISTENING\"] .status-dot{animation:thursday-pulse 1.1s ease-in-out infinite}",
           ".orb-shell[data-state=\"THINKING\"] .status-dot{background:#ffe08a;box-shadow:0 0 9px #ffe08a}",
           ".orb-shell[data-state=\"SPEAKING\"] .status-dot{background:#ffae72;box-shadow:0 0 9px #ffae72}",
-          ".orb-close{all:initial;position:absolute;right:4px;top:0;z-index:3;width:25px;height:25px;display:grid;place-items:center;border:1px solid rgba(255,193,112,.32);border-radius:50%;background:rgba(4,9,20,.14);color:#ffc47b;font:400 19px/1 system-ui,sans-serif;cursor:pointer;pointer-events:auto;box-shadow:0 0 10px rgba(255,170,86,.10)}",
+          ".orb-close{all:initial!important;box-sizing:border-box!important;position:absolute!important;right:0!important;top:0!important;z-index:2147483647!important;width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;display:grid!important;place-items:center!important;border:1px solid rgba(255,193,112,.75)!important;border-radius:50%!important;background:rgba(15,12,10,.82)!important;color:#ffd39c!important;font:400 25px/1 system-ui,sans-serif!important;cursor:pointer!important;pointer-events:auto!important;touch-action:manipulation!important;user-select:none!important;-webkit-tap-highlight-color:transparent!important;box-shadow:0 0 14px rgba(255,170,86,.28)!important}",
           ".orb-close:hover{background:rgba(255,180,92,.12);border-color:rgba(255,193,112,.62)}",
           "@keyframes thursday-pulse{0%,100%{opacity:.5;transform:scale(.8)}50%{opacity:1;transform:scale(1.25)}}",
           "@media(max-width:600px){.orb-shell{width:158px;height:170px}.orb-canvas-wrap,.orb-canvas{width:150px;height:150px}.orb-status{font-size:7px}}",
@@ -447,7 +447,10 @@
           panelClose.type="button";panelClose.textContent="×";panelClose.title="Close THURSDAY and stay on this webpage";
           panelClose.setAttribute("aria-label","Close THURSDAY panel and stay on this page");
           panelClose.style.cssText="pointer-events:auto;margin:4px 7px 0 0;width:27px;height:27px;border:1px solid rgba(255,193,112,.62);border-radius:50%;background:rgba(5,10,18,.72);color:#ffc47b;font:20px/1 system-ui;cursor:pointer;display:grid;place-items:center;";
-          panelClose.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();closeAssistantPanel();});
+          const dismissPanelImmediately=event=>{event.preventDefault();event.stopPropagation();if(typeof event.stopImmediatePropagation==="function")event.stopImmediatePropagation();closeAssistantPanel();};
+          panelClose.addEventListener("pointerdown",dismissPanelImmediately,true);
+          panelClose.addEventListener("click",dismissPanelImmediately,true);
+          panelClose.addEventListener("touchstart",dismissPanelImmediately,{capture:true,passive:false});
           const frame=document.createElement("iframe");
           frame.title="THURSDAY voice assistant";
           frame.src=THURSDAY_ORIGIN+THURSDAY_PATH+"?mini=1&embedded=1";
@@ -461,7 +464,19 @@
           frame.addEventListener("load",()=>setStatus("READY"),{once:true});
         };
         canvasWrap.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();openAssistantPanel();});
-        close.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();visible=false;closeAssistantPanel();applyState();chrome.runtime.sendMessage({type:"THURSDAY_DISMISS_ORB"},()=>{void chrome.runtime.lastError;});});
+        const dismissOrbImmediately=event=>{
+          event.preventDefault();
+          event.stopPropagation();
+          if(typeof event.stopImmediatePropagation==="function")event.stopImmediatePropagation();
+          visible=false;
+          closeAssistantPanel();
+          host.style.setProperty("display","none","important");
+          launcher.style.setProperty("display","none","important");
+          try{chrome.runtime.sendMessage({type:"THURSDAY_DISMISS_ORB"},()=>{void chrome.runtime.lastError;});}catch(_){}
+        };
+        close.addEventListener("pointerdown",dismissOrbImmediately,true);
+        close.addEventListener("click",dismissOrbImmediately,true);
+        close.addEventListener("touchstart",dismissOrbImmediately,{capture:true,passive:false});
         chrome.runtime.onMessage.addListener(message=>{
           if(message?.type==="THURSDAY_INLINE_OPEN"){openAssistantPanel();return;}
           if(message?.type==="THURSDAY_SESSION_STATE"){active=Boolean(message.active);applyState();}
