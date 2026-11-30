@@ -20,6 +20,17 @@ const modelPreferences = (() => {
 let providerStatus = {}, messages = [], apiOnline = false, busy = false;
 let pendingBrowserInspection = null;
 let speakingEnabled = true, voiceSessionActive = false, recognition = null, listening = false;
+let latestVoicePhrase = "";
+function updateVoiceTranscript(text, label = "LISTENING") {
+  const panel = $("voiceTranscript");
+  if (!panel) return;
+  if (typeof text === "string" && text.trim()) latestVoicePhrase = text.trim();
+  const value = latestVoicePhrase || (label === "LISTENING" ? "Listening for your voice…" : "");
+  $("voiceTranscriptState").textContent = String(label || "LISTENING").toUpperCase();
+  $("voiceTranscriptText").textContent = value;
+  panel.hidden = false;
+  panel.dataset.state = String(label || "LISTENING").toLowerCase();
+}
 const REPLY_STYLE_KEY="thursday.reply-style.v1";
 const REPLY_STYLES={simple:"simple",tanglish:"tanglish",tamil:"tamil"};
 let replyStyle=(()=>{try{const v=localStorage.getItem(REPLY_STYLE_KEY);return REPLY_STYLES[v]?v:"simple"}catch(_){return "simple"}})();
@@ -635,8 +646,8 @@ function speakText(text,force=false){
   const voices=getAvailableSpeechVoices();
   const voice=chooseFriendlyVoice(voices,replyStyle);
   if(voice){utterance.voice=voice;utterance.lang=voice.lang||utterance.lang;}
-  utterance.onstart=()=>{setState("speaking","SPEAKING");if($("voiceState"))$("voiceState").textContent="SPEAKING";if($("stopSpeakingBtn"))$("stopSpeakingBtn").disabled=false;};
-  const finish=()=>{if($("stopSpeakingBtn"))$("stopSpeakingBtn").disabled=true;if(voiceSessionActive){setState("listening","LISTENING");if($("voiceState"))$("voiceState").textContent="LISTENING";window.setTimeout(resumeVoice,450);}else{setState("idle","READY");if($("voiceState"))$("voiceState").textContent="VOICE STANDBY";}};
+  utterance.onstart=()=>{setState("speaking","SPEAKING");updateVoiceTranscript("","THURSDAY SPEAKING");if($("voiceState"))$("voiceState").textContent="SPEAKING";if($("stopSpeakingBtn"))$("stopSpeakingBtn").disabled=false;};
+  const finish=()=>{if($("stopSpeakingBtn"))$("stopSpeakingBtn").disabled=true;if(voiceSessionActive){setState("listening","LISTENING");updateVoiceTranscript("","LISTENING");if($("voiceState"))$("voiceState").textContent="LISTENING";window.setTimeout(resumeVoice,450);}else{setState("idle","READY");updateVoiceTranscript("","READY");if($("voiceState"))$("voiceState").textContent="VOICE STANDBY";}};
   utterance.onend=finish;utterance.onerror=finish;window.speechSynthesis.speak(utterance);
 }
 
@@ -855,10 +866,8 @@ window.addEventListener("message",event=>{
    const url=String(report.url||"").slice(0,1200);
    const text=String(report.text||"").slice(0,16000);
    if(text){
-    document.body.classList.remove("thursday-chat-closed");
-    document.body.classList.add("thursday-chat-open");
-    const dock=$("conversationView");if(dock)dock.scrollIntoView({behavior:"smooth",block:"nearest"});
     const question=String(data.question||"Summarize and explain this page for me.").slice(0,500);
+    updateVoiceTranscript("Reading the page you selected…","PAGE");
     sendMessage(question+"\n\nPage: "+title+"\nURL: "+url+"\n\nVisible page text (read only):\n"+text);
    }
   }
@@ -961,6 +970,7 @@ async function readActiveBrowserTab(){
 async function sendMessage(content){
   if(!content||busy)return;
   const command=content.trim();
+  if (voiceSessionActive) updateVoiceTranscript(command,"SENDING");
   if(/^(?:hey\s+)?(?:thursday[, ]*)?(?:show|list|see|open)\s+(?:my\s+)?(?:browser\s+)?tabs?\s*[.!?]*$/i.test(command)||/^(?:hey\s+)?thursday[, ]*\s*(?:show|list)\s+(?:my\s+)?open tabs?[.!?]*$/i.test(command)){
     const panel=$("browserTabsPanel");if(panel)panel.hidden=false;await loadBrowserTabs();return;
   }
@@ -1042,7 +1052,7 @@ async function sendMessage(content){
     if(data.provider&&providerNames[data.provider]&&data.provider!==provider&&$("micHint"))$("micHint").textContent="RESPONSE ROUTED THROUGH "+providerNames[data.provider];
     if(speakingEnabled)speakText(reply);else setState("idle","READY");
   }catch(error){
-    waiting.remove();messages.pop();addMessage("assistant","I couldn't complete that request: "+error.message,true);refreshCount();setState("idle","READY");
+    waiting.remove();messages.pop();addMessage("assistant","I couldn't complete that request: "+error.message,true);refreshCount();setState("idle","READY");updateVoiceTranscript(error.message||"THURSDAY could not complete that request.","ERROR");
   }finally{
     busy=false;$("sendButton").disabled=false;
     if(voiceSessionActive&&!window.speechSynthesis?.speaking)window.setTimeout(resumeVoice,400);
@@ -1062,12 +1072,14 @@ function stopVoice(){
   if($("voiceWave"))$("voiceWave").classList.remove("active");
   if($("micHint"))$("micHint").textContent="VOICE SESSION ENDED";
   setState("idle","READY");
+  updateVoiceTranscript("","PAUSED");
 }
 async function toggleVoice(){
   if(!recognition){$("micHint").textContent="VOICE INPUT IS NOT SUPPORTED IN THIS BROWSER. TRY THE LATEST CHROME OR EDGE.";return;}
   if(voiceSessionActive){stopVoice();return;}
   if(!window.isSecureContext){$("micHint").textContent="MICROPHONE NEEDS A SECURE HTTPS CONNECTION.";return;}
   voiceSessionActive=true;speakingEnabled=true;
+  updateVoiceTranscript("","REQUESTING MICROPHONE");
   $("speakToggle").classList.add("active");$("speakToggle").setAttribute("aria-pressed","true");
   $("micButton").classList.add("session-active");$("micButton").setAttribute("aria-pressed","true");
   $("micButton").querySelector(".mic-label").textContent="END VOICE SESSION";
@@ -1107,6 +1119,7 @@ if(SpeechRecognition){
   // Experimental speech phrase hints intentionally disabled for browser compatibility.
   recognition.onstart=()=>{
     listening=true;$("micButton").classList.add("listening","session-active");
+    updateVoiceTranscript("","LISTENING");
     $("micButton").setAttribute("aria-pressed","true");$("voiceState").textContent="LISTENING";
     $("micHint").textContent="LISTENING · SPEAK NATURALLY · THURSDAY WILL REPLY";
     $("voiceWave").classList.add("active");setState("listening","LISTENING");
@@ -1116,9 +1129,10 @@ if(SpeechRecognition){
     for(let i=event.resultIndex;i<event.results.length;i++){
       if(event.results[i].isFinal)finalText+=bestSpeechTranscript(event.results[i]);else interim+=bestSpeechTranscript(event.results[i]);
     }
-    if(interim)$("micHint").textContent="HEARING · "+interim.slice(0,100);
+    if(interim){$("micHint").textContent="HEARING · "+interim.slice(0,100);updateVoiceTranscript(interim,"HEARING");}
     if(finalText.trim()){
       $("messageInput").value=finalText.trim();
+      updateVoiceTranscript(finalText.trim(),apiOnline?"SENDING":"READY");
       $("micHint").textContent=apiOnline?"SENDING YOUR MESSAGE TO THURSDAY…":"TRANSCRIPTION READY · BACKEND NOT CONNECTED, REVIEW AND SEND LATER";
       recognition.stop();
       if(apiOnline)$("commandForm").requestSubmit();else voiceSessionActive=false;
@@ -1140,6 +1154,7 @@ if(SpeechRecognition){
         "network":"SPEECH SERVICE NETWORK ERROR · CHECK INTERNET AND TRY AGAIN."
       };
       $("micHint").textContent=messages[event.error]||"VOICE INPUT STOPPED · TRY AGAIN.";
+      updateVoiceTranscript(messages[event.error]||"Voice input stopped. Try again.","MICROPHONE");
       setState("idle","READY");
     }else if(event.error==="no-speech"){
       $("micHint").textContent="I DIDN'T HEAR SPEECH · SPEAK AFTER THE LISTENING INDICATOR APPEARS.";
@@ -1160,6 +1175,17 @@ if(SpeechRecognition){
     }
   };
 }else{$("micButton").disabled=true;$("micHint").textContent="VOICE INPUT REQUIRES A SUPPORTED BROWSER";}
+const floatingCore = $("coreWrap");
+if (floatingCore) {
+  floatingCore.setAttribute("aria-label", "THURSDAY voice core. Activate to start or stop listening.");
+  $("thursdayApp").appendChild(floatingCore);
+}
+const floatingTranscript = $("voiceTranscript");
+if (floatingTranscript) $("thursdayApp").appendChild(floatingTranscript);
+window.addEventListener("thursday:external-launch", () => {
+  updateVoiceTranscript("Tap the THURSDAY core to start a voice session.", "READY");
+  floatingCore?.focus();
+});
 $("micButton").addEventListener("click",toggleVoice);
 $("voiceStatus").addEventListener("click",toggleVoice);
 $("coreWrap").addEventListener("click",toggleVoice);
@@ -1169,14 +1195,8 @@ $("refreshBrowserTabs")?.addEventListener("click",loadBrowserTabs);
 $("browserTabSelect")?.addEventListener("change",()=>{$("readBrowserTab").disabled=!$("browserTabSelect").value;});
 $("readBrowserTab")?.addEventListener("click",readSelectedBrowserTab);
 function initChatDock(){
- const button=$("chatDockToggle"),close=$("closeChatDock");
- const open=window.matchMedia("(min-width: 901px)").matches;
- document.body.classList.toggle("thursday-chat-closed",!open);
- document.body.classList.toggle("thursday-chat-open",open);
- const update=()=>{const expanded=!document.body.classList.contains("thursday-chat-closed");if(button){button.setAttribute("aria-expanded",String(expanded));button.textContent=expanded?"HIDE CHAT":"CHAT";}};
- button?.addEventListener("click",()=>{document.body.classList.toggle("thursday-chat-closed");document.body.classList.toggle("thursday-chat-open",!document.body.classList.contains("thursday-chat-closed"));update();});
- close?.addEventListener("click",()=>{document.body.classList.add("thursday-chat-closed");document.body.classList.remove("thursday-chat-open");update();});
- update();
+  document.body.classList.add("thursday-chat-closed");
+  document.body.classList.remove("thursday-chat-open");
 }
 initChatDock();
 initCsvAttachments();
