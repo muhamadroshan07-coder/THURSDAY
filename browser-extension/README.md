@@ -49,3 +49,15 @@ After downloading an updated helper ZIP, extract it and either use **Load unpack
 - Say "Read this page", "Read what's in it", or "Explain this email". For a full email, open the conversation first; inbox lists expose only visible sender, subject and snippet information.
 - Reading is limited to visible rendered text. It does not access hidden messages, passwords, private form values or perform email actions.
 - Chrome does not permit content scripts on browser-internal pages such as chrome:// pages or the Chrome Web Store.
+
+
+## Browser awareness and YouTube (1.8.0)
+
+Voice commands supported from THURSDAY:
+- "Show my current tabs" — list website tabs in the current Chrome window and identify the active tab.
+- "What am I seeing?" / "What kind of tab am I using?" — inspect and explain the visible active/source page.
+- "Read this page" / "Read this email" — explain visible page content; open a Gmail conversation first for the full visible message body.
+- "Read all my current tabs" — review up to 12 normal website tabs and describe each. Chrome site access must be allowed; inaccessible tabs are reported.
+- "Find / choose / open a video about [topic]" — search YouTube and open the best visible matching video result. If a confident match is not available, THURSDAY opens the YouTube results page instead.
+
+THURSDAY reads visible rendered text only. It does not read hidden content, passwords or form values, and does not send, delete or modify emails. Browser-internal pages such as chrome:// pages cannot be inspected.
