@@ -568,6 +568,14 @@ function renderThursdayChart(target,raw){
  chart.sources.slice(0,6).forEach(src=>{try{const u=new URL(src.url);if(!["http:","https:"].includes(u.protocol))return;const a=document.createElement("a");a.href=u.href;a.target="_blank";a.rel="noopener noreferrer";a.textContent=String(src.title||u.hostname).slice(0,120);sourceList.append(a);}catch(_){}});
  if(!sourceList.childElementCount)return false;card.append(sourceList);target.append(card);return true;
 }
+function stripThursdayChartMarker(raw){
+ const source=String(raw||""),marker=source.indexOf("THURSDAY_CHART:");if(marker<0)return source;
+ const start=source.indexOf("{",marker);if(start<0)return source;
+ let depth=0,inString=false,escaped=false,end=-1;
+ for(let i=start;i<source.length;i++){const ch=source[i];if(inString){if(escaped)escaped=false;else if(ch==="\\")escaped=true;else if(ch==='"')inString=false;continue;}if(ch==='"'){inString=true;continue;}if(ch==="{")depth++;else if(ch==="}"){depth--;if(depth===0){end=i+1;break;}}}
+ if(end<0)return source;
+ return (source.slice(0,marker)+source.slice(end)).trim();
+}
 function addMessage(role,text,error=false){
   const chat=$("chat"),welcome=chat.querySelector(".welcome-message");
   if(welcome)welcome.remove();
@@ -577,7 +585,7 @@ function addMessage(role,text,error=false){
   else avatar.textContent="YOU";
   const bubble=document.createElement("div");bubble.className="message-bubble";
   const chartRendered=role==="assistant"&&!error?renderThursdayChart(bubble,String(text)):false;
-  const chartText=String(text).replace(/THURSDAY_CHART:\s*\{[\s\S]*?\}\s*(?:\n|$)/,"").trim();
+  const chartText=stripThursdayChartMarker(text);
   const hasCode=!chartRendered&&role==="assistant"&&!error?renderCodeBlocks(bubble,chartText):false;
   if(!chartRendered&&!hasCode)bubble.textContent=chartText;
   row.append(avatar,bubble);chat.append(row);
