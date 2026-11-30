@@ -50,8 +50,8 @@ function applyReplyStyle(value,announce=false){
 function detectReplyStyleCommand(text){
   const t=String(text||"").toLowerCase().trim();
   if(/\b(tanglish|tamil english|talk in tanglish|speak in tanglish)\b/.test(t)||/தங்கிலீஷ்|டாங்க்லிஷ்/.test(t))return "tanglish";
-  if(/\b(talk in tamil|speak in tamil|reply in tamil|தமிழில் பேசு)\b/.test(t))return "tamil";
-  if(/\b(talk in english|speak in english|reply in english|simple english)\b/.test(t))return "simple";
+  if(/\b(talk in tamil|speak in tamil|reply in tamil|explain in tamil|தமிழில் பேசு)\b/.test(t)||/தமிழ்ல\s*(?:விளக்கு|சொல்லு|பேசு)/.test(t))return "tamil";
+  if(/\b(talk in english|speak in english|reply in english|explain in english|simple english)\b/.test(t))return "simple";
   return null;
 }
 
