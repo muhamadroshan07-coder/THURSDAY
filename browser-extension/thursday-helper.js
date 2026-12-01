@@ -417,7 +417,7 @@
         canvasWrap.append(canvas);launcher.append(canvasWrap,close,status);shadow.append(style,launcher);
         let visible=true,active=false;
         const setStatus=value=>{const allowed=["READY","LISTENING","THINKING","SPEAKING","CONNECTING"];const next=allowed.includes(String(value||"").toUpperCase())?String(value).toUpperCase():"READY";launcher.dataset.state=next;label.textContent=next;canvas.title="THURSDAY · "+next+" · Click to open";};
-        const applyState=()=>{host.style.display=active&&visible?"block":"none";if(!active)setStatus("READY");};
+        const applyState=()=>{host.style.display=visible?"block":"none";if(!active)setStatus("READY");};
         installThursdayCanvas(canvas,()=>launcher.dataset.state);
         let assistantFrame=null,assistantEscapeHandler=null;
         const closeAssistantPanel=()=>{
@@ -453,7 +453,7 @@
           panelClose.addEventListener("touchstart",dismissPanelImmediately,{capture:true,passive:false});
           const frame=document.createElement("iframe");
           frame.title="THURSDAY voice assistant";
-          frame.src=THURSDAY_ORIGIN+THURSDAY_PATH+"?mini=1&embedded=1";
+          frame.src=THURSDAY_ORIGIN+THURSDAY_PATH+"?mini=1&embedded=1&launchVoice=1";
           frame.allow="microphone; autoplay; clipboard-read; clipboard-write";
           frame.referrerPolicy="strict-origin-when-cross-origin";
           frame.style.cssText="display:block;width:100%;height:100%;border:0;background:transparent;";
@@ -593,24 +593,28 @@
           });
         });return true;
       }
-      const sessionStore=chrome.storage?.session||chrome.storage?.local;
+      const sessionStore=chrome.storage?.local||chrome.storage?.session;
       if(message?.type==="THURSDAY_CACHE_AUTH_SESSION"){
         if(!isThursdaySender(sender)){sendResponse({ok:false,error:"Authentication sync must come from THURSDAY."});return;}
         const active=Boolean(message.active);
         const token=typeof message.token==="string"?message.token.slice(0,4096):"";
-        if(sessionStore){
-          if(active&&token)sessionStore.set({thursdayAuthToken:token,thursdaySessionActive:true},()=>sendResponse({ok:!chrome.runtime.lastError}));
-          else {
-            sessionStore.remove("thursdayAuthToken",()=>{if(chrome.runtime.lastError){sendResponse({ok:false,error:chrome.runtime.lastError.message});return;}sendResponse({ok:true,active:false});});
-          }
+        if(active&&token){
+          const value={thursdayAuthToken:token,thursdaySessionActive:true};
+          chrome.storage.local.set(value,()=>{if(chrome.runtime.lastError){sendResponse({ok:false,error:chrome.runtime.lastError.message});return;}chrome.storage.session?.set(value,()=>sendResponse({ok:!chrome.runtime.lastError}));});
+          return true;
+        }else{
+          const clearLocal=()=>chrome.storage.local.remove(["thursdayAuthToken","thursdaySessionActive"],()=>{if(chrome.runtime.lastError){sendResponse({ok:false,error:chrome.runtime.lastError.message});return;}chrome.storage.session?.remove(["thursdayAuthToken","thursdaySessionActive"],()=>sendResponse({ok:!chrome.runtime.lastError,active:false}));});
+          if(chrome.storage?.local)clearLocal();else if(chrome.storage?.session)chrome.storage.session.remove(["thursdayAuthToken","thursdaySessionActive"],()=>sendResponse({ok:!chrome.runtime.lastError,active:false}));else sendResponse({ok:false,error:"Chrome storage is unavailable."});
           return true;
         }
         sendResponse({ok:false,error:"Chrome session storage is unavailable."});return;
       }
       if(message?.type==="THURSDAY_GET_EMBEDDED_AUTH_SESSION"){
         if(!isThursdaySender(sender)||sender.frameId===0){sendResponse({ok:false,error:"Embedded authentication requests must come from the THURSDAY panel."});return;}
-        if(!sessionStore){sendResponse({ok:false,token:""});return;}
-        sessionStore.get(["thursdayAuthToken"],data=>sendResponse({ok:true,token:String(data?.thursdayAuthToken||"")}));
+        const finish=data=>sendResponse({ok:true,token:String(data?.thursdayAuthToken||"")});
+        if(chrome.storage?.local){chrome.storage.local.get(["thursdayAuthToken"],data=>{if(data?.thursdayAuthToken){finish(data);return;}if(chrome.storage?.session)chrome.storage.session.get(["thursdayAuthToken"],finish);else finish({});});}
+        else if(chrome.storage?.session)chrome.storage.session.get(["thursdayAuthToken"],finish);
+        else sendResponse({ok:false,token:""});
         return true;
       }
       if(message?.type==="THURSDAY_DISMISS_ORB"){
