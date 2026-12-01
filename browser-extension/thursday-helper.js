@@ -314,8 +314,7 @@
         if(message?.type==="THURSDAY_ORB_VISIBILITY"){applyHomeOrbVisibility(message.visible!==false);sendResponse({ok:true});return;}
         if(message?.type==="THURSDAY_GMAIL_NEW_MAIL"){window.postMessage({source:"THURSDAY_EXTENSION",type:"GMAIL_NEW_MAIL",email:message.email||{}},THURSDAY_ORIGIN);sendResponse({ok:true});return;}
         if(message?.type==="THURSDAY_OPEN_PANEL"){
-          window.dispatchEvent(new CustomEvent("thursday:external-launch",{detail:{sourceTabId:Number.isInteger(message.sourceTabId)?message.sourceTabId:null}}));
-          sendResponse({ok:true});return;
+          sendResponse({ok:false,error:"The assistant panel opens only when you click the floating THURSDAY orb."});return;
         }
         if(message?.type==="PAGE_CAPTURED"){window.postMessage({source:"THURSDAY_EXTENSION",type:"PAGE_CAPTURED",report:message.report,question:message.question},THURSDAY_ORIGIN);sendResponse({ok:true});return;}
       });
@@ -479,7 +478,7 @@
         close.addEventListener("click",dismissOrbImmediately,true);
         close.addEventListener("touchstart",dismissOrbImmediately,{capture:true,passive:false});
         chrome.runtime.onMessage.addListener(message=>{
-          if(message?.type==="THURSDAY_INLINE_OPEN"){openAssistantPanel();return;}
+          if(message?.type==="THURSDAY_INLINE_OPEN"){return;}
           if(message?.type==="THURSDAY_SESSION_STATE"){active=Boolean(message.active);applyState();}
           if(message?.type==="THURSDAY_VOICE_STATUS")setStatus(message.status);
           if(message?.type==="THURSDAY_ORB_VISIBILITY"){visible=message.visible!==false;if(!visible)closeAssistantPanel();applyState();}
@@ -566,13 +565,8 @@
     });
     chrome.runtime.onMessage.addListener((message,sender,sendResponse)=>{
       if(message?.type==="THURSDAY_OPEN_PANEL"){
-        const tabId=sender.tab?.id;
-        if(!Number.isInteger(tabId)){sendResponse({ok:false,error:"The current browser tab is unavailable."});return;}
-        chrome.tabs.sendMessage(tabId,{type:"THURSDAY_INLINE_OPEN"},{frameId:0},response=>{
-          const error=chrome.runtime.lastError?.message||null;
-          sendResponse(error?{ok:false,error}:{ok:Boolean(response?.ok),inline:true});
-        });
-        return true;
+        sendResponse({ok:false,error:"Open the assistant by clicking the floating THURSDAY orb."});
+        return;
       }
       if(message?.type==="THURSDAY_CAPTURE_PAGE"){
         const sourceUrl=sender.tab?.url||"";
