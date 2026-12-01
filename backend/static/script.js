@@ -1084,6 +1084,23 @@ async function readActiveBrowserTab(){
  if(status)status.textContent="Captured "+Number(result.report.textLength||result.report.text?.length||0).toLocaleString()+" characters from "+(result.report.title||"the page")+".";
  await analyzePageReport(result.report);
 }
+async function readGmailInboxFromHome(){
+  addMessage("assistant","Checking your open Gmail tab…");
+  try{
+    const listed=await requestBrowserTabs("LIST_TABS");
+    if(!listed.ok||!Array.isArray(listed.tabs))throw new Error(listed.error||"Could not list browser tabs.");
+    const gmail=listed.tabs.find(tab=>{try{return new URL(tab.url).hostname==="mail.google.com";}catch(_){return false;}});
+    if(!gmail)throw new Error("Open Gmail in a Chrome tab first, then press READ GMAIL again.");
+    const result=await requestBrowserTabs("READ_TAB",Number(gmail.id));
+    if(!result.ok||!result.report)throw new Error(result.error||"Could not read the visible Gmail page.");
+    externalReadTabId=Number(gmail.id);
+    await analyzePageReport(result.report);
+  }catch(error){
+    const message=error?.message||"I couldn't read Gmail. Make sure the THURSDAY browser helper is installed and enabled.";
+    addMessage("assistant",message,true);
+    if(speakingEnabled)speakText(message);
+  }
+}
 function buildRequestMessages(){
   const source=messages.slice(-60),selected=[];
   let total=0;
@@ -1350,6 +1367,8 @@ initChatDock();
 initCsvAttachments();
 initWorldClock();
 $("commandForm").addEventListener("submit",event=>{event.preventDefault();const value=$("messageInput").value.trim();if(!value)return;$("messageInput").value="";sendMessage(value);});
+$("homeReadGmail")?.addEventListener("click",readGmailInboxFromHome);
+document.querySelectorAll("#quickPrompts [data-prompt]").forEach(button=>button.addEventListener("click",()=>sendMessage(button.dataset.prompt||"")));
 $("messageInput").addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();$("commandForm").requestSubmit();}});
 $("clearBtn").addEventListener("click",()=>{
   messages=[];stopSpeech();
