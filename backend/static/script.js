@@ -24,7 +24,7 @@ let externalReadTabId = Number(launchParams.get("sourceTabId")) || null;
 let pendingExternalVoiceStart = launchParams.get("launchVoice") === "1";
 let pendingBrowserInspection = null;
 let speakingEnabled = true, voiceSessionActive = false, recognition = null, listening = false;
-let latestVoicePhrase = "", recognitionStarting = false, lastVoiceSubmissionAt = 0;
+let latestVoicePhrase = "", recognitionStarting = false, lastVoiceSubmissionAt = 0, activeSpeechText = "";
 function updateVoiceTranscript(text, label = "LISTENING") {
   const panel = $("voiceTranscript");
   if (!panel) return;
@@ -652,6 +652,7 @@ function speakText(text,force=false){
   window.speechSynthesis.cancel();
   // Natural pauses help the built-in voice sound less like it is reading a data feed.
   const spoken=String(text||"").replace(/THURSDAY_OPEN_WEBSITE:[\s\S]*/g,"").replace(/THURSDAY_CALENDAR_ACTION:[\s\S]*/g,"").replace(/```[\s\S]*?```/g," Code block omitted from speech. ").replace(/https?:\/\/\S+/g," link ").replace(/\*\*/g,"").replace(/\n\s*[-•]\s*/g,". ").replace(/\n+/g,". ").replace(/\s{2,}/g," ").trim();
+  activeSpeechText=spoken;
   const utterance=new SpeechSynthesisUtterance(spoken);
   utterance.rate=replyStyle==="tanglish"?0.94:0.97;
   utterance.pitch=1.02;
@@ -660,8 +661,8 @@ function speakText(text,force=false){
   const voices=getAvailableSpeechVoices();
   const voice=chooseFriendlyVoice(voices,replyStyle);
   if(voice){utterance.voice=voice;utterance.lang=voice.lang||utterance.lang;}
-  utterance.onstart=()=>{setState("speaking","SPEAKING");updateVoiceTranscript("","THURSDAY SPEAKING");if($("voiceState"))$("voiceState").textContent="SPEAKING";if($("stopSpeakingBtn"))$("stopSpeakingBtn").disabled=false;};
-  const finish=()=>{if($("stopSpeakingBtn"))$("stopSpeakingBtn").disabled=true;if(voiceSessionActive){setState("listening","LISTENING");updateVoiceTranscript("","LISTENING");if($("voiceState"))$("voiceState").textContent="LISTENING";window.setTimeout(resumeVoice,450);}else{setState("idle","READY");updateVoiceTranscript("","READY");if($("voiceState"))$("voiceState").textContent="VOICE STANDBY";}};
+  utterance.onstart=()=>{setState("speaking","SPEAKING");updateVoiceTranscript("","THURSDAY SPEAKING");if($("voiceState"))$("voiceState").textContent="SPEAKING";if($("stopSpeakingBtn"))$("stopSpeakingBtn").disabled=false;if(voiceSessionActive)window.setTimeout(()=>resumeVoice(true),250);};
+  const finish=()=>{if(activeSpeechText===spoken)activeSpeechText="";if($("stopSpeakingBtn"))$("stopSpeakingBtn").disabled=true;if(voiceSessionActive){setState("listening","LISTENING");updateVoiceTranscript("","LISTENING");if($("voiceState"))$("voiceState").textContent="LISTENING";window.setTimeout(resumeVoice,350);}else{setState("idle","READY");updateVoiceTranscript("","READY");if($("voiceState"))$("voiceState").textContent="VOICE STANDBY";}};
   utterance.onend=finish;utterance.onerror=finish;window.speechSynthesis.speak(utterance);
 }
 
