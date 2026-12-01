@@ -191,3 +191,22 @@ body.thursday-chat-closed #conversationView.conversation{transform:translateX(ca
 .thursday-research-chart .chart-note{font:10px/1.5 "DM Sans",sans-serif;color:#9eafb4;margin:6px 0}
 .thursday-research-chart .chart-sources{display:flex;flex-wrap:wrap;gap:8px 14px}
 .thursday-research-chart .chart-sources a{font:10px "DM Sans",sans-serif;color:#f0b36c;text-decoration:underline;text-underline-offset:2px}
+
+
+/* THURSDAY home page: large centered core with clear media/email actions */
+#coreWrap.core-wrap,#coreWrap.core-wrap:hover{
+  left:calc(50% + 105px)!important;right:auto!important;top:52%!important;bottom:auto!important;
+  width:clamp(340px,39vw,560px)!important;height:clamp(340px,39vw,560px)!important;
+  transform:translate(-50%,-50%)!important;max-width:none!important;
+}
+#coreWrap .orb-stage{width:100%!important;height:100%!important}
+#coreWrap #thursdayGlobe{width:100%!important;height:100%!important}
+#quickPrompts.quick-prompts{display:flex!important;position:relative;z-index:20;justify-content:flex-start;gap:10px;flex-wrap:wrap;margin:16px 0 0;padding:0 8px}
+#quickPrompts button{border:1px solid rgba(235,172,101,.34);background:rgba(18,20,29,.78);color:#f4c58e;border-radius:999px;padding:11px 16px;font:600 10px "Space Grotesk",sans-serif;letter-spacing:1px;cursor:pointer}
+#quickPrompts button:hover{border-color:rgba(255,196,124,.72);background:rgba(77,46,22,.36)}
+@media(max-width:850px){
+ #coreWrap.core-wrap,#coreWrap.core-wrap:hover{left:50%!important;right:auto!important;top:57%!important;bottom:auto!important;width:min(72vw,310px)!important;height:min(72vw,310px)!important;transform:translate(-50%,-50%)!important}
+ .hero{padding-bottom:280px!important;padding-right:0!important}
+ #quickPrompts.quick-prompts{justify-content:center;margin-top:8px}
+}
+@media(max-width:480px){#coreWrap.core-wrap,#coreWrap.core-wrap:hover{width:min(70vw,270px)!important;height:min(70vw,270px)!important;top:58%!important}}
