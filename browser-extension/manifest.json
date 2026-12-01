@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "THURSDAY Browser Assistant",
-  "version": "2.5.0",
+  "version": "2.5.1",
   "description": "Keeps THURSDAY available across browser tabs and starts voice mode when opened.",
   "permissions": [
     "storage",
