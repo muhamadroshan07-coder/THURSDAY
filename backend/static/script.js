@@ -34,7 +34,7 @@ function updateVoiceTranscript(text, label = "LISTENING") {
   $("voiceTranscriptText").textContent = value;
   panel.hidden = false;panel.dataset.state = String(label || "LISTENING").toLowerCase();
   const state=String(label||"").toUpperCase();
-  const orbStatus=/LISTEN|HEARING/.test(state)?"LISTENING":/SPEAK/.test(state)?"SPEAKING":/THINK|SEND|READ|PROCESS/.test(state)?"THINKING":/START|CONNECT|REQUEST|MICROPHONE/.test(state)?"CONNECTING":"READY";
+  const orbStatus=/LISTEN|HEARING/.test(state)?"LISTENING":/SPEAK|TALK/.test(state)?"SPEAKING":/READ/.test(state)?"READING":/THINK|SEND|PROCESS/.test(state)?"THINKING":/START|CONNECT|REQUEST|MICROPHONE/.test(state)?"CONNECTING":"READY";
   try{window.postMessage({source:"THURSDAY_PAGE",type:"VOICE_STATUS",status:orbStatus},location.origin);}catch(_){}
 }
 const REPLY_STYLE_KEY="thursday.reply-style.v1";
