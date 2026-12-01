@@ -24,7 +24,7 @@ let externalReadTabId = Number(launchParams.get("sourceTabId")) || null;
 let pendingExternalVoiceStart = launchParams.get("launchVoice") === "1";
 let pendingBrowserInspection = null;
 let speakingEnabled = true, voiceSessionActive = false, recognition = null, listening = false;
-let latestVoicePhrase = "";
+let latestVoicePhrase = "", recognitionStarting = false, lastVoiceSubmissionAt = 0;
 function updateVoiceTranscript(text, label = "LISTENING") {
   const panel = $("voiceTranscript");
   if (!panel) return;
@@ -1212,10 +1212,11 @@ async function sendMessage(content){
     if(voiceSessionActive&&!window.speechSynthesis?.speaking)window.setTimeout(resumeVoice,400);
   }
 }
-function resumeVoice(){
-  if(!voiceSessionActive||busy||listening||!recognition)return;
-  if("speechSynthesis" in window&&window.speechSynthesis.speaking)return;
-  try{recognition.start();}catch(_){}
+function resumeVoice(allowDuringSpeech=false){
+  if(!voiceSessionActive||listening||recognitionStarting||!recognition)return;
+  if(busy&&!allowDuringSpeech)return;
+  if("speechSynthesis" in window&&window.speechSynthesis.speaking&&!allowDuringSpeech)return;
+  try{recognitionStarting=true;recognition.start();}catch(error){recognitionStarting=false;if(error?.name==="InvalidStateError")window.setTimeout(()=>resumeVoice(allowDuringSpeech),300);}
 }
 function stopVoice(){
   voiceSessionActive=false;
@@ -1272,6 +1273,7 @@ if(SpeechRecognition){
   recognition=new SpeechRecognition();recognition.lang=effectiveRecognitionLocale();recognition.interimResults=true;recognition.continuous=true;recognition.maxAlternatives=8;
   // Experimental speech phrase hints intentionally disabled for browser compatibility.
   recognition.onstart=()=>{
+    recognitionStarting=false;
     listening=true;$("micButton").classList.add("listening","session-active");
     updateVoiceTranscript("","LISTENING");
     $("micButton").setAttribute("aria-pressed","true");$("voiceState").textContent="LISTENING";
@@ -1281,18 +1283,31 @@ if(SpeechRecognition){
   recognition.onresult=event=>{
     let finalText="",interim="";
     for(let i=event.resultIndex;i<event.results.length;i++){
-      if(event.results[i].isFinal)finalText+=bestSpeechTranscript(event.results[i]);else interim+=bestSpeechTranscript(event.results[i]);
+      const phrase=bestSpeechTranscript(event.results[i]);
+      if(event.results[i].isFinal)finalText+=phrase+" ";else interim+=phrase+" ";
     }
-    if(interim){$("micHint").textContent="HEARING · "+interim.slice(0,100);updateVoiceTranscript(interim,"HEARING");}
-    if(finalText.trim()){
-      $("messageInput").value=finalText.trim();
-      updateVoiceTranscript(finalText.trim(),apiOnline?"SENDING":"READY");
+    interim=interim.trim();finalText=finalText.trim();
+    if(interim){
+      $("micHint").textContent="HEARING · "+interim.slice(0,100);
+      updateVoiceTranscript(interim,"HEARING");
+      if(window.speechSynthesis?.speaking&&interim.length>=3){
+        const spoken=String(activeSpeechText||"").toLowerCase(),heard=interim.toLowerCase();
+        const echo=spoken.includes(heard);
+        if(!echo){window.speechSynthesis.cancel();activeSpeechText="";setState("listening","LISTENING");}
+      }
+    }
+    if(finalText){
+      const now=Date.now();if(now-lastVoiceSubmissionAt<900)return;lastVoiceSubmissionAt=now;
+      if(window.speechSynthesis?.speaking)window.speechSynthesis.cancel();
+      $("messageInput").value=finalText;
+      updateVoiceTranscript(finalText,apiOnline?"SENDING":"READY");
       $("micHint").textContent=apiOnline?"SENDING YOUR MESSAGE TO THURSDAY…":"TRANSCRIPTION READY · BACKEND NOT CONNECTED, REVIEW AND SEND LATER";
       recognition.stop();
       if(apiOnline)$("commandForm").requestSubmit();else voiceSessionActive=false;
     }
   };
   recognition.onerror=event=>{
+    recognitionStarting=false;
     const fatal=["not-allowed","service-not-allowed","audio-capture","language-not-supported","network"];
     if(fatal.includes(event.error)){
       voiceSessionActive=false;
@@ -1317,16 +1332,10 @@ if(SpeechRecognition){
     }
   };
   recognition.onend=()=>{
-    listening=false;$("micButton").classList.remove("listening");$("voiceWave").classList.remove("active");
-    if(voiceSessionActive&&!busy&&!("speechSynthesis" in window&&window.speechSynthesis.speaking)){
-      $("micButton").classList.add("session-active");$("micButton").querySelector(".mic-label").textContent="END VOICE SESSION";
-      $("voiceState").textContent="VOICE SESSION ACTIVE";window.setTimeout(resumeVoice,450);
-    }else if(!voiceSessionActive){
-      $("micButton").classList.remove("session-active");$("micButton").setAttribute("aria-pressed","false");
-      $("micButton").querySelector(".mic-label").textContent="START VOICE SESSION";
-      if($("voiceState").textContent!=="SPEAKING")$("voiceState").textContent="VOICE STANDBY";
-      if(document.body.dataset.state==="listening")setState("idle","READY");
-    }
+    listening=false;recognitionStarting=false;$("micButton").classList.remove("listening");$("voiceWave").classList.remove("active");
+    if(voiceSessionActive&&window.speechSynthesis?.speaking){$("micButton").classList.add("session-active");$("micButton").querySelector(".mic-label").textContent="END VOICE SESSION";window.setTimeout(()=>resumeVoice(true),300);}
+    else if(voiceSessionActive&&!busy){$("micButton").classList.add("session-active");$("micButton").querySelector(".mic-label").textContent="END VOICE SESSION";$("voiceState").textContent="VOICE SESSION ACTIVE";window.setTimeout(()=>resumeVoice(),350);}
+    else if(!voiceSessionActive){$("micButton").classList.remove("session-active");$("micButton").setAttribute("aria-pressed","false");$("micButton").querySelector(".mic-label").textContent="START VOICE SESSION";if($("voiceState").textContent!=="SPEAKING")$("voiceState").textContent="VOICE STANDBY";if(document.body.dataset.state==="listening")setState("idle","READY");}
   };
 }else{$("micButton").disabled=true;$("micHint").textContent="VOICE INPUT REQUIRES A SUPPORTED BROWSER";}
 const floatingCore = $("coreWrap");
