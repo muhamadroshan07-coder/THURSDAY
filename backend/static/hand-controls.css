@@ -97,3 +97,23 @@ body.thursday-creator-fullscreen .thursday-create-pane{display:flex;flex:1;min-h
 body.thursday-creator-fullscreen .thursday-create-head,body.thursday-creator-fullscreen .thursday-create-palette,body.thursday-creator-fullscreen .thursday-create-toolbar{flex:none}
 body.thursday-creator-fullscreen .thursday-create-stage{flex:1;min-height:42vh;height:auto;margin-top:10px}
 @media(max-width:700px){body.thursday-creator-fullscreen .thursday-create-stage{min-height:38vh}}
+
+/* Prominent central holographic orb and legible standby layout. */
+html body .thursday-standby .thursday-centre-orb{display:grid!important;visibility:visible!important;opacity:1!important;position:absolute!important;z-index:12!important;left:50%!important;top:50%!important;width:230px!important;height:230px!important;transform:translate(-50%,-50%)!important;place-items:center!important;background:transparent!important;pointer-events:auto!important}
+html body .thursday-standby .thursday-orb-aura{inset:-56px!important;background:radial-gradient(circle,rgba(49,202,255,.30) 0%,rgba(24,122,221,.20) 34%,rgba(12,45,102,.12) 56%,transparent 74%)!important;filter:blur(12px)!important}
+html body .thursday-standby .thursday-orb-ring{inset:4px!important;border-width:1.4px!important;border-color:rgba(121,230,255,.58)!important;box-shadow:inset 0 0 30px rgba(75,206,247,.20),0 0 24px rgba(39,185,224,.22)!important}
+html body .thursday-standby .thursday-orb-ring-two{inset:24px!important;border-color:rgba(156,211,255,.50)!important}
+html body .thursday-standby .thursday-orb-core{width:126px!important;height:126px!important;overflow:visible!important;border:1px solid rgba(197,250,255,.95)!important;background:radial-gradient(circle at 32% 25%,#fff 0%,#d4fbff 5%,#8beaff 13%,#39c9f4 29%,#147fc3 49%,#0a3b78 68%,#04152f 84%,#010712 100%)!important;box-shadow:inset -18px -22px 32px rgba(0,0,0,.70),inset 9px 8px 22px rgba(255,255,255,.62),0 0 25px rgba(72,218,255,.85),0 0 68px rgba(31,137,230,.55),0 0 118px rgba(20,91,204,.23)!important}
+html body .thursday-standby .thursday-orb-core::before{content:"";position:absolute;inset:-13px;border:1px solid rgba(118,226,255,.42);border-radius:50%;background:radial-gradient(circle at 30% 25%,rgba(220,252,255,.18),transparent 42%);box-shadow:inset 0 0 26px rgba(92,205,255,.22),0 0 24px rgba(53,186,244,.25);pointer-events:none}
+html body .thursday-standby .thursday-orb-core::after{content:"";position:absolute;inset:12px;border-radius:50%;background:radial-gradient(circle at 26% 20%,rgba(255,255,255,.50),transparent 25%,transparent 65%,rgba(0,0,0,.32));mix-blend-mode:screen;pointer-events:none}
+html body .thursday-standby .thursday-orb-core-light{width:32%;height:20%;left:15%;top:12%;filter:blur(5px);background:#fff}
+html body .thursday-standby .thursday-orb-glint{width:6px;height:6px;transform:translate(78px,-57px);box-shadow:0 0 18px 7px rgba(140,248,255,.95)}
+html body .thursday-standby .thursday-standby-brand{position:absolute!important;top:calc(50% - 205px)!important;left:50%!important;transform:translateX(-50%)!important;z-index:13!important;display:flex!important;white-space:nowrap}
+html body .thursday-standby .thursday-standby-state{position:absolute!important;top:calc(50% + 145px)!important;left:50%!important;transform:translateX(-50%)!important;z-index:13!important;white-space:nowrap}
+html body .thursday-standby .thursday-standby-hint{z-index:13!important}html body .thursday-standby #thursdayEnableVoice{z-index:14!important}
+html body .thursday-standby{isolation:isolate}
+@media(max-width:600px){html body .thursday-standby .thursday-centre-orb{width:190px!important;height:190px!important}html body .thursday-standby .thursday-orb-core{width:104px!important;height:104px!important}html body .thursday-standby .thursday-standby-brand{top:calc(50% - 172px)!important}html body .thursday-standby .thursday-standby-state{top:calc(50% + 121px)!important}}
+/* Full-viewport Creator layout. */
+body.thursday-creator-fullscreen .thursday-hand-panel{inset:0!important;top:0!important;right:0!important;left:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-height:100vh!important;max-height:100dvh!important;border-radius:0!important;border:0!important;display:flex!important}
+body.thursday-creator-fullscreen .thursday-create-pane{display:flex;flex:1;min-height:0;flex-direction:column;overflow:auto;padding:12px 18px 10px}
+body.thursday-creator-fullscreen .thursday-create-stage{flex:1;min-height:42vh;height:auto}
