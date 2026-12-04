@@ -19,7 +19,7 @@ const WAKE_PATTERNS=[
 let panel=null,standby=null,stream=null,audioContext=null,analyser=null,audioRaf=0,recognition=null;
 let voiceActive=false,voiceStarting=false,cameraStream=null,cameraVideo=null,landmarker=null,handRaf=0,visionPromise=null;
 let lastClapAt=0,lastClapTriggerAt=0,lastSpeechAt=0,activeTab="assistant",handPinching=false,handGesture=null,smoothedHand=null;
-let space=null,spaceReady=false,spaceParts=[],spaceSelected=null,spacePointer=null,spaceDrag=false,spaceLoadPromise=null;
+let space=null,spaceReady=false,spaceParts=[],spaceSelected=null,spacePointer=null,spaceDrag=false,spaceLoadPromise=null,twoHandGesture=null,spaceOrbit=null;
 let strokes=[],currentStroke=null;
 const PROJECT_PREFIX="create-space:";
 const HANDWRITING_KEY="handwriting:board";
@@ -40,7 +40,7 @@ function build(){
  '<section class="thursday-hand-pane" data-hand-pane="assistant"><div class="thursday-side-chat" id="thursdaySideChat"><div class="thursday-side-message assistant"><span class="thursday-side-message-label">THURSDAY</span><p>I am ready. Say “open creator”, or tell me what you would like to work on.</p></div></div><form id="thursdaySideForm" class="thursday-side-composer"><input id="thursdaySideInput" maxlength="4000" autocomplete="off" placeholder="Speak or type to THURSDAY…" aria-label="Message THURSDAY"><button type="submit">SEND</button></form></section>'+
  '<section class="thursday-hand-pane" data-hand-pane="hands" hidden><div class="thursday-hand-status"><i id="thursdayHandDot"></i><span id="thursdayHandState">CAMERA OFF · READY</span></div><div class="thursday-hand-preview"><video id="thursdayHandVideo" muted playsinline></video><span id="thursdayHandPlaceholder">CAMERA PREVIEW</span></div><div class="thursday-hand-buttons"><button id="thursdayHandStart" type="button">ENABLE HAND TRACKING</button><button id="thursdayHandStop" type="button" disabled>STOP CAMERA</button></div><div class="thursday-hand-help"><b>PINCH + DRAG</b><span>Grab and move the floating side panel or a 3D component</span><b>QUICK PINCH</b><span>Select a component or interact with a panel control</span><b>DOUBLE CLAP</b><span>Open the side panel when voice controls are active</span></div><p class="thursday-hand-note">Hand landmarks are processed in this browser. Video frames are not uploaded or saved.</p></section>'+
  '<section class="thursday-hand-pane" data-hand-pane="write" hidden><div class="thursday-hand-status">HANDWRITING / WHITEBOARD</div><p class="thursday-hand-note">Use your mouse, trackpad, or pinch your index finger to write. Save strokes to your THURSDAY Supabase workspace.</p><canvas id="thursdayHandCanvas" width="1200" height="720" aria-label="Handwriting canvas"></canvas><div class="thursday-hand-buttons"><button id="thursdayHandSave" type="button">SAVE TO SUPABASE</button><button id="thursdayHandClear" type="button">CLEAR</button></div><p class="thursday-hand-note" id="thursdayWritingStatus">NOT SAVED ON THIS DEVICE</p></section>'+
- '<section class="thursday-hand-pane thursday-create-pane" data-hand-pane="creator" hidden><div class="thursday-create-head"><div><span class="thursday-create-kicker">THURSDAY LAB / 3D ASSEMBLY</span><h2>CREATE SPACE</h2><p>Design products, gadgets and circuit prototypes on your interactive holographic workbench.</p></div><input id="thursdayProjectTitle" maxlength="80" value="Untitled prototype" aria-label="Project name"></div><div class="thursday-create-stage"><canvas id="thursdayCreateCanvas" aria-label="Interactive 3D electronic workbench"></canvas><div class="thursday-create-overlay"><span id="thursdayCreateStatus">INITIALISING 3D ENGINE…</span><span>MOUSE / PINCH TO MOVE</span></div></div><div class="thursday-create-palette"><button type="button" data-add-part="esp32">＋ ESP32</button><button type="button" data-add-part="mcu">＋ MCU</button><button type="button" data-add-part="sensor">＋ SENSOR</button><button type="button" data-add-part="led">＋ LED</button><button type="button" data-add-part="oled">＋ OLED</button><button type="button" data-add-part="servo">＋ SERVO</button><button type="button" data-add-part="battery">＋ BATTERY</button><button type="button" data-add-part="distance">＋ DISTANCE</button><button type="button" data-add-part="temperature">＋ TEMP</button><button type="button" data-add-part="humidity">＋ HUMIDITY</button><button type="button" data-add-part="motion">＋ MOTION</button><button type="button" data-add-part="light">＋ LIGHT</button><button type="button" data-add-part="buzzer">＋ BUZZER</button><button type="button" data-add-part="button">＋ BUTTON</button><button type="button" data-add-part="breadboard">＋ BREADBOARD</button><button type="button" data-add-part="cube">＋ CUBE</button><button type="button" data-add-part="sphere">＋ SPHERE</button><button type="button" data-add-part="cylinder">＋ CYLINDER</button><button type="button" data-add-part="torus">＋ TORUS</button></div><div class="thursday-create-toolbar"><span id="thursdayPartCount">0 COMPONENTS</span><button id="thursdayDeletePart" type="button" disabled>REMOVE SELECTED</button><button id="thursdayCreatorFullscreen" type="button" aria-pressed="true">EXIT FULL SCREEN</button><button id="thursdayLoadProjects" type="button">MY PROJECTS</button><button id="thursdaySaveProject" type="button">SAVE TO SUPABASE</button></div><div class="thursday-project-list" id="thursdayProjectList" hidden></div><p class="thursday-hand-note" id="thursdayProjectStatus">PROJECTS ARE SAVED TO SUPABASE, NOT LOCAL DEVICE STORAGE</p></section>'+
+ '<section class="thursday-hand-pane thursday-create-pane" data-hand-pane="creator" hidden><div class="thursday-create-head"><div><span class="thursday-create-kicker">THURSDAY LAB / 3D ASSEMBLY</span><h2>CREATE SPACE</h2><p>Design products, gadgets and circuit prototypes on your interactive holographic workbench.</p></div><input id="thursdayProjectTitle" maxlength="80" value="Untitled prototype" aria-label="Project name"></div><div class="thursday-create-stage"><canvas id="thursdayCreateCanvas" aria-label="Interactive 3D electronic workbench"></canvas><div class="thursday-create-overlay"><span id="thursdayCreateStatus">INITIALISING 3D ENGINE…</span><span>MOUSE / PINCH TO MOVE</span></div></div><div class="thursday-create-palette"><button type="button" data-add-part="esp32">＋ ESP32</button><button type="button" data-add-part="mcu">＋ MCU</button><button type="button" data-add-part="sensor">＋ SENSOR</button><button type="button" data-add-part="led">＋ LED</button><button type="button" data-add-part="oled">＋ OLED</button><button type="button" data-add-part="servo">＋ SERVO</button><button type="button" data-add-part="battery">＋ BATTERY</button><button type="button" data-add-part="distance">＋ DISTANCE</button><button type="button" data-add-part="temperature">＋ TEMP</button><button type="button" data-add-part="humidity">＋ HUMIDITY</button><button type="button" data-add-part="motion">＋ MOTION</button><button type="button" data-add-part="light">＋ LIGHT</button><button type="button" data-add-part="buzzer">＋ BUZZER</button><button type="button" data-add-part="button">＋ BUTTON</button><button type="button" data-add-part="breadboard">＋ BREADBOARD</button><button type="button" data-add-part="cube">＋ CUBE</button><button type="button" data-add-part="sphere">＋ SPHERE</button><button type="button" data-add-part="cylinder">＋ CYLINDER</button><button type="button" data-add-part="torus">＋ TORUS</button><button type="button" data-add-part="cone">＋ CONE</button></div><div class="thursday-create-toolbar"><span id="thursdayPartCount">0 COMPONENTS</span><button id="thursdayDeletePart" type="button" disabled>REMOVE SELECTED</button><button id="thursdayCreatorFullscreen" type="button" aria-pressed="true">EXIT FULL SCREEN</button><button id="thursdayLoadProjects" type="button">MY PROJECTS</button><button id="thursdaySaveProject" type="button">SAVE TO SUPABASE</button></div><div class="thursday-project-list" id="thursdayProjectList" hidden></div><p class="thursday-hand-note" id="thursdayProjectStatus">PROJECTS ARE SAVED TO SUPABASE, NOT LOCAL DEVICE STORAGE</p></section>'+
  '<section class="thursday-hand-pane thursday-study-pane" data-hand-pane="study" hidden><div class="thursday-create-head"><div><span class="thursday-create-kicker">LEARNING / PROGRESS</span><h2>STUDY MODE</h2><p>Track lessons, revision and completed study sessions.</p></div></div><form id="thursdayStudyForm" class="thursday-study-form"><input id="thursdayStudySubject" maxlength="80" placeholder="Subject (e.g. Mathematics)" required><input id="thursdayStudyLesson" maxlength="140" placeholder="Lesson or topic" required><input id="thursdayStudyMinutes" type="number" min="5" max="300" step="5" value="30" aria-label="Planned minutes"><button type="submit">ADD LESSON</button></form><div class="thursday-study-summary" id="thursdayStudySummary">LOADING YOUR STUDY PROGRESS…</div><div class="thursday-study-list" id="thursdayStudyList"></div><p class="thursday-hand-note" id="thursdayStudyStatus">LESSONS ARE SAVED TO YOUR PRIVATE SUPABASE WORKSPACE</p></section>'+
  '<section class="thursday-hand-pane thursday-calendar-pane" data-hand-pane="calendar" hidden><div class="thursday-create-head"><div><span class="thursday-create-kicker">PERSONAL TIME / SCHEDULE</span><h2>CALENDAR</h2><p>Your upcoming events and study blocks.</p></div><button id="thursdayOpenCalendar" type="button">OPEN FULL CALENDAR</button></div><div class="thursday-study-list" id="thursdayMiniCalendar">LOADING CALENDAR…</div><p class="thursday-hand-note" id="thursdayMiniCalendarStatus">CALENDAR EVENTS SYNC FROM SUPABASE</p></section>'+
  '<section class="thursday-hand-pane thursday-history-pane" data-hand-pane="history" hidden><div class="thursday-create-head"><div><span class="thursday-create-kicker">PRIVATE / CLOUD ARCHIVE</span><h2>CHAT HISTORY</h2><p>Past conversations stored in your THURSDAY Supabase project.</p></div><button id="thursdayRefreshHistory" type="button">REFRESH</button></div><div class="thursday-study-list" id="thursdayHistoryList">Unlock your private workspace to view saved conversations.</div><div class="thursday-history-messages" id="thursdayHistoryMessages" hidden></div><p class="thursday-hand-note" id="thursdayHistoryStatus">PRIVATE HISTORY REQUIRES YOUR THURSDAY PRIVATE SESSION</p></section>'+
@@ -98,8 +98,8 @@ function setCreateStatus(value){if($("thursdayCreateStatus"))$("thursdayCreateSt
 function wakeMatch(text){return WAKE_PATTERNS.some(r=>r.test(text));}
 function normalizeCommand(text){return String(text||"").toLowerCase().replace(/[.,!?;:]+/g," ").replace(/\s+/g," ").trim();}
 function detectComponentRequest(text){
- const t=normalizeCommand(text);if(!/\b(?:add|place|put|insert|drop|create)\b/.test(t))return null;
- const aliases=[["temperature sensor","temperature","TEMPERATURE SENSOR"],["temp sensor","temperature","TEMPERATURE SENSOR"],["distance sensor","distance","DISTANCE SENSOR"],["ultrasonic sensor","distance","ULTRASONIC SENSOR"],["humidity sensor","humidity","HUMIDITY SENSOR"],["motion sensor","motion","MOTION SENSOR"],["light sensor","light","LIGHT SENSOR"],["microcontroller","mcu","MICROCONTROLLER"],["esp 32","esp32","ESP32"],["esp32","esp32","ESP32"],["oled display","oled","OLED DISPLAY"],["display","oled","OLED DISPLAY"],["breadboard","breadboard","BREADBOARD"],["battery","battery","BATTERY"],["sensor","sensor","SENSOR"],["servo","servo","SERVO"],["buzzer","buzzer","BUZZER"],["button","button","BUTTON"],["led","led","LED"],["cube","cube","CUBE"],["sphere","sphere","SPHERE"],["cylinder","cylinder","CYLINDER"],["torus","torus","TORUS"],["mcu","mcu","MCU"]];
+ const t=normalizeCommand(text);if(!/\b(?:add|place|put|insert|drop|create|make|form|build|generate)\b/.test(t))return null;
+ const aliases=[["cone shape","cone","CONE"],["cone","cone","CONE"],["temperature sensor","temperature","TEMPERATURE SENSOR"],["temp sensor","temperature","TEMPERATURE SENSOR"],["distance sensor","distance","DISTANCE SENSOR"],["ultrasonic sensor","distance","ULTRASONIC SENSOR"],["humidity sensor","humidity","HUMIDITY SENSOR"],["motion sensor","motion","MOTION SENSOR"],["light sensor","light","LIGHT SENSOR"],["microcontroller","mcu","MICROCONTROLLER"],["esp 32","esp32","ESP32"],["esp32","esp32","ESP32"],["oled display","oled","OLED DISPLAY"],["display","oled","OLED DISPLAY"],["breadboard","breadboard","BREADBOARD"],["battery","battery","BATTERY"],["sensor","sensor","SENSOR"],["servo","servo","SERVO"],["buzzer","buzzer","BUZZER"],["button","button","BUTTON"],["led","led","LED"],["cube","cube","CUBE"],["sphere","sphere","SPHERE"],["cylinder","cylinder","CYLINDER"],["torus","torus","TORUS"],["mcu","mcu","MCU"]];
  const found=aliases.find(([phrase])=>t.includes(phrase));return found?{type:found[1],label:found[2]}:null;
 }
 function handleVoiceCommand(value){
@@ -192,38 +192,58 @@ async function startCamera(){
  }catch(e){stopCamera();setHandStatus(e.message||"Camera unavailable.","error");}
 }
 function stopCamera(){
- if(handRaf)cancelAnimationFrame(handRaf);handRaf=0;finishHandGesture();try{landmarker?.close();}catch(_){}landmarker=null;
+ if(handRaf)cancelAnimationFrame(handRaf);handRaf=0;twoHandGesture=null;spaceOrbit=null;finishHandGesture();try{landmarker?.close();}catch(_){}landmarker=null;
  cameraStream?.getTracks().forEach(t=>t.stop());cameraStream=null;if(cameraVideo)cameraVideo.srcObject=null;cameraVideo=null;
  if($("thursdayHandPlaceholder"))$("thursdayHandPlaceholder").hidden=false;if($("thursdayHandStart"))$("thursdayHandStart").disabled=false;if($("thursdayHandStop"))$("thursdayHandStop").disabled=true;
  $("thursdayHandCursor")?.classList.remove("visible","pinched");setHandStatus("CAMERA OFF · READY","idle");
  if($("thursdayHandPrivacy"))$("thursdayHandPrivacy").textContent=voiceActive?"VOICE RECOGNITION ACTIVE · NO PROFILE SAVED":"NO VOICE PROFILE SAVED · CAMERA OFF";
 }
 function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function updateTwoHandControls(hands){
+ const a=hands[0][8],b=hands[1][8],span=Math.max(.08,distance(a,b)),midX=1-(a.x+b.x)/2,midY=(a.y+b.y)/2;
+ if(!twoHandGesture){twoHandGesture={span,midX,midY,camera:space.camera.position.clone(),target:space.target.clone()};return;}
+ const zoomRatio=Math.max(.55,Math.min(1.8,span/twoHandGesture.span));
+ const baseOffset=twoHandGesture.camera.clone().sub(twoHandGesture.target),baseDistance=baseOffset.length();
+ const nextDistance=Math.max(4.2,Math.min(20,baseDistance/zoomRatio));
+ const panX=-(midX-twoHandGesture.midX)*7.5,panZ=(midY-twoHandGesture.midY)*6.5;
+ const target=twoHandGesture.target.clone().add(new space.THREE.Vector3(panX,0,panZ));
+ const direction=baseOffset.normalize();space.target.copy(target);
+ space.camera.position.copy(target.clone().add(direction.multiplyScalar(nextDistance)));space.camera.lookAt(space.target);
+}
 function detectHands(now){
  if(!cameraVideo||!landmarker||cameraVideo.readyState<2){handRaf=requestAnimationFrame(detectHands);return;}
  try{
   const result=landmarker.detectForVideo(cameraVideo,now),hands=result.landmarks||[];
-  const hand=hands[0];
-  if(!hand){finishHandGesture();handPinching=false;smoothedHand=null;$("thursdayHandCursor").classList.remove("visible","pinched");setHandStatus("CAMERA ON · SHOW YOUR HAND","live");}
-  else{
-   const raw={x:(1-hand[8].x)*innerWidth,y:hand[8].y*innerHeight};
-   smoothedHand=smoothedHand?{x:smoothedHand.x*.66+raw.x*.34,y:smoothedHand.y*.66+raw.y*.34}:raw;
-   const x=smoothedHand.x,y=smoothedHand.y,c=$("thursdayHandCursor");
-   c.style.transform="translate3d("+Math.round(x)+"px,"+Math.round(y)+"px,0)";c.classList.add("visible");
-   const ratio=distance(hand[4],hand[8])/Math.max(.001,distance(hand[5],hand[17])),next=handPinching?ratio<.52:ratio<.36;
-   if(next&&!handPinching)beginHandGesture(x,y);else if(next&&handPinching)moveHandGesture(x,y);else if(!next&&handPinching)finishHandGesture();
-   handPinching=next;c.classList.toggle("pinched",next);setHandStatus(next?"PINCH · DRAG TO MOVE":"HAND TRACKED · PINCH TO GRAB","live");
-   if(hands.length>1&&distance(hands[0][8],hands[1][8])>.18){} // second hand is detected for later scale gestures
+  if(activeTab==="creator"&&spaceReady&&hands.length>=2){
+   finishHandGesture();handPinching=false;smoothedHand=null;updateTwoHandControls(hands);
+   $("thursdayHandCursor").classList.remove("visible","pinched");
+   setHandStatus("TWO HANDS · SPREAD/PULL TO ZOOM · MOVE TO PAN","live");
+  }else{
+   twoHandGesture=null;const hand=hands[0];
+   if(!hand){finishHandGesture();handPinching=false;smoothedHand=null;$("thursdayHandCursor").classList.remove("visible","pinched");setHandStatus("CAMERA ON · SHOW YOUR HAND","live");}
+   else{
+    const raw={x:(1-hand[8].x)*innerWidth,y:hand[8].y*innerHeight};
+    smoothedHand=smoothedHand?{x:smoothedHand.x*.66+raw.x*.34,y:smoothedHand.y*.66+raw.y*.34}:raw;
+    const x=smoothedHand.x,y=smoothedHand.y,c=$("thursdayHandCursor");
+    c.style.transform="translate3d("+Math.round(x)+"px,"+Math.round(y)+"px,0)";c.classList.add("visible");
+    const ratio=distance(hand[4],hand[8])/Math.max(.001,distance(hand[5],hand[17])),next=handPinching?ratio<.52:ratio<.36;
+    if(next&&!handPinching)beginHandGesture(x,y);else if(next&&handPinching)moveHandGesture(x,y);else if(!next&&handPinching)finishHandGesture();
+    handPinching=next;c.classList.toggle("pinched",next);setHandStatus(next?"PINCH · SELECT / DRAG / ADD":"HAND TRACKED · PINCH TO GRAB","live");
+   }
   }
  }catch(e){setHandStatus("TRACKING ERROR · "+(e.message||"TRY AGAIN"),"error");}
  handRaf=requestAnimationFrame(detectHands);
 }
 function beginHandGesture(x,y){
+ const over=document.elementFromPoint(x,y),target=over?.closest("button");
+ if(target&&panel.contains(target)&&!target.disabled){handGesture={type:"click",target,x,y,moved:false};return;}
  if(activeTab==="write"){writeAt(x,y,true);handGesture={type:"write"};return;}
- if(activeTab==="creator"&&spaceReady){spaceHandDown(x,y);handGesture={type:"space"};return;}
- const bar=$("thursdayHandTitlebar"),r=bar.getBoundingClientRect(),over=document.elementFromPoint(x,y);
- if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom&&!over?.closest("button")){const p=panel.getBoundingClientRect();handGesture={type:"panel",left:p.left,top:p.top,x,y};return;}
- const target=over?.closest("button");if(target&&panel.contains(target)&&!target.disabled)handGesture={type:"click",target,x,y,moved:false};
+ if(activeTab==="creator"&&spaceReady){
+  const r=$("thursdayCreateCanvas").getBoundingClientRect();
+  if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){spaceHandDown(x,y);handGesture={type:"space"};return;}
+ }
+ const bar=$("thursdayHandTitlebar"),r=bar.getBoundingClientRect();
+ if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){const p=panel.getBoundingClientRect();handGesture={type:"panel",left:p.left,top:p.top,x,y};}
 }
 function moveHandGesture(x,y){
  if(!handGesture)return;
@@ -348,13 +368,21 @@ async function initSpace(){
   for(let x=-3.0;x<=3.01;x+=.25)for(let z=-1.6;z<=1.61;z+=.25){const dot=new THREE.Mesh(new THREE.SphereGeometry(.012,5,5),new THREE.MeshBasicMaterial({color:0x277b96,transparent:true,opacity:.45}));dot.position.set(x,.22,z);board.add(dot);}
   const rings=new THREE.Group();scene.add(rings);for(let i=0;i<3;i++){const g=new THREE.TorusGeometry(3.6+i*.18,.008,4,180);const m=new THREE.MeshBasicMaterial({color:0x29d8ee,transparent:true,opacity:.17-i*.03});const ring=new THREE.Mesh(g,m);ring.rotation.x=Math.PI/2;ring.position.y=-.12-i*.02;rings.add(ring);}
   const starGeo=new THREE.BufferGeometry(),starPos=[];for(let i=0;i<450;i++){starPos.push((Math.random()-.5)*26,Math.random()*9-1,(Math.random()-.5)*26);}starGeo.setAttribute("position",new THREE.Float32BufferAttribute(starPos,3));scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0x9aeaff,size:.018,transparent:true,opacity:.62})));
-  const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),-.24),intersection=new THREE.Vector3();
-  space={THREE,renderer,scene,camera,raycaster,pointer,plane,intersection,parts:[],selected:null,raf:0};
+  const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),-.24),intersection=new THREE.Vector3(),target=new THREE.Vector3(0,.2,0);
+  space={THREE,renderer,scene,camera,raycaster,pointer,plane,intersection,target,parts:[],selected:null,raf:0};
   function resize(){const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();}
   const ro=new ResizeObserver(resize);ro.observe(canvas);resize();
-  canvas.addEventListener("pointerdown",e=>{spacePointerDown(e.clientX,e.clientY);canvas.setPointerCapture?.(e.pointerId);});
-  canvas.addEventListener("pointermove",e=>spacePointerMove(e.clientX,e.clientY));
-  ["pointerup","pointercancel","lostpointercapture"].forEach(n=>canvas.addEventListener(n,spacePointerUp));
+  canvas.addEventListener("pointerdown",e=>{
+   if(e.button===1||e.button===2||e.shiftKey){spaceOrbit={pointerId:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture?.(e.pointerId);e.preventDefault();return;}
+   spacePointerDown(e.clientX,e.clientY);canvas.setPointerCapture?.(e.pointerId);
+  });
+  canvas.addEventListener("pointermove",e=>{
+   if(spaceOrbit&&spaceOrbit.pointerId===e.pointerId){const dx=e.clientX-spaceOrbit.x,dy=e.clientY-spaceOrbit.y;spaceOrbit.x=e.clientX;spaceOrbit.y=e.clientY;orbitSpace(dx,dy);return;}
+   spacePointerMove(e.clientX,e.clientY);
+  });
+  ["pointerup","pointercancel","lostpointercapture"].forEach(n=>canvas.addEventListener(n,()=>{spaceOrbit=null;spacePointerUp();}));
+  canvas.addEventListener("wheel",e=>{e.preventDefault();zoomSpace(e.deltaY>0?1.09:.92);},{passive:false});
+  canvas.addEventListener("contextmenu",e=>e.preventDefault());
   const render=()=>{if(!space)return;space.raf=requestAnimationFrame(render);rings.rotation.y+=.00065;renderer.render(scene,camera);};
   render();spaceReady=true;setCreateStatus("3D WORKBENCH READY · ADD A COMPONENT");
   await loadProjects();
@@ -381,14 +409,14 @@ function makePart(type){
  else if(type==="buzzer"){box(.85,.12,.75,m.board,0,.27,0);const cap=new T.Mesh(new T.CylinderGeometry(.3,.3,.25,32),m.chip);cap.position.y=.48;g.add(cap);}
  else if(type==="button"){box(.8,.12,.8,m.board,0,.27,0);const cap=new T.Mesh(new T.CylinderGeometry(.22,.22,.28,24),m.glow);cap.position.y=.49;g.add(cap);}
  else if(type==="breadboard"){box(2.4,.18,1.55,m.board,0,.28,0);for(let x=-1.05;x<=1.051;x+=.15)for(let z=-.55;z<=.551;z+=.18){const hole=new T.Mesh(new T.CylinderGeometry(.025,.025,.02,8),m.metal);hole.position.set(x,.38,z);g.add(hole);}}
- else if(type==="cube"||type==="sphere"||type==="cylinder"||type==="torus"){let geo=type==="cube"?new T.BoxGeometry(.9,.9,.9):type==="sphere"?new T.SphereGeometry(.52,24,16):type==="cylinder"?new T.CylinderGeometry(.45,.45,.9,24):new T.TorusGeometry(.42,.13,12,32);const shape=new T.Mesh(geo,m.glow);shape.position.y=.72;g.add(shape);}
+ else if(type==="cube"||type==="sphere"||type==="cylinder"||type==="torus"||type==="cone"){let geo;if(type==="cube")geo=new T.BoxGeometry(.9,.9,.9);else if(type==="sphere")geo=new T.SphereGeometry(.52,32,24);else if(type==="cylinder")geo=new T.CylinderGeometry(.45,.45,.9,32);else if(type==="cone")geo=new T.ConeGeometry(.58,1.35,48,1,false);else geo=new T.TorusGeometry(.42,.13,16,48);const shape=new T.Mesh(geo,m.glow);shape.position.y=type==="cone"?.91:.72;g.add(shape);}
  else {box(1.2,.12,1,m.board,0,.27,0);box(.5,.2,.5,m.chip,0,.42,0);}
  const label=createLabel(T,type==="mcu"?"MICROCONTROLLER":type==="oled"?"OLED DISPLAY":type,g);label.position.set(0,1.25,0);g.add(label);
  g.userData.kind=type;g.userData.id="part-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
  g.position.set((space.parts.length%3-1)*1.8,.04,Math.floor(space.parts.length/3)%2===0?-.75:.8);
  space.scene.add(g);space.parts.push(g);spaceParts=space.parts;selectPart(g);refreshPartCount();return g;
 }
-function addPart(type){if(!spaceReady){initSpace().then(()=>makePart(type)).catch(e=>setCreateStatus(e.message));return;}makePart(type);}
+function addPart(type){if(!spaceReady){return initSpace().then(()=>makePart(type)).catch(e=>{setCreateStatus(e.message);return null;});}return makePart(type);}
 function selectPart(group){if(!space)return;space.parts.forEach(p=>p.traverse(o=>{if(o.material&&o.userData.partOutline)o.material.opacity=.2;}));space.selected=group;spaceSelected=group;if(group){group.traverse(o=>{if(o.isMesh&&o.material&&o.material.emissive)o.material.emissiveIntensity=.95;});}if($("thursdayDeletePart"))$("thursdayDeletePart").disabled=!group;}
 function refreshPartCount(){if($("thursdayPartCount"))$("thursdayPartCount").textContent=space.parts.length+" COMPONENT"+(space.parts.length===1?"":"S");}
 function removeSelectedPart(){if(!space?.selected)return;const p=space.selected;space.scene.remove(p);space.parts=space.parts.filter(x=>x!==p);space.selected=null;spaceSelected=null;refreshPartCount();if($("thursdayDeletePart"))$("thursdayDeletePart").disabled=true;}
@@ -401,6 +429,17 @@ function raycastSpace(x,y){
 function pointerToBoard(x,y){
  const r=$("thursdayCreateCanvas").getBoundingClientRect();space.pointer.set(((x-r.left)/r.width)*2-1,-((y-r.top)/r.height)*2+1);
  space.raycaster.setFromCamera(space.pointer,space.camera);return space.raycaster.ray.intersectPlane(space.plane,space.intersection)?space.intersection.clone():null;
+}
+function zoomSpace(factor){
+ if(!spaceReady||!space)return;
+ const offset=space.camera.position.clone().sub(space.target),next=Math.max(4.2,Math.min(20,offset.length()*factor));
+ offset.setLength(next);space.camera.position.copy(space.target.clone().add(offset));space.camera.lookAt(space.target);
+}
+function orbitSpace(dx,dy){
+ if(!spaceReady||!space)return;
+ const T=space.THREE,offset=space.camera.position.clone().sub(space.target),spherical=new T.Spherical().setFromVector3(offset);
+ spherical.theta-=dx*.008;spherical.phi=Math.max(.28,Math.min(1.48,spherical.phi+dy*.008));
+ space.camera.position.copy(new T.Vector3().setFromSpherical(spherical).add(space.target));space.camera.lookAt(space.target);
 }
 function spacePointerDown(x,y){
  if(!spaceReady||activeTab!=="creator")return;
