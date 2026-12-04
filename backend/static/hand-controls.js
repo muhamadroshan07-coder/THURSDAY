@@ -32,7 +32,7 @@ function appendChat(kind,text){
 }
 function build(){
  standby=document.createElement("section");standby.id="thursdayStandby";standby.className="thursday-standby";
- standby.innerHTML='<canvas id="thursdayStarfield" aria-hidden="true"></canvas><div class="thursday-standby-brand"><span class="thursday-standby-dot"></span><span>THURSDAY</span></div><div class="thursday-standby-state" id="thursdayStandbyState">STANDING BY</div><button id="thursdayEnableVoice" type="button" hidden>ENABLE VOICE</button><div class="thursday-standby-hint" id="thursdayStandbyHint">Requesting microphone permission for hands-free wake phrases and double-clap activation…</div>';
+ standby.innerHTML='<canvas id="thursdayStarfield" aria-hidden="true"></canvas><div class="thursday-standby-brand"><span class="thursday-standby-dot"></span><span>THURSDAY</span></div><button id="thursdayCentreOrb" class="thursday-centre-orb" type="button" aria-label="Activate THURSDAY voice assistant" title="Activate THURSDAY"><span class="thursday-orb-aura"></span><span class="thursday-orb-ring thursday-orb-ring-one"></span><span class="thursday-orb-ring thursday-orb-ring-two"></span><span class="thursday-orb-core"><span class="thursday-orb-core-light"></span></span><span class="thursday-orb-glint"></span></button><div class="thursday-standby-state" id="thursdayStandbyState">STANDING BY</div><button id="thursdayEnableVoice" type="button" hidden>ENABLE VOICE</button><div class="thursday-standby-hint" id="thursdayStandbyHint">Requesting microphone permission for hands-free wake phrases and double-clap activation…</div>';
  panel=document.createElement("aside");panel.id="thursdayHandPanel";panel.className="thursday-hand-panel";panel.hidden=true;panel.setAttribute("aria-label","THURSDAY side panel");
  panel.innerHTML=
  '<header class="thursday-hand-titlebar" id="thursdayHandTitlebar"><div class="thursday-hand-brand"><i></i><span><b>THURSDAY</b><small>PERSONAL INTERFACE / LIVE</small></span></div><div class="thursday-hand-title-actions"><span id="thursdayVoiceIndicator">VOICE OFF</span><button id="thursdayVoiceToggle" type="button" title="Mute or resume voice">MIC</button><button id="thursdayHandClose" type="button" aria-label="Close side panel">×</button></div></header>'+
@@ -48,6 +48,11 @@ function build(){
  const cursor=document.createElement("div");cursor.id="thursdayHandCursor";cursor.className="thursday-hand-cursor";
  document.body.append(standby,panel,cursor);
  $("thursdayEnableVoice").addEventListener("click",startVoice);
+ $("thursdayCentreOrb").addEventListener("click",()=>{
+  if(!voiceActive) startVoice();
+  else if(panel.hidden) openPanel();
+  else closePanel();
+ });
  $("thursdayVoiceToggle").addEventListener("click",()=>voiceActive?stopVoice():startVoice());
  $("thursdayHandClose").addEventListener("click",closePanel);
  $("thursdayStudyForm").addEventListener("submit",addStudyLesson);
@@ -71,9 +76,19 @@ function startStarfield(){
  function draw(){ctx.clearRect(0,0,w,h);for(const s of stars){s.y+=s.s;if(s.y>h)s.y=0;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fillStyle="rgba(166,226,245,"+s.a+")";ctx.fill();}requestAnimationFrame(draw);}
  addEventListener("resize",resize);resize();draw();
 }
-function setStandby(message){if($("thursdayStandbyState"))$("thursdayStandbyState").textContent=message;if($("thursdayStandbyHint")&&message==="STANDING BY")$("thursdayStandbyHint").textContent=voiceActive?"VOICE ACTIVE · SAY “HEY THURSDAY” OR DOUBLE-CLAP":"Allow microphone access once to use wake phrases and double-clap activation";}
-function openPanel(){if(!panel)return;panel.hidden=false;document.body.classList.add("thursday-panel-open");setStandby("THURSDAY ACTIVE");}
-function closePanel(){if(!panel)return;panel.hidden=true;document.body.classList.remove("thursday-panel-open");setStandby("STANDING BY");finishHandGesture();}
+function syncCentreOrb(){
+ const orb=$("thursdayCentreOrb");if(!orb)return;
+ orb.classList.toggle("is-listening",voiceActive&&!panel?.hidden);
+ orb.classList.toggle("is-awake",!!panel&&!panel.hidden);
+ orb.setAttribute("aria-label",voiceActive?"Open or close THURSDAY":"Activate THURSDAY voice assistant");
+}
+function setStandby(message){
+ if($("thursdayStandbyState"))$("thursdayStandbyState").textContent=message;
+ if($("thursdayStandbyHint")&&message==="STANDING BY")$("thursdayStandbyHint").textContent=voiceActive?"VOICE ACTIVE · SAY “HEY THURSDAY” OR DOUBLE-CLAP":"Allow microphone access once to use wake phrases and double-clap activation";
+ syncCentreOrb();
+}
+function openPanel(){if(!panel)return;panel.hidden=false;document.body.classList.add("thursday-panel-open");setStandby("THURSDAY ACTIVE");syncCentreOrb();}
+function closePanel(){if(!panel)return;panel.hidden=true;document.body.classList.remove("thursday-panel-open");setStandby("STANDING BY");finishHandGesture();syncCentreOrb();}
 function showTab(name){const next=["assistant","hands","write","creator","study","calendar","history"].includes(name)?name:"assistant";activeTab=next;panel.querySelectorAll("[data-hand-tab]").forEach(b=>{const yes=b.dataset.handTab===next;b.classList.toggle("active",yes);b.setAttribute("aria-pressed",String(yes));});panel.querySelectorAll("[data-hand-pane]").forEach(p=>p.hidden=p.dataset.handPane!==next);if(next==="creator")initSpace().catch(e=>setCreateStatus("3D ENGINE UNAVAILABLE · "+(e.message||"TRY AGAIN")));if(next==="write")drawSavedStrokes();if(next==="study")loadStudy();if(next==="calendar")loadMiniCalendar();if(next==="history")loadHistory();}
 function setCreateStatus(value){if($("thursdayCreateStatus"))$("thursdayCreateStatus").textContent=value;if($("thursdayProjectStatus"))$("thursdayProjectStatus").textContent=value;}
 function wakeMatch(text){return WAKE_PATTERNS.some(r=>r.test(text));}
@@ -110,7 +125,7 @@ async function sendToAssistant(text){
 }
 function submitSideMessage(event){event.preventDefault();const input=$("thursdaySideInput"),value=input.value.trim();if(!value)return;input.value="";appendChat("user",value);const commandReply=handleVoiceCommand(value);if(commandReply){appendChat("assistant",commandReply);return;}sendToAssistant(value);}
 function appendAssistantReply(text){if(panel&&!panel.hidden&&activeTab==="assistant")appendChat("assistant",text);}
-function speak(text){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text||""));u.lang="en-IN";speechSynthesis.speak(u);}catch(_){}}
+function speak(text){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text||""));u.lang="en-IN";const orb=$("thursdayCentreOrb");orb?.classList.add("is-speaking");u.onend=u.onerror=()=>orb?.classList.remove("is-speaking");speechSynthesis.speak(u);}catch(_){$("thursdayCentreOrb")?.classList.remove("is-speaking");}}
 async function startVoice(){
  if(voiceStarting||voiceActive)return;voiceStarting=true;
  try{
@@ -124,7 +139,7 @@ async function startVoice(){
   recognition.onresult=e=>{let text="";for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)text+=e.results[i][0].transcript+" ";}if(text.trim()){const now=Date.now();if(now-lastSpeechAt>500){lastSpeechAt=now;handleRecognisedSpeech(text.trim());}}};
   recognition.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed")setStandby("MICROPHONE PERMISSION NEEDED");};
   recognition.onend=()=>{if(voiceActive){try{recognition.start();}catch(_){setTimeout(()=>{if(voiceActive)try{recognition.start();}catch(__){}},700);}}};
-  voiceActive=true;recognition.start();$("thursdayEnableVoice").hidden=true;$("thursdayVoiceIndicator").textContent="VOICE ON";$("thursdayVoiceToggle").textContent="MUTE";$("thursdayHandPrivacy").textContent="VOICE RECOGNITION ACTIVE · NO PROFILE SAVED";setStandby("STANDING BY");
+  voiceActive=true;recognition.start();syncCentreOrb();$("thursdayEnableVoice").hidden=true;$("thursdayVoiceIndicator").textContent="VOICE ON";$("thursdayVoiceToggle").textContent="MUTE";$("thursdayHandPrivacy").textContent="VOICE RECOGNITION ACTIVE · NO PROFILE SAVED";setStandby("STANDING BY");
  }catch(e){stopVoice();setStandby("VOICE STANDBY");$("thursdayEnableVoice").hidden=false;$("thursdayStandbyHint").textContent=(e.message||"Microphone permission was not granted.")+" Select Enable Voice to try again.";}
  finally{voiceStarting=false;}
 }
@@ -137,7 +152,7 @@ function stopVoice(){
  if($("thursdayVoiceIndicator"))$("thursdayVoiceIndicator").textContent="VOICE OFF";
  if($("thursdayVoiceToggle"))$("thursdayVoiceToggle").textContent="MIC";
  if($("thursdayHandPrivacy"))$("thursdayHandPrivacy").textContent=cameraStream?"CAMERA ON · AUDIO OFF":"NO VOICE PROFILE SAVED · CAMERA OFF";
- setStandby("STANDING BY");
+ syncCentreOrb();setStandby("STANDING BY");
 }
 function detectClaps(){
  if(!analyser||!voiceActive){audioRaf=0;return;}
