@@ -144,10 +144,10 @@ class FirewallMiddleware:
                 headers["X-Permitted-Cross-Domain-Policies"] = "none"
                 headers["Content-Security-Policy"] = (
                     "default-src 'self'; "
-                    "script-src 'self' https://cdn.jsdelivr.net; "
+                    "script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; "
                     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
                     "font-src 'self' https://fonts.gstatic.com data:; "
-                    "img-src 'self' data: blob:; "
+                    "img-src 'self' data: blob:; worker-src 'self' blob:; "
                     "media-src 'self' blob:; "
                     f"connect-src {_connect_sources()}; "
                     "form-action 'self'; "
