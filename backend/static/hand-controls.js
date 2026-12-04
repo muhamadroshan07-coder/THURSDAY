@@ -275,6 +275,7 @@ async function addStudyLesson(event){
 }
 async function loadMiniCalendar(){
  const list=$("thursdayMiniCalendar");if(!list)return;
+ if(!await window.THURSDAY_REQUIRE_PRIVATE?.()){list.textContent="Unlock your private space to view calendar events.";return;}
  try{const {client}=await cloudClient();const {data,error}=await client.from("calendar_events").select("id,title,start_at,end_at,category").gte("end_at",new Date().toISOString()).order("start_at",{ascending:true}).limit(15);if(error)throw error;list.replaceChildren();
  if(!data?.length){list.textContent="No upcoming events. Use Open Full Calendar to create one.";return;}
  data.forEach(ev=>{const item=document.createElement("article");item.className="thursday-study-item";const title=document.createElement("strong");title.textContent=ev.title;const meta=document.createElement("span");meta.textContent=new Date(ev.start_at).toLocaleString()+" · "+ev.category;item.append(title,meta);list.append(item);});
@@ -282,7 +283,9 @@ async function loadMiniCalendar(){
  }catch(error){$("thursdayMiniCalendarStatus").textContent=error.message||"Calendar is not available.";}
 }
 async function loadHistory(){
- const list=$("thursdayHistoryList");if(!list)return;list.textContent="Loading private chat history…";
+ const list=$("thursdayHistoryList");if(!list)return;
+ if(!await window.THURSDAY_REQUIRE_PRIVATE?.()){list.textContent="Unlock your private space to view saved conversations.";return;}
+ list.textContent="Loading private chat history…";
  try{const response=await window.THURSDAY_SUPABASE_CLIENT.functions.invoke("thursday-ai",{body:{action:"history-list"},headers:window.THURSDAY_AUTH_HEADERS?.()||{}});if(response.error)throw response.error;if(!response.data?.ok)throw new Error(response.data?.error||"Private history is locked.");const rows=response.data.sessions||[];list.replaceChildren();
  if(!rows.length){list.textContent="No saved conversations yet.";return;}
  rows.forEach(session=>{const button=document.createElement("button");button.type="button";button.className="thursday-saved-project";button.textContent=session.title+" · "+new Date(session.updated_at).toLocaleString();button.addEventListener("click",()=>loadHistoryMessages(session.id));list.append(button);});
@@ -290,6 +293,7 @@ async function loadHistory(){
  }catch(error){list.textContent=error.message||"Private history is locked.";if($("thursdayHistoryStatus"))$("thursdayHistoryStatus").textContent="UNLOCK YOUR PRIVATE SESSION TO VIEW HISTORY";}
 }
 async function loadHistoryMessages(sessionId){
+ if(!await window.THURSDAY_REQUIRE_PRIVATE?.())return;
  const target=$("thursdayHistoryMessages");target.hidden=false;target.replaceChildren();target.textContent="Loading conversation…";
  try{const response=await window.THURSDAY_SUPABASE_CLIENT.functions.invoke("thursday-ai",{body:{action:"history-messages",sessionId},headers:window.THURSDAY_AUTH_HEADERS?.()||{}});if(response.error)throw response.error;if(!response.data?.ok)throw new Error(response.data?.error||"Could not load conversation.");target.replaceChildren();(response.data.messages||[]).forEach(msg=>{const item=document.createElement("article");item.className="thursday-side-message "+msg.role;const label=document.createElement("span");label.className="thursday-side-message-label";label.textContent=msg.role==="user"?"YOU":"THURSDAY";const body=document.createElement("p");body.textContent=msg.content;item.append(label,body);target.append(item);});}
  catch(error){target.textContent=error.message||"Could not load conversation.";}
