@@ -621,7 +621,7 @@ function isChennaiCycloneRainQuestion(messages: Array<{ role: "user" | "assistan
 }
 
 async function persistConversationTurn(userId: string, sessionId: string, title: string, userContent: string, assistantContent: string): Promise<boolean> {
-  const baseUrl = (Deno.env.get("SUPABASE_URL") || "").replace(/\\/$/, "");
+  const baseUrl = (Deno.env.get("SUPABASE_URL") || "").replace(/\/+$/, "");
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
   if (!baseUrl || !key) return false;
   const headers = {
@@ -695,7 +695,7 @@ Deno.serve(async (request: Request) => {
   if (body.action === "private-status") return respond({ ok: true, private: true }, 200, origin);
   if (body.action === "history-list") {
     try {
-      const baseUrl = (Deno.env.get("SUPABASE_URL") || "").replace(/\\/$/, "");
+      const baseUrl = (Deno.env.get("SUPABASE_URL") || "").replace(/\/+$/, "");
       const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
       if (!baseUrl || !key) throw new Error("History storage is not configured.");
       const url = new URL(baseUrl + "/rest/v1/thursday_chat_sessions");
@@ -716,7 +716,7 @@ Deno.serve(async (request: Request) => {
       return respond({ ok: false, error: "Invalid conversation ID." }, 400, origin);
     }
     try {
-      const baseUrl = (Deno.env.get("SUPABASE_URL") || "").replace(/\\/$/, "");
+      const baseUrl = (Deno.env.get("SUPABASE_URL") || "").replace(/\/+$/, "");
       const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
       if (!baseUrl || !key) throw new Error("History storage is not configured.");
       const url = new URL(baseUrl + "/rest/v1/thursday_chat_messages");
