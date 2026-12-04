@@ -41,7 +41,7 @@ function build(){
  '<section class="thursday-hand-pane" data-hand-pane="hands" hidden><div class="thursday-hand-status"><i id="thursdayHandDot"></i><span id="thursdayHandState">CAMERA OFF · READY</span></div><div class="thursday-hand-preview"><video id="thursdayHandVideo" muted playsinline></video><span id="thursdayHandPlaceholder">CAMERA PREVIEW</span></div><div class="thursday-hand-buttons"><button id="thursdayHandStart" type="button">ENABLE HAND TRACKING</button><button id="thursdayHandStop" type="button" disabled>STOP CAMERA</button></div><div class="thursday-hand-help"><b>PINCH + DRAG</b><span>Grab and move the floating side panel or a 3D component</span><b>QUICK PINCH</b><span>Select a component or interact with a panel control</span><b>DOUBLE CLAP</b><span>Open the side panel when voice controls are active</span></div><p class="thursday-hand-note">Hand landmarks are processed in this browser. Video frames are not uploaded or saved.</p></section>'+
  '<section class="thursday-hand-pane" data-hand-pane="write" hidden><div class="thursday-hand-status">HANDWRITING / WHITEBOARD</div><p class="thursday-hand-note">Use your mouse, trackpad, or pinch your index finger to write. Save strokes to your THURSDAY Supabase workspace.</p><canvas id="thursdayHandCanvas" width="1200" height="720" aria-label="Handwriting canvas"></canvas><div class="thursday-hand-buttons"><button id="thursdayHandSave" type="button">SAVE TO SUPABASE</button><button id="thursdayHandClear" type="button">CLEAR</button></div><p class="thursday-hand-note" id="thursdayWritingStatus">NOT SAVED ON THIS DEVICE</p></section>'+
  '<section class="thursday-hand-pane thursday-create-pane" data-hand-pane="create" hidden><div class="thursday-create-head"><div><span class="thursday-create-kicker">THURSDAY LAB / 3D ASSEMBLY</span><h2>CREATE SPACE</h2><p>Arrange electronic components on a holographic-style workbench.</p></div><input id="thursdayProjectTitle" maxlength="80" value="Untitled prototype" aria-label="Project name"></div><div class="thursday-create-stage"><canvas id="thursdayCreateCanvas" aria-label="Interactive 3D electronic workbench"></canvas><div class="thursday-create-overlay"><span id="thursdayCreateStatus">INITIALISING 3D ENGINE…</span><span>MOUSE / PINCH TO MOVE</span></div></div><div class="thursday-create-palette"><button type="button" data-add-part="esp32">＋ ESP32</button><button type="button" data-add-part="mcu">＋ MCU</button><button type="button" data-add-part="sensor">＋ SENSOR</button><button type="button" data-add-part="led">＋ LED</button><button type="button" data-add-part="oled">＋ OLED</button><button type="button" data-add-part="servo">＋ SERVO</button><button type="button" data-add-part="battery">＋ BATTERY</button></div><div class="thursday-create-toolbar"><span id="thursdayPartCount">0 COMPONENTS</span><button id="thursdayDeletePart" type="button" disabled>REMOVE SELECTED</button><button id="thursdayLoadProjects" type="button">MY PROJECTS</button><button id="thursdaySaveProject" type="button">SAVE TO SUPABASE</button></div><div class="thursday-project-list" id="thursdayProjectList" hidden></div><p class="thursday-hand-note" id="thursdayProjectStatus">PROJECTS ARE SAVED TO SUPABASE, NOT LOCAL DEVICE STORAGE</p></section>'+
- '<footer class="thursday-hand-footer"><span>THURSDAY / PERSONAL INTELLIGENCE</span><span id="thursdayHandPrivacy">AUDIO NOT STORED · CAMERA OFF</span></footer>';
+ '<footer class="thursday-hand-footer"><span>THURSDAY / PERSONAL INTELLIGENCE</span><span id="thursdayHandPrivacy">NO VOICE PROFILE SAVED · CAMERA OFF</span></footer>';
  const cursor=document.createElement("div");cursor.id="thursdayHandCursor";cursor.className="thursday-hand-cursor";
  document.body.append(standby,panel,cursor);
  $("thursdayEnableVoice").addEventListener("click",startVoice);
@@ -74,9 +74,9 @@ function wakeMatch(text){return WAKE_PATTERNS.some(r=>r.test(text));}
 function normalizeCommand(text){return String(text||"").toLowerCase().replace(/[.,!?;:]+/g," ").replace(/\s+/g," ").trim();}
 function handleVoiceCommand(value){
  const raw=String(value||"").trim(),t=normalizeCommand(raw);
- const hasWake=wakeMatch(t),clean=t.replace(/^(?:hey\s+)?(?:thursday|buddy|my buddy|indri)\s*/i,"").replace(/^(?:wake up)\s*/i,"").trim();
- if(/^(?:open|show|bring up)\s+(?:the\s+)?(?:side|hand)\s+panel$/.test(t)||/^(?:open|show)\s+(?:thursday\s+)?side$/.test(t)){openPanel();showTab("assistant");return "Opening the THURSDAY side panel.";}
- if(/^(?:close|hide)\s+(?:the\s+)?(?:side|hand)\s+panel$/.test(t)||/^(?:close|hide)\s+side$/.test(t)){closePanel();return "Closing the THURSDAY side panel.";}
+ const hasWake=wakeMatch(t),clean=t.replace(/^(?:(?:hey\s+)?(?:buddy|my buddy|indri|thursday)(?:\s+thursday)?|wake up\s+thursday)\s*/i,"").trim();
+ if(/^(?:open|show|bring up)\s+(?:the\s+)?(?:side|hand)\s+panel$/.test(clean)||/^(?:open|show)\s+(?:thursday\s+)?side$/.test(clean)){openPanel();showTab("assistant");return "Opening the THURSDAY side panel.";}
+ if(/^(?:close|hide)\s+(?:the\s+)?(?:side|hand)\s+panel$/.test(clean)||/^(?:close|hide)\s+side$/.test(clean)){closePanel();return "Closing the THURSDAY side panel.";}
  if(/^(?:open|show|create)\s+(?:the\s+)?(?:create\s+space|3d\s+space|electronics\s+lab|builder)$/.test(clean)||/^(?:open|show|create)\s+(?:the\s+)?create\s+space$/.test(t)){openPanel();showTab("create");return "Opening Create Space. Add an ESP32, microcontroller, sensor or other component to your holographic workbench.";}
  if(/^(?:close|hide)\s+(?:the\s+)?create\s+space$/.test(clean)){showTab("assistant");return "Create Space is closed. Your side panel is still open.";}
  if(/^(?:open|show)\s+(?:the\s+)?(?:handwriting|whiteboard|sketch)(?:\s+canvas)?$/.test(clean)){openPanel();showTab("write");return "Opening your handwriting canvas.";}
@@ -115,7 +115,7 @@ async function startVoice(){
   recognition.onresult=e=>{let text="";for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)text+=e.results[i][0].transcript+" ";}if(text.trim()){const now=Date.now();if(now-lastSpeechAt>500){lastSpeechAt=now;handleRecognisedSpeech(text.trim());}}};
   recognition.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed")setStandby("MICROPHONE PERMISSION NEEDED");};
   recognition.onend=()=>{if(voiceActive){try{recognition.start();}catch(_){setTimeout(()=>{if(voiceActive)try{recognition.start();}catch(__){}},700);}}};
-  voiceActive=true;recognition.start();$("thursdayEnableVoice").hidden=true;$("thursdayVoiceIndicator").textContent="VOICE ON";$("thursdayVoiceToggle").textContent="MUTE";$("thursdayHandPrivacy").textContent="LIVE VOICE · AUDIO NOT STORED";setStandby("STANDING BY");
+  voiceActive=true;recognition.start();$("thursdayEnableVoice").hidden=true;$("thursdayVoiceIndicator").textContent="VOICE ON";$("thursdayVoiceToggle").textContent="MUTE";$("thursdayHandPrivacy").textContent="VOICE RECOGNITION ACTIVE · NO PROFILE SAVED";setStandby("STANDING BY");
  }catch(e){stopVoice();setStandby("VOICE SETUP FAILED");$("thursdayStandbyHint").textContent=e.message||"Allow microphone access and try again.";}
  finally{voiceStarting=false;}
 }
@@ -127,7 +127,7 @@ function stopVoice(){
  if($("thursdayEnableVoice"))$("thursdayEnableVoice").hidden=false;
  if($("thursdayVoiceIndicator"))$("thursdayVoiceIndicator").textContent="VOICE OFF";
  if($("thursdayVoiceToggle"))$("thursdayVoiceToggle").textContent="MIC";
- if($("thursdayHandPrivacy"))$("thursdayHandPrivacy").textContent=cameraStream?"CAMERA ON · AUDIO OFF":"AUDIO NOT STORED · CAMERA OFF";
+ if($("thursdayHandPrivacy"))$("thursdayHandPrivacy").textContent=cameraStream?"CAMERA ON · AUDIO OFF":"NO VOICE PROFILE SAVED · CAMERA OFF";
  setStandby("STANDING BY");
 }
 function detectClaps(){
@@ -163,7 +163,7 @@ function stopCamera(){
  cameraStream?.getTracks().forEach(t=>t.stop());cameraStream=null;if(cameraVideo)cameraVideo.srcObject=null;cameraVideo=null;
  if($("thursdayHandPlaceholder"))$("thursdayHandPlaceholder").hidden=false;if($("thursdayHandStart"))$("thursdayHandStart").disabled=false;if($("thursdayHandStop"))$("thursdayHandStop").disabled=true;
  $("thursdayHandCursor")?.classList.remove("visible","pinched");setHandStatus("CAMERA OFF · READY","idle");
- if($("thursdayHandPrivacy"))$("thursdayHandPrivacy").textContent=voiceActive?"LIVE VOICE · AUDIO NOT STORED":"AUDIO NOT STORED · CAMERA OFF";
+ if($("thursdayHandPrivacy"))$("thursdayHandPrivacy").textContent=voiceActive?"VOICE RECOGNITION ACTIVE · NO PROFILE SAVED":"NO VOICE PROFILE SAVED · CAMERA OFF";
 }
 function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
 function detectHands(now){
@@ -364,6 +364,6 @@ function restoreProject(payload){
 }
 function installHotkeys(){addEventListener("keydown",e=>{if(e.key==="Escape"&&!panel.hidden)closePanel();});}
 build();installHotkeys();window.THURSDAY_HANDS={handleVoiceCommand,appendAssistantReply,open:openPanel,close:closePanel,showTab,stopCamera,stopVoice,saveProject};
-loadWriting();
+window.addEventListener("thursday:unlocked",()=>loadWriting());
 window.addEventListener("pagehide",()=>{stopCamera();stopVoice();if(space?.raf)cancelAnimationFrame(space.raf);},{once:true});
 })();
