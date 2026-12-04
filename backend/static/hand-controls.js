@@ -163,7 +163,7 @@ async function sendToAssistant(text){
 }
 function submitSideMessage(event){event.preventDefault();const input=$("thursdaySideInput"),value=input.value.trim();if(!value)return;input.value="";appendChat("user",value);const commandReply=handleVoiceCommand(value);if(commandReply){appendChat("assistant",commandReply);return;}sendToAssistant(value);}
 function appendAssistantReply(text){if(panel&&!panel.hidden&&activeTab==="assistant")appendChat("assistant",text);}
-function normaliseSpokenText(value){return String(value||"").toLowerCase().replace(/[^a-z0-9\\s']/g," ").replace(/\\s+/g," ").trim();}
+function normaliseSpokenText(value){return String(value||"").toLowerCase().replace(/[^a-z0-9\s']/g," ").replace(/\s+/g," ").trim();}
 function interruptAssistantSpeech(transcript){
  if(!window.speechSynthesis?.speaking)return false;
  const heard=normaliseSpokenText(transcript),said=normaliseSpokenText(assistantSpeakingText);
