@@ -1122,7 +1122,7 @@ async function sendMessage(content){
   if(!content||busy)return;
   const command=content.trim();
   if (voiceSessionActive) updateVoiceTranscript(command,"SENDING");
-  const handCommandReply = window.THURSDAY_HANDS?.handleVoiceCommand?.(command);
+  const handCommandReply = await window.THURSDAY_HANDS?.handleVoiceCommand?.(command);
   if (handCommandReply) { addMessage("assistant", handCommandReply); if (speakingEnabled) speakText(handCommandReply); return; }
   const requestedStyle=detectReplyStyleCommand(command);
   if(requestedStyle){
@@ -1225,7 +1225,7 @@ function resumeVoice(allowDuringSpeech=false){
   try{recognitionStarting=true;recognition.start();}catch(error){recognitionStarting=false;if(error?.name==="InvalidStateError")window.setTimeout(()=>resumeVoice(allowDuringSpeech),300);}
 }
 function stopVoice(){
-  voiceSessionActive=false;
+  voiceSessionActive=false;notifyThursdayVoiceState();
   if(listening){try{recognition.stop();}catch(_){}}
   stopSpeech();
   if($("micButton")){$("micButton").classList.remove("listening","session-active");$("micButton").setAttribute("aria-pressed","false");$("micButton").querySelector(".mic-label").textContent="START VOICE SESSION";}
@@ -1239,7 +1239,7 @@ async function toggleVoice(){
   if(!recognition){$("micHint").textContent="VOICE INPUT IS NOT SUPPORTED IN THIS BROWSER. TRY THE LATEST CHROME OR EDGE.";return;}
   if(voiceSessionActive){stopVoice();return;}
   if(!window.isSecureContext){$("micHint").textContent="MICROPHONE NEEDS A SECURE HTTPS CONNECTION.";return;}
-  voiceSessionActive=true;speakingEnabled=true;
+  voiceSessionActive=true;speakingEnabled=true;notifyThursdayVoiceState();
   updateVoiceTranscript("","REQUESTING MICROPHONE");
   $("speakToggle").classList.add("active");$("speakToggle").setAttribute("aria-pressed","true");
   $("micButton").classList.add("session-active");$("micButton").setAttribute("aria-pressed","true");
@@ -1258,7 +1258,7 @@ async function toggleVoice(){
     $("micHint").textContent="MICROPHONE READY · STARTING VOICE RECOGNITION…";
     recognition.start();
   }catch(error){
-    voiceSessionActive=false;
+    voiceSessionActive=false;notifyThursdayVoiceState();
     $("micButton").classList.remove("session-active","listening");
     $("micButton").setAttribute("aria-pressed","false");
     $("micButton").querySelector(".mic-label").textContent="START VOICE SESSION";
@@ -1274,12 +1274,23 @@ async function toggleVoice(){
     setState("idle","READY");
   }
 }
+window.THURSDAY_VOICE={
+ start:async()=>{if(!voiceSessionActive)await toggleVoice();},
+ stop:()=>{if(voiceSessionActive)stopVoice();},
+ toggle:async()=>{await toggleVoice();},
+ speak:text=>{if(speakingEnabled)speakText(String(text||""));},
+ get active(){return voiceSessionActive;}
+};
+function notifyThursdayVoiceState(){
+ try{window.dispatchEvent(new CustomEvent("thursday:voice-state",{detail:{active:voiceSessionActive,listening}}));}catch(_){}
+}
+notifyThursdayVoiceState();
 const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(SpeechRecognition){
   recognition=new SpeechRecognition();recognition.lang=effectiveRecognitionLocale();recognition.interimResults=true;recognition.continuous=true;recognition.maxAlternatives=8;
   // Experimental speech phrase hints intentionally disabled for browser compatibility.
   recognition.onstart=()=>{
-    recognitionStarting=false;
+    recognitionStarting=false;notifyThursdayVoiceState();
     listening=true;$("micButton").classList.add("listening","session-active");
     updateVoiceTranscript("","LISTENING");
     $("micButton").setAttribute("aria-pressed","true");$("voiceState").textContent="LISTENING";
@@ -1338,7 +1349,7 @@ if(SpeechRecognition){
     }
   };
   recognition.onend=()=>{
-    listening=false;recognitionStarting=false;$("micButton").classList.remove("listening");$("voiceWave").classList.remove("active");
+    listening=false;recognitionStarting=false;notifyThursdayVoiceState();$("micButton").classList.remove("listening");$("voiceWave").classList.remove("active");
     if(voiceSessionActive&&window.speechSynthesis?.speaking){$("micButton").classList.add("session-active");$("micButton").querySelector(".mic-label").textContent="END VOICE SESSION";window.setTimeout(()=>resumeVoice(true),300);}
     else if(voiceSessionActive&&!busy){$("micButton").classList.add("session-active");$("micButton").querySelector(".mic-label").textContent="END VOICE SESSION";$("voiceState").textContent="VOICE SESSION ACTIVE";window.setTimeout(()=>resumeVoice(),350);}
     else if(!voiceSessionActive){$("micButton").classList.remove("session-active");$("micButton").setAttribute("aria-pressed","false");$("micButton").querySelector(".mic-label").textContent="START VOICE SESSION";if($("voiceState").textContent!=="SPEAKING")$("voiceState").textContent="VOICE STANDBY";if(document.body.dataset.state==="listening")setState("idle","READY");}
