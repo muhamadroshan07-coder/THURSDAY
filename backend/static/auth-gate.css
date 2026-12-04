@@ -29,3 +29,7 @@
 .password-input:focus{border-color:rgba(119,231,213,.72);box-shadow:0 0 0 3px rgba(119,231,213,.09)}
 .password-input:disabled{opacity:.6}
 .password-symbol svg{width:43px;height:43px}
+
+/* Private unlock is a secondary modal; the main THURSDAY workspace remains active behind it. */
+.identity-gate{background:rgba(2,8,14,.72);backdrop-filter:blur(13px)}
+.identity-card{box-shadow:0 30px 110px rgba(0,0,0,.7),0 0 70px rgba(62,208,207,.12)}

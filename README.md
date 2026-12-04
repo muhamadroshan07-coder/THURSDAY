@@ -60,7 +60,11 @@ Never put provider keys, Supabase access tokens, service-role keys or other priv
 
 The workflow securely transfers the provider keys from GitHub Actions into the THURSDAY Supabase Edge Function Secrets, then deploys `thursday-ai` with JWT verification enabled. It does not print key values in its logs.
 
-### Cloud calendar
+### Creator, study and chat history
+
+The THURSDAY floating workspace includes a Creator workbench with interactive Three.js components and shapes, Study Mode lesson tracking, a mini calendar view, and a private chat-history panel. Creator projects and study lessons use the per-user `thursday_workspace` table. Chat history uses dedicated `thursday_chat_sessions` and `thursday_chat_messages` tables and is read through the password-verified Edge Function. Apply `supabase/migrations/20261204190000_thursday_chat_history.sql` to the dedicated THURSDAY project before enabling cloud history. The laptop view is an interactive 3D display, not a physical hologram projector.
+
+## Cloud calendar
 
 The calendar uses the existing `calendar_events` table directly through Supabase Data API. Each record is owned by the current Supabase user and is protected by row-level security. Local browser storage remains an offline fallback.
 

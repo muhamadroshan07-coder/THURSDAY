@@ -1,0 +1,64 @@
+.thursday-standby{position:fixed;inset:0;z-index:9000;display:grid;place-items:center;overflow:hidden;background:#01040a;color:#d8faff;font-family:"DM Sans",sans-serif}
+#thursdayStarfield{position:absolute;inset:0;width:100%;height:100%;opacity:.72}
+.thursday-standby-brand{position:relative;display:flex;align-items:center;gap:10px;color:#d4faff;font:600 20px "Space Grotesk",sans-serif;letter-spacing:7px;text-shadow:0 0 24px rgba(46,220,239,.45)}
+.thursday-standby-dot{width:7px;height:7px;border-radius:50%;background:#7ef6ed;box-shadow:0 0 16px #7ef6ed}
+.thursday-standby-state{position:absolute;top:calc(50% + 42px);color:#6796a7;font-size:9px;letter-spacing:2.5px}
+#thursdayEnableVoice{position:absolute;bottom:34px;left:50%;transform:translateX(-50%);border:1px solid rgba(103,218,227,.3);border-radius:999px;padding:11px 18px;background:rgba(5,21,33,.7);color:#bdeff3;font-size:9px;font-weight:700;letter-spacing:1.5px;cursor:pointer}
+#thursdayEnableVoice[hidden]{display:none}
+.thursday-standby-hint{position:absolute;bottom:12px;max-width:90vw;color:#527988;font-size:8px;letter-spacing:.7px;text-align:center}
+.thursday-hand-panel{position:fixed;z-index:9100;top:7vh;right:3vw;width:min(560px,94vw);max-height:86vh;display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(93,224,235,.4);border-radius:18px;background:radial-gradient(ellipse at 14% 10%,rgba(20,135,155,.18),transparent 32%),linear-gradient(150deg,rgba(4,17,28,.97),rgba(2,7,16,.985));color:#e2fbff;box-shadow:0 28px 100px rgba(0,0,0,.65),0 0 46px rgba(47,214,232,.14);backdrop-filter:blur(22px);font-family:"DM Sans",sans-serif}
+.thursday-hand-panel[hidden],.thursday-hand-pane[hidden]{display:none!important}
+.thursday-hand-titlebar{min-height:61px;padding:12px 15px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(112,217,228,.17);background:rgba(22,79,91,.18);cursor:grab;touch-action:none;user-select:none}
+.thursday-hand-titlebar:active{cursor:grabbing}
+.thursday-hand-brand{display:flex;align-items:center;gap:10px}.thursday-hand-brand i{width:7px;height:7px;border-radius:50%;background:#71f3e8;box-shadow:0 0 14px #71f3e8}.thursday-hand-brand b{display:block;font:600 11px "Space Grotesk",sans-serif;letter-spacing:2.3px}.thursday-hand-brand small{display:block;margin-top:4px;color:#6d99a6;font-size:8px;letter-spacing:1.3px}
+.thursday-hand-title-actions{display:flex;align-items:center;gap:7px}.thursday-hand-title-actions span{color:#73c9d2;font-size:8px;letter-spacing:1px}
+.thursday-hand-titlebar button{width:31px;height:31px;border:1px solid rgba(132,214,224,.24);border-radius:50%;background:rgba(255,255,255,.035);color:#d5f8ff;font-size:13px;cursor:pointer}
+.thursday-hand-titlebar #thursdayHandClose{font-size:20px}
+.thursday-hand-tabs{display:flex;gap:4px;padding:9px;border-bottom:1px solid rgba(123,220,225,.13);overflow-x:auto}
+.thursday-hand-tabs button{flex:1;min-width:72px;border:1px solid transparent;border-radius:8px;padding:10px 7px;background:transparent;color:#789ba8;font-size:8px;font-weight:700;letter-spacing:1px;cursor:pointer}
+.thursday-hand-tabs button.active{border-color:rgba(116,226,232,.3);background:rgba(65,158,171,.14);color:#d9ffff}
+.thursday-hand-pane{min-height:0;overflow:auto;padding:14px 15px 12px}
+.thursday-side-chat{min-height:260px;max-height:52vh;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:4px 2px 14px}
+.thursday-side-message{max-width:92%;padding:10px 12px;border:1px solid rgba(116,205,219,.15);border-radius:11px;background:rgba(255,255,255,.035)}
+.thursday-side-message.user{align-self:flex-end;border-color:rgba(68,213,204,.22);background:rgba(30,128,131,.12)}
+.thursday-side-message-label{display:block;margin-bottom:5px;color:#78bac5;font-size:7px;font-weight:700;letter-spacing:1.2px}
+.thursday-side-message p{margin:0;color:#d8edf2;font-size:11px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+.thursday-side-composer{display:flex;gap:8px;padding-top:10px;border-top:1px solid rgba(121,220,225,.13)}
+.thursday-side-composer input{flex:1;min-width:0;border:1px solid rgba(115,201,211,.22);border-radius:9px;padding:11px;background:rgba(0,7,14,.7);color:#e4fbff;font-size:11px;outline:none}
+.thursday-side-composer button,.thursday-hand-buttons button,.thursday-create-toolbar button,.thursday-create-palette button{border:1px solid rgba(103,231,220,.35);border-radius:8px;padding:9px 11px;background:rgba(36,139,146,.16);color:#d8ffff;font-size:8px;font-weight:700;letter-spacing:.8px;cursor:pointer}
+.thursday-hand-status{display:flex;align-items:center;gap:9px;margin:0 0 12px;color:#9ec8d1;font-size:9px;font-weight:700;letter-spacing:1px}
+.thursday-hand-status i{width:7px;height:7px;border-radius:50%;background:#718c96}.thursday-hand-status i[data-state=live]{background:#62e8bd;box-shadow:0 0 12px #62e8bd}.thursday-hand-status i[data-state=error]{background:#ff8c87}
+.thursday-hand-preview{position:relative;display:grid;place-items:center;aspect-ratio:16/7;overflow:hidden;border:1px solid rgba(106,191,203,.18);border-radius:12px;background:#020911}
+.thursday-hand-preview video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}.thursday-hand-preview span{position:absolute;color:#608894;font-size:8px;letter-spacing:1.4px}
+.thursday-hand-buttons{display:flex;gap:8px;margin-top:12px}.thursday-hand-buttons button{flex:1;min-height:38px}.thursday-hand-buttons button:disabled{opacity:.4;cursor:not-allowed}
+.thursday-hand-help{display:grid;gap:8px;margin-top:15px;padding:13px;border:1px solid rgba(119,191,205,.14);border-radius:11px;background:rgba(255,255,255,.025)}
+.thursday-hand-help b{color:#b7edf0;font-size:9px;letter-spacing:1px}.thursday-hand-help span{color:#789ba8;font-size:10px;line-height:1.4}
+.thursday-hand-note{margin:11px 1px 1px;color:#7895a0;font-size:9px;line-height:1.6}
+#thursdayHandCanvas{display:block;width:100%;height:auto;aspect-ratio:5/3;touch-action:none;cursor:crosshair;border:1px solid rgba(123,219,230,.24);border-radius:11px;background:#030d16}
+.thursday-hand-footer{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;border-top:1px solid rgba(123,220,225,.12);color:#527581;font-size:7px;letter-spacing:1px}
+.thursday-hand-cursor{position:fixed;left:0;top:0;z-index:99999;width:26px;height:26px;border:1px solid rgba(114,249,236,.95);border-radius:50%;background:rgba(73,231,221,.13);box-shadow:0 0 18px rgba(78,231,221,.42);pointer-events:none;opacity:0;will-change:transform;transition:opacity .1s}
+.thursday-hand-cursor.visible{opacity:1}.thursday-hand-cursor.pinched{border-color:#fff;background:rgba(100,255,231,.72);box-shadow:0 0 22px rgba(100,255,231,.85)}
+.thursday-create-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px}.thursday-create-kicker{color:#6dcad4;font-size:7px;letter-spacing:1.7px}.thursday-create-head h2{margin:5px 0;color:#e1fbff;font:600 19px "Space Grotesk",sans-serif;letter-spacing:2px}.thursday-create-head p{margin:0;color:#799eaa;font-size:9px}.thursday-create-head input{width:170px;border:1px solid rgba(110,208,222,.2);border-radius:7px;padding:8px;background:#03101a;color:#d9faff;font-size:9px}
+.thursday-create-stage{position:relative;height:310px;margin-top:13px;overflow:hidden;border:1px solid rgba(68,216,235,.28);border-radius:13px;background:#020811;box-shadow:inset 0 0 70px rgba(16,107,133,.12)}
+#thursdayCreateCanvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}#thursdayCreateCanvas:active{cursor:grabbing}
+.thursday-create-overlay{position:absolute;left:11px;right:11px;bottom:9px;display:flex;justify-content:space-between;gap:12px;color:#5f9dac;font-size:7px;letter-spacing:1px;pointer-events:none}
+.thursday-create-palette{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}.thursday-create-palette button{padding:8px 9px;font-size:7px}
+.thursday-create-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:11px}.thursday-create-toolbar span{flex:1;min-width:90px;color:#7fb2bd;font-size:8px;letter-spacing:1px}.thursday-create-toolbar button{font-size:7px;padding:8px}
+.thursday-create-toolbar button:disabled{opacity:.35;cursor:not-allowed}
+.thursday-project-list{display:flex;flex-direction:column;gap:5px;max-height:120px;overflow:auto;margin-top:10px}
+.thursday-saved-project{padding:9px;text-align:left;border:1px solid rgba(99,198,211,.17);border-radius:7px;background:rgba(255,255,255,.035);color:#b9e9f0;font-size:9px;cursor:pointer}
+body.thursday-panel-open .app-shell .rail,body.thursday-panel-open .app-shell .main-view{visibility:hidden!important}
+body.thursday-panel-open .app-shell{pointer-events:none}
+@media(max-width:640px){.thursday-hand-panel{top:3vh;right:3vw;width:94vw;max-height:94vh}.thursday-side-chat{max-height:44vh}.thursday-create-stage{height:255px}.thursday-hand-tabs button{min-width:65px;font-size:7px}}
+
+.thursday-hand-tabs{overflow-x:auto;scrollbar-width:thin}.thursday-hand-tabs button{white-space:nowrap}
+.thursday-study-form{display:grid;grid-template-columns:1fr 1fr 92px auto;gap:7px;margin:12px 0}
+.thursday-study-form input{min-width:0;padding:9px;border:1px solid rgba(104,205,220,.2);border-radius:7px;background:rgba(255,255,255,.04);color:#d7f8fb;font-size:10px}
+.thursday-study-form button,.thursday-calendar-pane .thursday-create-head button,.thursday-history-pane .thursday-create-head button{padding:9px 11px;border:1px solid rgba(94,222,231,.28);border-radius:7px;background:rgba(19,104,122,.22);color:#c5f8fb;font-size:8px;cursor:pointer}
+.thursday-study-summary{margin:10px 0;color:#85dce4;font-size:9px;letter-spacing:1px}
+.thursday-study-list{display:flex;flex-direction:column;gap:7px;max-height:42vh;overflow:auto}
+.thursday-study-item{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid rgba(100,190,210,.16);border-radius:8px;background:rgba(255,255,255,.025)}
+.thursday-study-item strong{flex:1;color:#d8faff;font-size:10px}.thursday-study-item span{color:#82aeb8;font-size:8px}
+.thursday-study-item button{padding:7px;border:1px solid rgba(104,205,220,.2);border-radius:6px;background:rgba(13,75,90,.25);color:#bffaff;font-size:7px;cursor:pointer}
+.thursday-history-messages{max-height:44vh;overflow:auto;margin-top:12px}
+@media(max-width:700px){.thursday-study-form{grid-template-columns:1fr 1fr}.thursday-study-form button{grid-column:span 2}}

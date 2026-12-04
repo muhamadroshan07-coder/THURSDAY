@@ -9,27 +9,28 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="dns-prefetch" href="//cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="static/auth-gate.css?v=2"><link rel="stylesheet" href="static/style.css"><link rel="stylesheet" href="static/thursday-interface.css"><link rel="stylesheet" href="static/thursday-premium.css"><link rel="stylesheet" href="static/premium-controls.css"><link rel="stylesheet" href="static/signature-experience.css"><link rel="stylesheet" href="static/calendar.css?v=5"><link rel="stylesheet" href="static/sonar-interface.css?v=1"><link rel="stylesheet" href="static/workspace-refine.css?v=7"><link rel="stylesheet" href="static/embedded-panel.css?v=2">
+  <link rel="stylesheet" href="static/auth-gate.css?v=2"><link rel="stylesheet" href="static/hand-controls.css?v=1"><link rel="stylesheet" href="static/style.css"><link rel="stylesheet" href="static/thursday-interface.css"><link rel="stylesheet" href="static/thursday-premium.css"><link rel="stylesheet" href="static/premium-controls.css"><link rel="stylesheet" href="static/signature-experience.css"><link rel="stylesheet" href="static/calendar.css?v=5"><link rel="stylesheet" href="static/sonar-interface.css?v=1"><link rel="stylesheet" href="static/workspace-refine.css?v=7"><link rel="stylesheet" href="static/embedded-panel.css?v=2">
 </head>
 <body>
 
 
-<div class="identity-gate" id="identityGate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+<div class="identity-gate" id="identityGate" role="dialog" aria-modal="true" aria-labelledby="authTitle" hidden>
   <div class="identity-card password-card">
     <img class="identity-emblem" src="static/thursday-icon.svg" alt="THURSDAY">
-    <div class="identity-kicker"><span></span> PRIVATE ACCESS / PASSWORD AUTHENTICATION</div>
+    <div class="identity-kicker"><span></span> PRIVATE SPACE / ADDITIONAL AUTHENTICATION</div>
     <h1>THURSDAY</h1>
     <div class="passkey-symbol password-symbol" aria-hidden="true"><svg viewBox="0 0 64 64" fill="none"><rect x="13" y="27" width="38" height="27" rx="5" stroke="currentColor" stroke-width="2.6"/><path d="M21 27v-8a11 11 0 0 1 22 0v8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="32" cy="39" r="3" fill="currentColor"/><path d="M32 42v5" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></div>
-    <h2 id="authTitle">Welcome back.</h2>
-    <p class="identity-description" id="authMessage">Enter your THURSDAY password to open your workspace.</p>
+    <h2 id="authTitle">Private space.</h2>
+    <p class="identity-description" id="authMessage">THURSDAY chat opens without a password. Your private calendar and saved conversations need an extra unlock.</p>
     <label class="password-label" for="passwordInput">YOUR PASSWORD</label>
     <input class="password-input" id="passwordInput" type="password" autocomplete="current-password" maxlength="512" spellcheck="false" placeholder="Enter your password">
-    <button class="identity-primary" id="passwordLoginButton" type="button">UNLOCK THURSDAY <span>↗</span></button>
+    <button class="identity-primary" id="passwordLoginButton" type="button">UNLOCK PRIVATE SPACE <span>↗</span></button>
+    <button class="identity-secondary" id="privateCancelButton" type="button">CANCEL · RETURN TO THURSDAY</button>
     <div class="identity-status" id="identityStatus" role="status" aria-live="polite">CONNECTING TO PRIVATE AUTHENTICATION…</div>
     <p class="identity-privacy">Your password is checked by the Supabase server over HTTPS. It is not stored in this website or in the public GitHub repository.</p>
   </div>
 </div>
-<div class="app-shell" id="thursdayApp" hidden inert aria-hidden="true">
+<div class="app-shell" id="thursdayApp" aria-hidden="false">
   <aside class="rail">
     <a class="brand-lockup" href="#" aria-label="THURSDAY home"><span class="monogram"><img src="static/thursday-icon.svg" alt="THURSDAY emblem"></span><span class="brand-copy"><strong>THURSDAY</strong><small>PERSONAL INTELLIGENCE</small></span></a>
     <div class="rail-section"><span class="rail-section-title">YOUR SPACE <i>01</i></span>
@@ -259,5 +260,5 @@
     </form>
   </section>
 </div>
-<script src="static/csv-analysis.js?v=1"></script><script src="static/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script><script src="static/auth-gate.js?v=9"></script><script src="static/script.js?v=34"></script><script src="static/premium-controls.js"></script><script src="static/sonar-interface.js?v=2"></script><script src="static/calendar.js?v=7"></script>
+<script src="static/csv-analysis.js?v=1"></script><script src="static/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script><script src="static/auth-gate.js?v=9"></script><script src="static/script.js?v=34"></script><script src="static/premium-controls.js"></script><script src="static/sonar-interface.js?v=2"></script><script src="static/calendar.js?v=7"></script><script src="static/hand-controls.js?v=1"></script>
 </body></html>

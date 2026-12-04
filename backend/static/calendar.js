@@ -360,7 +360,8 @@
     renderSummary();
   }
 
-  function showCalendar(visible) {
+  async function showCalendar(visible) {
+    if (visible && !await window.THURSDAY_REQUIRE_PRIVATE?.()) return;
     $("calendarView").hidden = !visible;
     if (visible) {
       $("heroView").hidden = true;
@@ -565,6 +566,17 @@
   }
 
   async function init() {
+    if (!await window.THURSDAY_REQUIRE_PRIVATE?.()) {
+      state.events = [];
+      render();
+      window.addEventListener("thursday:private-unlocked", async () => {
+        state.events = (await CalendarStore.list()).filter(event =>
+          event && typeof event.id === "string" && typeof event.title === "string" && eventStart(event) && eventEnd(event) && eventEnd(event) > eventStart(event)
+        );
+        render();
+      }, { once: true });
+      return;
+    }
     state.events = (await CalendarStore.list()).filter(event =>
       event && typeof event.id === "string" && typeof event.title === "string" && eventStart(event) && eventEnd(event) && eventEnd(event) > eventStart(event)
     );

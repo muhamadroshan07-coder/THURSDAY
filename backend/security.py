@@ -69,7 +69,7 @@ def _allowed_origins() -> set[str]:
 
 
 def _connect_sources() -> str:
-    origins = ["'self'", "https://*.supabase.co", "wss://*.supabase.co"]
+    origins = ["'self'", "https://*.supabase.co", "wss://*.supabase.co", "https://storage.googleapis.com", "https://cdn.jsdelivr.net"]
     raw = os.getenv("SUPABASE_URL", "").strip()
     if raw:
         parsed = urlsplit(raw)
@@ -144,10 +144,10 @@ class FirewallMiddleware:
                 headers["X-Permitted-Cross-Domain-Policies"] = "none"
                 headers["Content-Security-Policy"] = (
                     "default-src 'self'; "
-                    "script-src 'self' https://cdn.jsdelivr.net; "
+                    "script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; "
                     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
                     "font-src 'self' https://fonts.gstatic.com data:; "
-                    "img-src 'self' data: blob:; "
+                    "img-src 'self' data: blob:; worker-src 'self' blob:; "
                     "media-src 'self' blob:; "
                     f"connect-src {_connect_sources()}; "
                     "form-action 'self'; "

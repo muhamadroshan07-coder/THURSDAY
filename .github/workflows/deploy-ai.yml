@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - "supabase/functions/thursday-ai/**"
+      - "supabase/migrations/**"
       - ".github/workflows/deploy-ai.yml"
   workflow_dispatch:
 permissions:
@@ -86,5 +87,7 @@ jobs:
           test_provider "OpenRouter" "https://openrouter.ai/api/v1/chat/completions" "$OPENROUTER_API_KEY" "openai/gpt-4o-mini"
           test_provider "Requesty" "https://router.requesty.ai/v1/chat/completions" "$REQUESTY_API_KEY" "openai/gpt-4.1-mini"
           test_provider "Vercel AI Gateway" "https://ai-gateway.vercel.sh/v1/chat/completions" "$VERCEL_AI_GATEWAY_API_KEY" "openai/gpt-4o-mini"
+      - name: Apply database migrations
+        run: supabase db push --project-ref "$SUPABASE_PROJECT_REF" --yes
       - name: Deploy JWT-protected AI function
         run: supabase functions deploy thursday-ai --project-ref "$SUPABASE_PROJECT_REF" --use-api --yes

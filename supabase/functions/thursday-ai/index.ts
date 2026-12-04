@@ -620,6 +620,39 @@ function isChennaiCycloneRainQuestion(messages: Array<{ role: "user" | "assistan
     && /\b(rain|rainfall|precipitation|millimet(?:re|er)s?|mm)\b/i.test(latestUser);
 }
 
+async function persistConversationTurn(userId: string, sessionId: string, title: string, userContent: string, assistantContent: string): Promise<boolean> {
+  const baseUrl = (Deno.env.get("SUPABASE_URL") || "").replace(/\\/$/, "");
+  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+  if (!baseUrl || !key) return false;
+  const headers = {
+    apikey: key,
+    Authorization: "Bearer " + key,
+    "Content-Type": "application/json",
+    Prefer: "resolution=merge-duplicates,return=minimal",
+  };
+  const sessionResponse = await fetch(baseUrl + "/rest/v1/thursday_chat_sessions?on_conflict=id", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      id: sessionId,
+      user_id: userId,
+      title: title.slice(0, 120) || "THURSDAY conversation",
+      updated_at: new Date().toISOString(),
+    }),
+  });
+  if (!sessionResponse.ok) throw new Error("Could not save conversation metadata.");
+  const messageResponse = await fetch(baseUrl + "/rest/v1/thursday_chat_messages", {
+    method: "POST",
+    headers: { ...headers, Prefer: "return=minimal" },
+    body: JSON.stringify([
+      { session_id: sessionId, user_id: userId, role: "user", content: userContent.slice(0, 12000) },
+      { session_id: sessionId, user_id: userId, role: "assistant", content: assistantContent.slice(0, 12000) },
+    ]),
+  });
+  if (!messageResponse.ok) throw new Error("Could not save conversation messages.");
+  return true;
+}
+
 Deno.serve(async (request: Request) => {
   const origin = request.headers.get("Origin");
   if (origin && !ALLOWED_ORIGINS.has(origin)) return respond({ ok: false, error: "This website origin is not allowed." }, 403, null);
@@ -654,8 +687,50 @@ Deno.serve(async (request: Request) => {
   const configuredPassword = Deno.env.get("THURSDAY_PASSWORD") || "";
   const signingKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
   const sessionToken = request.headers.get("x-thursday-session") || "";
-  if (!configuredPassword || !signingKey || !await validSessionToken(sessionToken, userId, signingKey)) {
-    return respond({ ok: false, error: "Your THURSDAY session has expired. Enter your password again." }, 401, origin);
+  const privateActions = new Set(["private-status", "history-list", "history-messages"]);
+  if (privateActions.has(String(body.action)) &&
+      (!configuredPassword || !signingKey || !await validSessionToken(sessionToken, userId, signingKey))) {
+    return respond({ ok: false, error: "Private chat history is locked. Unlock it with your THURSDAY password." }, 401, origin);
+  }
+  if (body.action === "private-status") return respond({ ok: true, private: true }, 200, origin);
+  if (body.action === "history-list") {
+    try {
+      const baseUrl = (Deno.env.get("SUPABASE_URL") || "").replace(/\\/$/, "");
+      const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+      if (!baseUrl || !key) throw new Error("History storage is not configured.");
+      const url = new URL(baseUrl + "/rest/v1/thursday_chat_sessions");
+      url.searchParams.set("select", "id,title,created_at,updated_at");
+      url.searchParams.set("user_id", "eq." + userId);
+      url.searchParams.set("order", "updated_at.desc");
+      url.searchParams.set("limit", "50");
+      const response = await fetch(url, { headers: { apikey: key, Authorization: "Bearer " + key } });
+      if (!response.ok) throw new Error("History database request failed.");
+      return respond({ ok: true, sessions: await response.json() }, 200, origin);
+    } catch (_error) {
+      return respond({ ok: false, error: "THURSDAY could not load chat history from Supabase." }, 502, origin);
+    }
+  }
+  if (body.action === "history-messages") {
+    const sessionId = typeof body.sessionId === "string" ? body.sessionId : "";
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId)) {
+      return respond({ ok: false, error: "Invalid conversation ID." }, 400, origin);
+    }
+    try {
+      const baseUrl = (Deno.env.get("SUPABASE_URL") || "").replace(/\\/$/, "");
+      const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+      if (!baseUrl || !key) throw new Error("History storage is not configured.");
+      const url = new URL(baseUrl + "/rest/v1/thursday_chat_messages");
+      url.searchParams.set("select", "id,role,content,created_at");
+      url.searchParams.set("session_id", "eq." + sessionId);
+      url.searchParams.set("user_id", "eq." + userId);
+      url.searchParams.set("order", "created_at.asc");
+      url.searchParams.set("limit", "500");
+      const response = await fetch(url, { headers: { apikey: key, Authorization: "Bearer " + key } });
+      if (!response.ok) throw new Error("History messages request failed.");
+      return respond({ ok: true, messages: await response.json() }, 200, origin);
+    } catch (_error) {
+      return respond({ ok: false, error: "THURSDAY could not load that conversation." }, 502, origin);
+    }
   }
   if (body.action === "status") {
     return respond({ ok: true, providers: providerStatus() }, 200, origin);
@@ -870,7 +945,18 @@ Deno.serve(async (request: Request) => {
     }
     const reply = providerReply(provider, result);
     if (typeof reply !== "string" || !reply.trim()) return respond({ ok: false, error: "The AI provider returned an empty response." }, 502, origin);
-    return respond({ ok: true, reply, provider, model: selectedModel }, 200, origin);
+    const sessionIdRaw = typeof body.sessionId === "string" ? body.sessionId : "";
+    const sessionId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionIdRaw)
+      ? sessionIdRaw : crypto.randomUUID();
+    const latestUser = [...messages].reverse().find((item) => item.role === "user")?.content || "";
+    const firstUser = messages.find((item) => item.role === "user")?.content || latestUser;
+    let historySaved = false;
+    try {
+      historySaved = await persistConversationTurn(userId, sessionId, firstUser, latestUser, reply);
+    } catch (_historyError) {
+      console.error("THURSDAY chat history save failed.");
+    }
+    return respond({ ok: true, reply, provider, model: selectedModel, sessionId, historySaved }, 200, origin);
   } catch (error) {
     const detail = error instanceof Error && error.name === "AbortError"
       ? "The provider request timed out. Try again or choose another provider."
