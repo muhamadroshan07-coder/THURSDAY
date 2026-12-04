@@ -83,7 +83,7 @@ function handleVoiceCommand(value){
  const hasWake=wakeMatch(t),clean=t.replace(/^(?:(?:hey\s+)?(?:buddy|my buddy|indri|thursday)(?:\s+thursday)?|wake up\s+thursday)\s*/i,"").trim();
  if(/^(?:open|show|bring up)\s+(?:the\s+)?(?:side|hand)\s+panel$/.test(clean)||/^(?:open|show)\s+(?:thursday\s+)?side$/.test(clean)){openPanel();showTab("assistant");return "Opening the THURSDAY side panel.";}
  if(/^(?:close|hide)\s+(?:the\s+)?(?:side|hand)\s+panel$/.test(clean)||/^(?:close|hide)\s+side$/.test(clean)){closePanel();return "Closing the THURSDAY side panel.";}
- if(/^(?:open|show|create)\s+(?:the\s+)?(?:create\s+space|3d\s+space|electronics\s+lab|builder)$/.test(clean)||/^(?:open|show|create)\s+(?:the\s+)?create\s+space$/.test(t)){openPanel();showTab("creator");return "Opening Creator. Add an ESP32, microcontroller, sensor or other component to your holographic workbench.";}
+ if(/^(?:open|show|create)\s+(?:the\s+)?(?:creator|creator\s+tab|create\s+space|3d\s+space|electronics\s+lab|builder)$/.test(clean)||/^(?:open|show|create)\s+(?:the\s+)?creator$/.test(t)){openPanel();showTab("creator");return "Opening Creator. Add an ESP32, microcontroller, sensor or other component to your holographic workbench.";}
  if(/^(?:close|hide)\s+(?:the\s+)?create\s+space$/.test(clean)){showTab("assistant");return "Create Space is closed. Your side panel is still open.";}
  if(/^(?:open|show)\s+(?:the\s+)?(?:handwriting|whiteboard|sketch)(?:\s+canvas)?$/.test(clean)){openPanel();showTab("write");return "Opening your handwriting canvas.";}
  if(/^(?:open|show)\s+(?:the\s+)?hands?$/.test(clean)||/^(?:start|enable)\s+hand\s+tracking$/.test(clean)){openPanel();showTab("hands");return "Opening hand controls. Press Enable Hand Tracking to allow camera access.";}
@@ -92,9 +92,9 @@ function handleVoiceCommand(value){
  if(/^(?:save)\s+(?:the\s+)?(?:handwriting|whiteboard|canvas|drawing)$/.test(clean)){saveWriting();return "Saving your handwriting to Supabase.";}
  if(/^save\s+(?:this\s+)?(?:project|design)$/.test(clean)){saveProject();return "Saving your Create Space project to Supabase.";}
  if(/^(?:add)\s+(?:an?\s+)?(esp32|microcontroller|mcu|sensor|led|oled|display|servo|battery)$/.test(clean)){const kind=clean.match(/(esp32|microcontroller|mcu|sensor|led|oled|display|servo|battery)$/)[1];openPanel();showTab("creator");addPart(kind==="microcontroller"?"mcu":kind==="display"?"oled":kind);return "Added "+kind.toUpperCase()+" to your prototype.";}
- if(/^(?:open|show)\\s+(?:the\\s+)?study(?:\\s+mode)?$/.test(clean)){openPanel();showTab("study");return "Opening Study Mode and your lesson tracker.";}
- if(/^(?:open|show)\\s+(?:the\\s+)?(?:calendar|my calendar)$/.test(clean)){openPanel();showTab("calendar");return "Opening your calendar.";}
- if(/^(?:open|show)\\s+(?:my\\s+)?(?:chat\\s+)?history$/.test(clean)){openPanel();showTab("history");return "Opening your private chat history.";}
+ if(/^(?:open|show)\s+(?:the\s+)?study(?:\s+mode)?$/.test(clean)){openPanel();showTab("study");return "Opening Study Mode and your lesson tracker.";}
+ if(/^(?:open|show)\s+(?:the\s+)?(?:calendar|my calendar)$/.test(clean)){openPanel();showTab("calendar");return "Opening your calendar.";}
+ if(/^(?:open|show)\s+(?:my\s+)?(?:chat\s+)?history$/.test(clean)){openPanel();showTab("history");return "Opening your private chat history.";}
  if(hasWake){openPanel();showTab("assistant");return "I'm awake. What would you like to do?";}
  return null;
 }
