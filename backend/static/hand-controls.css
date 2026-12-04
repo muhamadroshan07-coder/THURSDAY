@@ -181,3 +181,101 @@ html body .thursday-standby .thursday-standby-state{top:calc(47% + min(28vh,170p
 
 .thursday-voice-caption{position:absolute;left:22px;right:22px;bottom:18px;z-index:25;padding:12px 15px;border:1px solid rgba(103,221,245,.22);border-radius:12px;background:rgba(3,13,23,.86);color:#d9f7ff;font:500 12px/1.55 "DM Sans",sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.24);backdrop-filter:blur(12px);max-height:22vh;overflow:auto}
 .thursday-voice-caption[hidden]{display:none!important}
+
+/* Cinematic THURSDAY standby: clearer hierarchy, atmosphere and a larger energy core. */
+html body .thursday-standby{
+ background:radial-gradient(ellipse at 50% 47%,rgba(7,40,75,.62) 0%,rgba(3,17,35,.48) 28%,rgba(1,7,16,.96) 72%,#01040a 100%)!important;
+ color:#dffaff!important;
+}
+html body .thursday-standby::before{
+ content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+ background:
+  radial-gradient(ellipse at 50% 47%,transparent 0%,rgba(19,101,158,.075) 30%,transparent 65%),
+  linear-gradient(rgba(70,177,230,.035) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(70,177,230,.035) 1px,transparent 1px);
+ background-size:auto,72px 72px,72px 72px;
+ mask-image:radial-gradient(ellipse at 50% 48%,#000 0%,rgba(0,0,0,.7) 43%,transparent 82%);
+}
+html body .thursday-standby #thursdayStarfield{z-index:2!important;opacity:.55!important}
+html body .thursday-standby-topline{
+ position:absolute!important;inset:25px 34px auto!important;z-index:30!important;
+ width:auto!important;display:flex!important;align-items:center!important;justify-content:space-between!important;
+ pointer-events:none!important;
+}
+html body .thursday-standby-brand{
+ display:flex!important;align-items:center!important;gap:12px!important;
+ color:#e4fbff!important;font:600 14px "Space Grotesk",sans-serif!important;
+ letter-spacing:4.5px!important;text-shadow:0 0 22px rgba(68,208,245,.35)!important;
+}
+html body .thursday-standby-mark{
+ width:30px!important;height:30px!important;display:grid!important;place-items:center!important;
+ border:1px solid rgba(107,220,255,.42)!important;border-radius:50%!important;
+ color:#b7f6ff!important;font:600 13px "Space Grotesk",sans-serif!important;
+ box-shadow:0 0 18px rgba(47,176,245,.18),inset 0 0 12px rgba(67,188,255,.12)!important;
+}
+html body .thursday-standby-online{
+ display:flex!important;align-items:center!important;gap:9px!important;
+ padding:8px 11px!important;border:1px solid rgba(105,210,235,.17)!important;border-radius:999px!important;
+ background:rgba(5,20,34,.54)!important;color:#8cb8c9!important;
+ font:600 8px "Space Grotesk",sans-serif!important;letter-spacing:1.5px!important;
+}
+html body .thursday-standby-online i{width:6px!important;height:6px!important;border-radius:50%!important;background:#70f0cf!important;box-shadow:0 0 12px #70f0cf!important}
+html body .thursday-standby .thursday-centre-orb{
+ position:absolute!important;left:50%!important;top:46%!important;
+ width:min(600px,68vh,54vw)!important;height:min(600px,68vh,54vw)!important;
+ min-width:260px!important;min-height:260px!important;
+ transform:translate(-50%,-50%)!important;z-index:15!important;
+ display:block!important;overflow:visible!important;padding:0!important;
+ border:0!important;border-radius:50%!important;background:transparent!important;
+ box-shadow:none!important;filter:none!important;isolation:isolate!important;
+}
+html body .thursday-standby .thursday-orb-canvas{
+ position:absolute!important;inset:0!important;z-index:8!important;
+ display:block!important;width:100%!important;height:100%!important;
+ pointer-events:none!important;
+}
+html body .thursday-standby .thursday-centre-orb.canvas-ready .thursday-orb-aura,
+html body .thursday-standby .thursday-centre-orb.canvas-ready .thursday-orb-ring,
+html body .thursday-standby .thursday-centre-orb.canvas-ready .thursday-orb-core,
+html body .thursday-standby .thursday-centre-orb.canvas-ready .thursday-orb-glint{
+ opacity:0!important;visibility:hidden!important;
+}
+html body .thursday-standby .thursday-centre-orb::after{
+ content:"";position:absolute;inset:4.5%;z-index:9;border-radius:50%;pointer-events:none;
+ border:1px solid rgba(90,196,245,.14);
+ box-shadow:0 0 32px rgba(30,139,219,.09),inset 0 0 28px rgba(27,149,215,.07);
+}
+html body .thursday-centre-orb.is-listening{filter:drop-shadow(0 0 23px rgba(65,211,255,.42))!important}
+html body .thursday-centre-orb.is-speaking{filter:drop-shadow(0 0 34px rgba(104,232,255,.62))!important}
+html body .thursday-standby .thursday-standby-state{
+ position:absolute!important;left:50%!important;top:calc(46% + min(34vh,235px))!important;
+ transform:translateX(-50%)!important;z-index:30!important;
+ color:#b0d2e1!important;font:600 9px "Space Grotesk",sans-serif!important;
+ letter-spacing:3.3px!important;white-space:nowrap!important;
+ text-shadow:0 0 16px rgba(62,174,224,.24)!important;
+}
+html body .thursday-standby .thursday-standby-hint{
+ position:absolute!important;left:50%!important;bottom:22px!important;
+ transform:translateX(-50%)!important;z-index:30!important;
+ max-width:min(88vw,740px)!important;width:max-content!important;
+ color:#668ba1!important;font:500 8px "Space Grotesk",sans-serif!important;
+ letter-spacing:1.5px!important;text-align:center!important;
+}
+html body .thursday-standby #thursdayEnableVoice{
+ z-index:31!important;bottom:51px!important;
+ border-color:rgba(94,215,244,.38)!important;background:rgba(5,24,40,.84)!important;
+ color:#c8f7ff!important;box-shadow:0 0 25px rgba(55,173,231,.12)!important;
+}
+@media(max-width:720px){
+ html body .thursday-standby-topline{inset:15px 15px auto!important}
+ html body .thursday-standby-brand{font-size:11px!important;letter-spacing:2.5px!important}
+ html body .thursday-standby-mark{width:26px!important;height:26px!important}
+ html body .thursday-standby .thursday-centre-orb{width:min(88vw,57vh)!important;height:min(88vw,57vh)!important}
+ html body .thursday-standby .thursday-standby-state{top:calc(46% + min(42vw,28vh) + 22px)!important}
+ html body .thursday-standby .thursday-standby-hint{font-size:7px!important;letter-spacing:.8px!important}
+}
+@media(max-height:620px){
+ html body .thursday-standby .thursday-centre-orb{width:min(68vh,54vw,470px)!important;height:min(68vh,54vw,470px)!important}
+ html body .thursday-standby .thursday-standby-state{top:calc(46% + min(25vh,170px))!important}
+}
+@media(prefers-reduced-motion:reduce){html body .thursday-standby .thursday-centre-orb{filter:none!important}}
