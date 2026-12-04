@@ -62,3 +62,30 @@ body.thursday-panel-open .app-shell{pointer-events:none}
 .thursday-study-item button{padding:7px;border:1px solid rgba(104,205,220,.2);border-radius:6px;background:rgba(13,75,90,.25);color:#bffaff;font-size:7px;cursor:pointer}
 .thursday-history-messages{max-height:44vh;overflow:auto;margin-top:12px}
 @media(max-width:700px){.thursday-study-form{grid-template-columns:1fr 1fr}.thursday-study-form button{grid-column:span 2}}
+
+
+/* THURSDAY central voice orb — inspired by the small illuminated orb in the supplied screen recording. */
+.thursday-standby-brand{position:absolute;top:calc(50% - 168px);left:50%;transform:translateX(-50%);z-index:2;white-space:nowrap}
+.thursday-centre-orb{position:absolute;z-index:3;left:50%;top:50%;width:116px;height:116px;transform:translate(-50%,-50%);display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;isolation:isolate;outline:none;filter:drop-shadow(0 0 22px rgba(49,207,239,.28));-webkit-tap-highlight-color:transparent}
+.thursday-centre-orb:focus-visible{outline:1px solid rgba(151,247,255,.75);outline-offset:16px}
+.thursday-orb-aura{position:absolute;inset:-24px;border-radius:50%;background:radial-gradient(circle,rgba(32,188,224,.2) 0%,rgba(28,117,183,.12) 38%,transparent 72%);filter:blur(8px);animation:thursdayOrbAura 4.8s ease-in-out infinite}
+.thursday-orb-ring{position:absolute;inset:3px;border:1px solid rgba(91,219,248,.42);border-radius:50%;box-shadow:inset 0 0 20px rgba(75,206,247,.13),0 0 17px rgba(39,185,224,.12)}
+.thursday-orb-ring-one{transform:rotateX(66deg) rotateZ(-24deg);animation:thursdayOrbSpin 12s linear infinite}
+.thursday-orb-ring-two{inset:12px;border-color:rgba(105,206,255,.35);transform:rotateY(67deg) rotateZ(28deg);animation:thursdayOrbSpinReverse 16s linear infinite}
+.thursday-orb-core{position:relative;width:64px;height:64px;border:1px solid rgba(153,245,255,.8);border-radius:50%;background:radial-gradient(circle at 34% 28%,#f2ffff 0%,#a9f4ff 8%,#45d7f2 22%,#137cae 48%,#08233d 72%,#020916 100%);box-shadow:inset -8px -10px 19px rgba(0,0,0,.66),inset 5px 4px 13px rgba(238,255,255,.55),0 0 18px rgba(38,205,241,.65),0 0 46px rgba(32,139,213,.3);animation:thursdayOrbFloat 4s ease-in-out infinite}
+.thursday-orb-core-light{position:absolute;left:17%;top:13%;width:24%;height:15%;border-radius:50%;background:rgba(255,255,255,.9);filter:blur(3px);transform:rotate(-32deg)}
+.thursday-orb-glint{position:absolute;width:4px;height:4px;border-radius:50%;background:#e3ffff;box-shadow:0 0 12px 4px rgba(140,248,255,.8);transform:translate(39px,-32px);animation:thursdayOrbGlint 4.5s ease-in-out infinite}
+.thursday-centre-orb:hover .thursday-orb-core{box-shadow:inset -8px -10px 19px rgba(0,0,0,.55),inset 5px 4px 13px rgba(238,255,255,.68),0 0 26px rgba(38,205,241,.8),0 0 62px rgba(32,139,213,.42)}
+.thursday-centre-orb.is-listening .thursday-orb-aura{background:radial-gradient(circle,rgba(40,229,206,.28) 0%,rgba(28,140,183,.16) 44%,transparent 72%);animation-duration:1.9s}
+.thursday-centre-orb.is-listening .thursday-orb-core{border-color:rgba(146,255,232,.95);box-shadow:inset -8px -10px 19px rgba(0,0,0,.56),inset 5px 4px 13px rgba(238,255,255,.63),0 0 26px rgba(50,239,214,.76),0 0 58px rgba(24,182,219,.4)}
+.thursday-centre-orb.is-awake .thursday-orb-ring-one,.thursday-centre-orb.is-awake .thursday-orb-ring-two{animation-duration:5s}
+.thursday-centre-orb.is-speaking .thursday-orb-core{animation:thursdayOrbSpeak .42s ease-in-out infinite alternate}
+.thursday-standby-state{top:calc(50% + 91px);z-index:2}
+@keyframes thursdayOrbAura{0%,100%{opacity:.58;transform:scale(.92)}50%{opacity:1;transform:scale(1.12)}}
+@keyframes thursdayOrbSpin{from{transform:rotateX(66deg) rotateZ(-24deg)}to{transform:rotateX(66deg) rotateZ(336deg)}}
+@keyframes thursdayOrbSpinReverse{from{transform:rotateY(67deg) rotateZ(28deg)}to{transform:rotateY(67deg) rotateZ(-332deg)}}
+@keyframes thursdayOrbFloat{0%,100%{transform:translateY(0) scale(.98)}50%{transform:translateY(-4px) scale(1.035)}}
+@keyframes thursdayOrbSpeak{from{transform:scale(1)}to{transform:scale(1.1)}}
+@keyframes thursdayOrbGlint{0%,100%{opacity:.35;transform:translate(39px,-32px)}50%{opacity:1;transform:translate(33px,-38px)}}
+@media(max-width:600px){.thursday-centre-orb{width:102px;height:102px}.thursday-orb-core{width:57px;height:57px}.thursday-standby-brand{top:calc(50% - 150px)}.thursday-standby-state{top:calc(50% + 83px)}}
+@media(prefers-reduced-motion:reduce){.thursday-orb-aura,.thursday-orb-ring-one,.thursday-orb-ring-two,.thursday-orb-core,.thursday-orb-glint{animation:none!important}}
