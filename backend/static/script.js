@@ -1184,8 +1184,15 @@ async function sendMessage(content){
   try{
     const calendarContext=await getCalendarContext();
     const weatherLocation=await getWeatherLocationForRequest(content);
-    const {data,error}=await supabaseClient.functions.invoke("thursday-ai",{body:{action:"chat",provider,model,language,spokenAnswer:voiceSessionActive,weatherLocation,imageSearch:/\b(?:image|images|photo|photos|picture|pictures|hologram|holographic)\b/i.test(content),messages:buildRequestMessages(),calendarContext,datasetContext:uploadedDatasets.map(({fileName,summary})=>({fileName,summary})),browserInspection:pendingBrowserInspection},headers:window.THURSDAY_AUTH_HEADERS?.()||{}});
-      body:{action:"chat",provider,model,language:replyStyle,sessionId:conversationSessionId,messages:buildRequestMessages(),calendarContext,datasetContext:uploadedDatasets.map(({fileName,summary})=>({fileName,summary})),browserInspection:pendingBrowserInspection},
+    const {data,error}=await supabaseClient.functions.invoke("thursday-ai",{
+      body:{
+        action:"chat",provider,model,language:replyStyle,sessionId:conversationSessionId,
+        spokenAnswer:voiceSessionActive,weatherLocation,
+        imageSearch:/\b(?:image|images|photo|photos|picture|pictures|hologram|holographic)\b/i.test(content),
+        messages:buildRequestMessages(),calendarContext,
+        datasetContext:uploadedDatasets.map(({fileName,summary})=>({fileName,summary})),
+        browserInspection:pendingBrowserInspection
+      },
       headers:window.THURSDAY_AUTH_HEADERS?.()||{}
     });
     if(error){
