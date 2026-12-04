@@ -596,6 +596,7 @@ function addMessage(role,text,error=false){
     tools.append(copy);chat.append(tools);
   }
   chat.scrollTop=chat.scrollHeight;
+  if(role==="assistant"&&!error)window.THURSDAY_HANDS?.appendAssistantReply?.(chartText);
   return row;
 }
 function refreshCount(){if($("messageCounter"))$("messageCounter").textContent=messages.length+" MESSAGES";}
