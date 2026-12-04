@@ -364,6 +364,9 @@
     if (visible && !await window.THURSDAY_REQUIRE_PRIVATE?.()) return;
     $("calendarView").hidden = !visible;
     if (visible) {
+      state.events = (await CalendarStore.list()).filter(event =>
+        event && typeof event.id === "string" && typeof event.title === "string" && eventStart(event) && eventEnd(event) && eventEnd(event) > eventStart(event)
+      );
       $("heroView").hidden = true;
       $("conversationView").hidden = true;
       document.querySelector(".context-rail")?.setAttribute("hidden","");
@@ -566,20 +569,9 @@
   }
 
   async function init() {
-    if (!await window.THURSDAY_REQUIRE_PRIVATE?.()) {
-      state.events = [];
-      render();
-      window.addEventListener("thursday:private-unlocked", async () => {
-        state.events = (await CalendarStore.list()).filter(event =>
-          event && typeof event.id === "string" && typeof event.title === "string" && eventStart(event) && eventEnd(event) && eventEnd(event) > eventStart(event)
-        );
-        render();
-      }, { once: true });
-      return;
-    }
-    state.events = (await CalendarStore.list()).filter(event =>
-      event && typeof event.id === "string" && typeof event.title === "string" && eventStart(event) && eventEnd(event) && eventEnd(event) > eventStart(event)
-    );
+    // Never prompt for the private password during initial site startup.
+    // Calendar data is fetched only after the user opens Calendar and unlocks it.
+    state.events = [];
     $("calendarAddButton").addEventListener("click",() => openForm(null,state.selected));
     $("calendarAgendaAdd").addEventListener("click",() => openForm(null,state.selected));
     $("calendarEmptyAdd").addEventListener("click",() => openForm(null,state.selected));
