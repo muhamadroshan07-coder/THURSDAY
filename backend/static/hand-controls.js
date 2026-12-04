@@ -16,7 +16,7 @@ const WAKE_PATTERNS=[
  /\bindri\s+thursday\b/i,
  /\bthursday\s+(?:wake\s+up|are\s+you\s+there)\b/i
 ];
-let panel=null,standby=null,stream=null,audioContext=null,analyser=null,audioRaf=0,recognition=null;
+let panel=null,standby=null,stream=null,audioContext=null,analyser=null,audioRaf=0,recognition=null,cameraStarting=false;
 let voiceActive=false,voiceStarting=false,cameraStream=null,cameraVideo=null,landmarker=null,handRaf=0,visionPromise=null,lastHandVideoTs=-1;
 let lastClapAt=0,lastClapTriggerAt=0,lastSpeechAt=0,activeTab="assistant",handPinching=false,handGesture=null,smoothedHand=null,assistantSpeakingText="";
 let space=null,spaceReady=false,spaceParts=[],spaceSelected=null,spacePointer=null,spaceDrag=false,spaceLoadPromise=null,twoHandGesture=null,spaceOrbit=null;
@@ -47,13 +47,26 @@ function build(){
  '<footer class="thursday-hand-footer"><span>THURSDAY / PERSONAL INTELLIGENCE</span><span id="thursdayHandPrivacy">NO VOICE PROFILE SAVED · CAMERA OFF</span></footer>';
  const cursor=document.createElement("div");cursor.id="thursdayHandCursor";cursor.className="thursday-hand-cursor";
  document.body.append(standby,panel,cursor);
+ const globalVoice=document.createElement("button");
+ globalVoice.id="thursdayGlobalVoice";globalVoice.type="button";globalVoice.className="thursday-global-voice";
+ globalVoice.setAttribute("aria-label","Talk to THURSDAY from any tab");globalVoice.setAttribute("aria-pressed","false");
+ globalVoice.title="Talk to THURSDAY from any tab";
+ globalVoice.innerHTML='<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="18.2"/><path d="M5.8 24h36.4M24 5.8c5.1 5 7.7 11.1 7.7 18.2S29.1 37.2 24 42.2C18.9 37.2 16.3 31.1 16.3 24S18.9 10.8 24 5.8Z"/><path d="M10.7 14.1c3.7 2.8 8.2 4.2 13.3 4.2s9.6-1.4 13.3-4.2M10.7 33.9c3.7-2.8 8.2-4.2 13.3-4.2s9.6 1.4 13.3 4.2"/></svg><span class="thursday-global-voice-pulse"></span><span class="thursday-global-voice-label">VOICE</span>';
+ document.body.append(globalVoice);
+ globalVoice.addEventListener("click",async()=>{
+  openPanel();
+  if(window.THURSDAY_VOICE?.toggle)await window.THURSDAY_VOICE.toggle();
+  else await startVoice();
+  syncVoiceUi();
+ });
+
  $("thursdayEnableVoice").addEventListener("click",startVoice);
  $("thursdayCentreOrb").addEventListener("click",()=>{
   if(!voiceActive) startVoice();
   else if(panel.hidden) openPanel();
   else closePanel();
  });
- $("thursdayVoiceToggle").addEventListener("click",()=>voiceActive?stopVoice():startVoice());
+ $("thursdayVoiceToggle").addEventListener("click",async()=>{if(window.THURSDAY_VOICE?.toggle)await window.THURSDAY_VOICE.toggle();else await startVoice();syncVoiceUi();});
  $("thursdayHandClose").addEventListener("click",closePanel);
  $("thursdayStudyForm").addEventListener("submit",addStudyLesson);
  $("thursdayOpenCalendar").addEventListener("click",()=>window.THURSDAY_CALENDAR?.open?.());
@@ -127,11 +140,29 @@ function setCreateStatus(value){if($("thursdayCreateStatus"))$("thursdayCreateSt
 function wakeMatch(text){return WAKE_PATTERNS.some(r=>r.test(text));}
 function normalizeCommand(text){return String(text||"").toLowerCase().replace(/[.,!?;:]+/g," ").replace(/\s+/g," ").trim();}
 function detectComponentRequest(text){
- const t=normalizeCommand(text);if(!/\b(?:add|place|put|insert|drop|create|make|form|build|generate)\b/.test(t))return null;
- const aliases=[["cone shape","cone","CONE"],["cone","cone","CONE"],["temperature sensor","temperature","TEMPERATURE SENSOR"],["temp sensor","temperature","TEMPERATURE SENSOR"],["distance sensor","distance","DISTANCE SENSOR"],["ultrasonic sensor","distance","ULTRASONIC SENSOR"],["humidity sensor","humidity","HUMIDITY SENSOR"],["motion sensor","motion","MOTION SENSOR"],["light sensor","light","LIGHT SENSOR"],["microcontroller","mcu","MICROCONTROLLER"],["esp 32","esp32","ESP32"],["esp32","esp32","ESP32"],["oled display","oled","OLED DISPLAY"],["display","oled","OLED DISPLAY"],["breadboard","breadboard","BREADBOARD"],["battery","battery","BATTERY"],["sensor","sensor","SENSOR"],["servo","servo","SERVO"],["buzzer","buzzer","BUZZER"],["button","button","BUTTON"],["led","led","LED"],["cube","cube","CUBE"],["sphere","sphere","SPHERE"],["cylinder","cylinder","CYLINDER"],["torus","torus","TORUS"],["mcu","mcu","MCU"]];
- const found=aliases.find(([phrase])=>t.includes(phrase));return found?{type:found[1],label:found[2]}:null;
+ const t=normalizeCommand(text);
+ if(!["add","place","put","insert","drop","create","make","form","build","generate","attach"].some(word=>t.includes(word)))return null;
+ const aliases=[
+  ["piezo buzzer","buzzer","PIEZO BUZZER"],["buzzer module","buzzer","BUZZER MODULE"],["buzzer","buzzer","BUZZER"],
+  ["ultrasonic distance sensor","distance","ULTRASONIC DISTANCE SENSOR"],["ultrasonic sensor","distance","ULTRASONIC SENSOR"],
+  ["temperature sensor","temperature","TEMPERATURE SENSOR"],["temp sensor","temperature","TEMPERATURE SENSOR"],
+  ["humidity sensor","humidity","HUMIDITY SENSOR"],["distance sensor","distance","DISTANCE SENSOR"],
+  ["motion sensor","motion","MOTION SENSOR"],["pir sensor","motion","PIR MOTION SENSOR"],
+  ["light sensor","light","LIGHT SENSOR"],["ldr sensor","light","LDR LIGHT SENSOR"],
+  ["soil moisture sensor","humidity","SOIL MOISTURE SENSOR"],["gas sensor","sensor","GAS SENSOR"],
+  ["sound sensor","sensor","SOUND SENSOR"],["pressure sensor","sensor","PRESSURE SENSOR"],
+  ["microcontroller","mcu","MICROCONTROLLER"],["esp 32","esp32","ESP32"],["esp32","esp32","ESP32"],
+  ["oled display","oled","OLED DISPLAY"],["display","oled","OLED DISPLAY"],
+  ["breadboard","breadboard","BREADBOARD"],["battery","battery","BATTERY"],
+  ["servo motor","servo","SERVO MOTOR"],["servo","servo","SERVO"],["button","button","BUTTON"],
+  ["led","led","LED"],["cube","cube","CUBE"],["sphere","sphere","SPHERE"],
+  ["cylinder","cylinder","CYLINDER"],["torus","torus","TORUS"],["cone","cone","CONE"],["mcu","mcu","MCU"]
+ ].sort((a,b)=>b[0].length-a[0].length);
+ const found=aliases.find(([phrase])=>(" "+t+" ").includes(" "+phrase+" "));
+ return found?{type:found[1],label:found[2]}:null;
 }
-function handleVoiceCommand(value){
+async function handleVoiceCommand(value){
+ const raw=String(value||"").trim()
  const raw=String(value||"").trim(),t=normalizeCommand(raw);
  const hasWake=wakeMatch(t),clean=t.replace(/^(?:(?:hey\s+)?(?:buddy|my buddy|indri|thursday)(?:\s+thursday)?|wake up\s+thursday)\s*/i,"").trim();
  if(/^(?:open|show|bring up)\s+(?:the\s+)?(?:side|hand)\s+panel$/.test(clean)||/^(?:open|show)\s+(?:thursday\s+)?side$/.test(clean)){openPanel();showTab("assistant");return "Opening the THURSDAY side panel.";}
@@ -144,16 +175,16 @@ function handleVoiceCommand(value){
  if(/^(?:clear|erase)\s+(?:the\s+)?(?:handwriting|whiteboard|canvas|drawing)$/.test(clean)){clearWriting();return "The handwriting canvas is clear.";}
  if(/^(?:save)\s+(?:the\s+)?(?:handwriting|whiteboard|canvas|drawing)$/.test(clean)){saveWriting();return "Saving your handwriting to Supabase.";}
  if(/^save\s+(?:this\s+)?(?:project|design)$/.test(clean)){saveProject();return "Saving your Create Space project to Supabase.";}
- const component=detectComponentRequest(clean);if(component){openPanel();showTab("creator");addPart(component.type);return "Added "+component.label+" to your Creator workbench.";}
+ const component=detectComponentRequest(clean);if(component){openPanel();showTab("creator");try{const part=await addPart(component.type);if(!part)return "I could not add "+component.label+" because the 3D workbench did not finish loading.";setCreateStatus("ADDED "+component.label+" · "+space.parts.length+" COMPONENTS");return "Added "+component.label+" to your Creator workbench.";}catch(error){setCreateStatus("ADD FAILED · "+(error.message||"TRY AGAIN"));return "I could not add "+component.label+". "+(error.message||"The workbench needs to be retried.");}}
  if(/^(?:open|show)\s+(?:the\s+)?study(?:\s+mode)?$/.test(clean)){openPanel();showTab("study");return "Opening Study Mode and your lesson tracker.";}
  if(/^(?:open|show)\s+(?:the\s+)?(?:calendar|my calendar)$/.test(clean)){openPanel();showTab("calendar");return "Opening your calendar.";}
  if(/^(?:open|show)\s+(?:my\s+)?(?:chat\s+)?history$/.test(clean)){openPanel();showTab("history");return "Opening your private chat history.";}
  if(hasWake){openPanel();showTab("assistant");return "I'm awake. What would you like to do?";}
  return null;
 }
-function handleRecognisedSpeech(text){
+async function handleRecognisedSpeech(text){
  const t=String(text||"").trim();if(!t)return;
- const commandReply=handleVoiceCommand(t);
+ const commandReply=await handleVoiceCommand(t);
  if(commandReply){appendChat("assistant",commandReply);if(window.speechSynthesis&&voiceActive)speak(commandReply);return;}
  if(!panel.hidden){appendChat("user",t);sendToAssistant(t);}
 }
@@ -161,7 +192,7 @@ async function sendToAssistant(text){
  const input=$("messageInput"),form=$("commandForm");if(!input||!form){appendChat("assistant","The THURSDAY AI chat is not ready yet.");return;}
  input.value=String(text||"");form.requestSubmit();
 }
-function submitSideMessage(event){event.preventDefault();const input=$("thursdaySideInput"),value=input.value.trim();if(!value)return;input.value="";appendChat("user",value);const commandReply=handleVoiceCommand(value);if(commandReply){appendChat("assistant",commandReply);return;}sendToAssistant(value);}
+async function submitSideMessage(event){event.preventDefault();const input=$("thursdaySideInput"),value=input.value.trim();if(!value)return;input.value="";appendChat("user",value);const commandReply=await handleVoiceCommand(value);if(commandReply){appendChat("assistant",commandReply);if(window.THURSDAY_VOICE?.active)window.THURSDAY_VOICE.speak(commandReply);return;}sendToAssistant(value);}
 function appendAssistantReply(text){if(panel&&!panel.hidden&&activeTab==="assistant")appendChat("assistant",text);}
 function normaliseSpokenText(value){return String(value||"").toLowerCase().replace(/[^a-z0-9\s']/g," ").replace(/\s+/g," ").trim();}
 function interruptAssistantSpeech(transcript){
@@ -177,38 +208,25 @@ function speak(text){
  catch(_){assistantSpeakingText="";$("thursdayCentreOrb")?.classList.remove("is-speaking");}
 }
 async function startVoice(){
- if(voiceStarting||voiceActive)return;voiceStarting=true;
- try{
-  if(!navigator.mediaDevices?.getUserMedia)throw new Error("Microphone access requires HTTPS and a supported browser.");
-  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});
-  const AudioCtx=window.AudioContext||window.webkitAudioContext;
-  if(AudioCtx){audioContext=new AudioCtx();const source=audioContext.createMediaStreamSource(stream);analyser=audioContext.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=.12;source.connect(analyser);audioRaf=requestAnimationFrame(detectClaps);}
-  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!Recognition)throw new Error("Speech recognition is not available in this browser. Use a current version of Chrome.");
-  recognition=new Recognition();recognition.lang="en-IN";recognition.continuous=true;recognition.interimResults=true;recognition.maxAlternatives=1;
-  recognition.onresult=e=>{
-   let finalText="",interimText="";
-   for(let i=e.resultIndex;i<e.results.length;i++){const phrase=e.results[i]?.[0]?.transcript||"";if(e.results[i].isFinal)finalText+=phrase+" ";else interimText+=phrase+" ";}
-   if(interimText.trim())interruptAssistantSpeech(interimText.trim());
-   if(finalText.trim()){const now=Date.now();if(now-lastSpeechAt>280){lastSpeechAt=now;interruptAssistantSpeech(finalText.trim());handleRecognisedSpeech(finalText.trim());}}
-  };
-  recognition.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed")setStandby("MICROPHONE PERMISSION NEEDED");};
-  recognition.onend=()=>{if(voiceActive){try{recognition.start();}catch(_){setTimeout(()=>{if(voiceActive)try{recognition.start();}catch(__){}},700);}}};
-  voiceActive=true;recognition.start();syncCentreOrb();$("thursdayEnableVoice").hidden=true;$("thursdayVoiceIndicator").textContent="VOICE ON";$("thursdayVoiceToggle").textContent="MUTE";$("thursdayHandPrivacy").textContent="VOICE RECOGNITION ACTIVE · NO PROFILE SAVED";setStandby("STANDING BY");
- }catch(e){stopVoice();setStandby("VOICE STANDBY");$("thursdayEnableVoice").hidden=false;$("thursdayStandbyHint").textContent=(e.message||"Microphone permission was not granted.")+" Select Enable Voice to try again.";}
- finally{voiceStarting=false;}
+ if(window.THURSDAY_VOICE?.start){await window.THURSDAY_VOICE.start();syncVoiceUi();return;}
+ const mic=$("micButton");if(mic&&!mic.disabled)mic.click();
 }
 function stopVoice(){
- voiceActive=false;try{recognition?.stop();}catch(_){}recognition=null;
- if(audioRaf)cancelAnimationFrame(audioRaf);audioRaf=0;
- stream?.getTracks().forEach(t=>t.stop());stream=null;
- try{audioContext?.close();}catch(_){}audioContext=null;analyser=null;
+ if(window.THURSDAY_VOICE?.stop)window.THURSDAY_VOICE.stop();
+ voiceActive=false;
  if($("thursdayEnableVoice"))$("thursdayEnableVoice").hidden=false;
- if($("thursdayVoiceIndicator"))$("thursdayVoiceIndicator").textContent="VOICE OFF";
- if($("thursdayVoiceToggle"))$("thursdayVoiceToggle").textContent="MIC";
- if($("thursdayHandPrivacy"))$("thursdayHandPrivacy").textContent=cameraStream?"CAMERA ON · AUDIO OFF":"NO VOICE PROFILE SAVED · CAMERA OFF";
- syncCentreOrb();setStandby("STANDING BY");
+ syncVoiceUi();syncCentreOrb();setStandby("STANDING BY");
 }
+function syncVoiceUi(){
+ voiceActive=Boolean(window.THURSDAY_VOICE?.active);
+ if($("thursdayVoiceIndicator"))$("thursdayVoiceIndicator").textContent=voiceActive?"VOICE ON":"VOICE OFF";
+ if($("thursdayVoiceToggle"))$("thursdayVoiceToggle").textContent=voiceActive?"MUTE":"MIC";
+ if($("thursdayEnableVoice"))$("thursdayEnableVoice").hidden=voiceActive;
+ if($("thursdayHandPrivacy"))$("thursdayHandPrivacy").textContent=voiceActive?"VOICE SESSION ACTIVE · MAIN WEBSITE RECOGNITION":"VOICE OFF · NO VOICE PROFILE SAVED";
+ const b=$("thursdayGlobalVoice");if(b)b.setAttribute("aria-pressed",String(voiceActive));
+ syncCentreOrb();
+}
+window.addEventListener("thursday:voice-state",syncVoiceUi);
 function detectClaps(){
  if(!analyser||!voiceActive){audioRaf=0;return;}
  const time=new Uint8Array(analyser.fftSize),freq=new Uint8Array(analyser.frequencyBinCount);
@@ -227,19 +245,38 @@ function setHandStatus(message,state){const s=state||"idle";if($("thursdayHandSt
 async function loadVision(){if(!visionPromise)visionPromise=import(VISION_URL).then(async m=>({m,vision:await m.FilesetResolver.forVisionTasks(WASM_URL)})).catch(e=>{visionPromise=null;throw e;});return visionPromise;}
 function placeHandPreview(where){const preview=$("thursdayHandPreview");if(!preview||!panel)return;if(where==="creator"){const stage=panel.querySelector(".thursday-create-stage");if(stage&&preview.parentElement!==stage)stage.appendChild(preview);preview.classList.add("in-creator");}else{const handsPane=panel.querySelector("[data-hand-pane=hands]");const status=handsPane?.querySelector(".thursday-hand-status");if(handsPane&&preview.parentElement!==handsPane){if(status)status.after(preview);else handsPane.prepend(preview);}preview.classList.remove("in-creator");}}
 async function startCamera(){
- if(cameraStream||handRaf)return;placeHandPreview(activeTab==="creator"?"creator":"hands");setHandStatus("REQUESTING CAMERA PERMISSION…","loading");$("thursdayHandStart").disabled=true;
+ if(cameraStream||handRaf||cameraStarting)return;
+ cameraStarting=true;placeHandPreview(activeTab==="creator"?"creator":"hands");
+ setHandStatus("REQUESTING CAMERA PERMISSION…","loading");$("thursdayHandStart").disabled=true;
  try{
   if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw new Error("Camera access needs HTTPS and a browser camera permission.");
-  cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"user"},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:30}}});
+  try{
+   cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"user"},width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:30}}});
+  }catch(error){
+   if(error?.name==="OverconstrainedError"||error?.name==="ConstraintNotSatisfiedError")cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:true});
+   else throw error;
+  }
   cameraVideo=$("thursdayHandVideo");cameraVideo.muted=true;cameraVideo.autoplay=true;cameraVideo.playsInline=true;cameraVideo.srcObject=cameraStream;
-  if(!cameraVideo.videoWidth)await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error("Camera opened but no video frames arrived. Check Chrome camera access and close other apps using the camera.")),8000);cameraVideo.onloadedmetadata=()=>{clearTimeout(timer);resolve();};});
-  await cameraVideo.play();if(!cameraVideo.videoWidth||!cameraVideo.videoHeight)throw new Error("Camera opened but no image frames are available. Check Chrome camera permission and close other apps using the camera.");$("thursdayHandPlaceholder").hidden=true;lastHandVideoTs=-1;
+  if(!cameraVideo.videoWidth)await new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>reject(new Error("Camera opened but no video frames arrived. Check Chrome camera permission and close other camera apps.")),8000);
+   cameraVideo.onloadedmetadata=()=>{clearTimeout(timer);resolve();};
+  });
+  await cameraVideo.play();
+  if(!cameraVideo.videoWidth||!cameraVideo.videoHeight)throw new Error("Chrome opened the camera but no frames are arriving. Check site permissions and close apps using the camera.");
+  $("thursdayHandPlaceholder").hidden=true;lastHandVideoTs=-1;
+  setHandStatus("LOADING TWO-HAND MODEL…","loading");
   const {m,vision}=await loadVision(),opts={runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:.55,minHandPresenceConfidence:.50,minTrackingConfidence:.45};
   try{landmarker=await m.HandLandmarker.createFromOptions(vision,{...opts,baseOptions:{modelAssetPath:MODEL_URL,delegate:"GPU"}});}
   catch(gpuError){landmarker=await m.HandLandmarker.createFromOptions(vision,{...opts,baseOptions:{modelAssetPath:MODEL_URL,delegate:"CPU"}});}
   cameraStream.getVideoTracks().forEach(track=>track.addEventListener("ended",()=>{if(cameraStream)stopCamera();},{once:true}));
-  $("thursdayHandStart").disabled=true;$("thursdayHandStop").disabled=false;setHandStatus("CAMERA ON · SHOW BOTH HANDS","live");handRaf=requestAnimationFrame(detectHands);
- }catch(e){const message=e?.name==="NotAllowedError"||e?.name==="SecurityError"?"CAMERA BLOCKED · CLICK THE LOCK ICON IN CHROME AND ALLOW CAMERA.":e?.name==="NotFoundError"?"NO CAMERA FOUND · CONNECT OR SELECT A WEBCAM.":e?.name==="NotReadableError"?"CAMERA IS BUSY · CLOSE OTHER APPS USING IT AND RETRY.":e.message||"CAMERA COULD NOT START.";stopCamera();setHandStatus(message,"error");}
+  $("thursdayHandStart").disabled=true;$("thursdayHandStop").disabled=false;
+  setHandStatus("CAMERA ON · SHOW BOTH HANDS","live");handRaf=requestAnimationFrame(detectHands);
+ }catch(e){
+  const message=e?.name==="NotAllowedError"||e?.name==="SecurityError"?"CAMERA BLOCKED · CLICK THE LOCK ICON IN CHROME AND ALLOW CAMERA.":
+   e?.name==="NotFoundError"?"NO CAMERA FOUND · CONNECT OR SELECT A WEBCAM.":
+   e?.name==="NotReadableError"?"CAMERA IS BUSY · CLOSE OTHER APPS USING IT AND RETRY.":e.message||"CAMERA COULD NOT START.";
+  stopCamera();setHandStatus(message,"error");
+ }finally{cameraStarting=false;}
 }
 function stopCamera(){
  if(handRaf)cancelAnimationFrame(handRaf);handRaf=0;twoHandGesture=null;spaceOrbit=null;lastHandVideoTs=-1;handPinching=false;smoothedHand=null;finishHandGesture();try{landmarker?.close();}catch(_){}landmarker=null;
@@ -258,21 +295,49 @@ function palmCenter(hand){return{x:(hand[0].x+hand[5].x+hand[9].x+hand[13].x+han
 function updateTwoHandControls(hands){
  if(!spaceReady||activeTab!=="creator"||hands.length<2)return false;
  const pair=hands.slice(0,2).map(hand=>({hand,center:palmCenter(hand)})).sort((a,b)=>a.center.x-b.center.x);
- const l=pair[0].center,r=pair[1].center,mid={x:1-(l.x+r.x)/2,y:(l.y+r.y)/2},span=Math.max(.08,distance(l,r));
- const angle=Math.atan2(r.y-l.y,r.x-l.x),pa=pinchRatio(pair[0].hand)<.36,pb=pinchRatio(pair[1].hand)<.36;
- const mode=pa&&pb?"scale":(!pa&&!pb?"camera":"mixed");
+ const left=pair[0].center,right=pair[1].center;
+ const midpoint={x:1-(left.x+right.x)/2,y:(left.y+right.y)/2};
+ const span=Math.max(.07,distance(left,right)),angle=Math.atan2(right.y-left.y,right.x-left.x);
+ const leftPinch=pinchRatio(pair[0].hand)<.36,rightPinch=pinchRatio(pair[1].hand)<.36;
+ const mode=leftPinch&&rightPinch?"scale":(!leftPinch&&!rightPinch?"camera":"mixed");
  if(mode==="mixed"){twoHandGesture=null;return false;}
- if(!twoHandGesture||twoHandGesture.mode!==mode){if(handGesture)finishHandGesture();handPinching=false;smoothedHand=null;twoHandGesture={mode,span,mid,angle};return true;}
- const prev=twoHandGesture,ratio=span/Math.max(.08,prev.span);
+ if(!twoHandGesture||twoHandGesture.mode!==mode||(mode==="scale"&&twoHandGesture.part!==space.selected)){
+  if(handGesture)finishHandGesture();handPinching=false;smoothedHand=null;
+  const T=space.THREE,baseCamera=space.camera.position.clone(),baseTarget=space.target.clone();
+  const baseOffset=baseCamera.clone().sub(baseTarget),baseForward=baseTarget.clone().sub(baseCamera).normalize();
+  const baseRight=new T.Vector3().crossVectors(baseForward,new T.Vector3(0,1,0)).normalize();
+  const flatForward=new T.Vector3(baseForward.x,0,baseForward.z).normalize();
+  const part=mode==="scale"?space.selected:null;
+  twoHandGesture={mode,span,midpoint,angle,baseCamera,baseTarget,baseOffset,baseDistance:baseOffset.length(),baseRight,flatForward,
+    smoothSpan:span,smoothMidpoint:{x:midpoint.x,y:midpoint.y},smoothAngle:angle,
+    part,partScale:part?.scale.x||1,partRotation:part?.rotation.y||0};
+  return true;
+ }
+ const g=twoHandGesture;
+ g.smoothSpan=g.smoothSpan*.72+span*.28;
+ g.smoothMidpoint.x=g.smoothMidpoint.x*.72+midpoint.x*.28;
+ g.smoothMidpoint.y=g.smoothMidpoint.y*.72+midpoint.y*.28;
+ g.smoothAngle+=normalAngle(angle-g.smoothAngle)*.28;
  if(mode==="camera"){
-  const z=clamp(1/ratio,.94,1.06);if(Math.abs(z-1)>.0008)zoomSpace(z);
-  const dx=mid.x-prev.mid.x,dy=mid.y-prev.mid.y;if(Math.abs(dx)+Math.abs(dy)>.00012)panSpace(dx*1.65,dy*1.65);
-  const turn=normalAngle(angle-prev.angle);if(Math.abs(turn)>.004)orbitSpace(turn*30,0);
- }else if(space.selected){
-  space.selected.scale.setScalar(clamp(space.selected.scale.x*clamp(ratio,.94,1.06),.12,7));
-  const turn=normalAngle(angle-prev.angle);if(Math.abs(turn)>.004)space.selected.rotation.y+=turn;
- }else{const z=clamp(1/ratio,.94,1.06);if(Math.abs(z-1)>.0008)zoomSpace(z);}
- twoHandGesture={mode,span,mid,angle};return true;
+  const zoomRatio=clamp(g.smoothSpan/g.span,.62,1.75);
+  const desiredDistance=clamp(g.baseDistance/zoomRatio,2.8,30);
+  const dx=g.smoothMidpoint.x-g.midpoint.x,dy=g.smoothMidpoint.y-g.midpoint.y;
+  const panScale=g.baseDistance*1.65;
+  const target=g.baseTarget.clone()
+   .add(g.baseRight.clone().multiplyScalar(-dx*panScale))
+   .add(g.flatForward.clone().multiplyScalar(dy*panScale));
+  target.x=clamp(target.x,-14,14);target.z=clamp(target.z,-14,14);
+  const sphericalState=new space.THREE.Spherical().setFromVector3(g.baseOffset.clone());
+  sphericalState.theta-=normalAngle(g.smoothAngle-g.angle)*.8;
+  const direction=new space.THREE.Vector3().setFromSpherical(sphericalState).normalize();
+  space.target.copy(target);
+  space.camera.position.copy(target.clone().add(direction.multiplyScalar(desiredDistance)));
+  space.camera.lookAt(target);
+ }else if(g.part&&space.selected===g.part){
+  g.part.scale.setScalar(clamp(g.partScale*(g.smoothSpan/g.span),.16,7));
+  g.part.rotation.y=g.partRotation+normalAngle(g.smoothAngle-g.angle);
+ }
+ return true;
 }
 function detectHands(now){
  if(!cameraVideo||!landmarker||cameraVideo.readyState<2||!cameraVideo.videoWidth){handRaf=requestAnimationFrame(detectHands);return;}
@@ -283,20 +348,28 @@ function detectHands(now){
   drawHandOverlay(hands);
   if(activeTab==="creator"&&hands.length>=2&&updateTwoHandControls(hands)){
    $("thursdayHandCursor").classList.remove("visible","pinched");
-   setHandStatus(twoHandGesture?.mode==="scale"?"TWO-HAND PINCH · SCALE / ROTATE PART":"TWO HANDS · SPREAD TO ZOOM IN · SQUEEZE TO ZOOM OUT · MOVE TO PAN","live");
+   setHandStatus(twoHandGesture?.mode==="scale"?"TWO-HAND PINCH · SCALE / ROTATE SELECTED PART":"TWO OPEN HANDS · SPREAD TO ZOOM · MOVE TO PAN","live");
    handRaf=requestAnimationFrame(detectHands);return;
   }
   twoHandGesture=null;
-  if(!hands.length){finishHandGesture();handPinching=false;smoothedHand=null;$("thursdayHandCursor").classList.remove("visible","pinched");setHandStatus("CAMERA ON · NO HANDS IN FRAME","live");}
-  else{
+  if(!hands.length){
+   finishHandGesture();handPinching=false;smoothedHand=null;
+   $("thursdayHandCursor").classList.remove("visible","pinched");
+   setHandStatus("CAMERA ON · NO HANDS IN FRAME","live");
+  }else{
    const candidates=hands.slice(0,2).map(hand=>({hand,ratio:pinchRatio(hand)}));
-   const active=candidates.find(item=>item.ratio<(handPinching?.50:.36))||candidates[0],hand=active.hand,ratio=active.ratio,next=handPinching?ratio<.50:ratio<.36;
-   const point=next?{x:(hand[4].x+hand[8].x)/2,y:(hand[4].y+hand[8].y)/2}:hand[8],raw={x:(1-point.x)*innerWidth,y:point.y*innerHeight};
+   const active=candidates.find(item=>item.ratio<(handPinching?.50:.36))||candidates[0];
+   const hand=active.hand,ratio=active.ratio,next=handPinching?ratio<.50:ratio<.36;
+   const point=next?{x:(hand[4].x+hand[8].x)/2,y:(hand[4].y+hand[8].y)/2}:hand[8];
+   const raw={x:(1-point.x)*innerWidth,y:point.y*innerHeight};
    smoothedHand=smoothedHand?{x:smoothedHand.x*.62+raw.x*.38,y:smoothedHand.y*.62+raw.y*.38}:raw;
-   const x=smoothedHand.x,y=smoothedHand.y,c=$("thursdayHandCursor");c.style.transform="translate3d("+Math.round(x)+"px,"+Math.round(y)+"px,0)";c.classList.add("visible");
-   if(next&&!handPinching)beginHandGesture(x,y);else if(next&&handPinching)moveHandGesture(x,y);else if(!next&&handPinching)finishHandGesture();
+   const x=smoothedHand.x,y=smoothedHand.y,c=$("thursdayHandCursor");
+   c.style.transform="translate3d("+Math.round(x)+"px,"+Math.round(y)+"px,0)";c.classList.add("visible");
+   if(next&&!handPinching)beginHandGesture(x,y);
+   else if(next&&handPinching)moveHandGesture(x,y);
+   else if(!next&&handPinching)finishHandGesture();
    handPinching=next;c.classList.toggle("pinched",next);
-   setHandStatus(hands.length===2?(next?"ONE-HAND PINCH · SELECT / PLACE":"2 HANDS DETECTED · SPREAD TO ZOOM"):(next?"PINCH · GRAB / DRAG / DROP":"1 HAND DETECTED · SHOW SECOND HAND TO ZOOM"),"live");
+   setHandStatus(hands.length===2?(next?"ONE-HAND PINCH · SELECT / PLACE":"2 HANDS DETECTED · PINCH TO SCALE OR SPREAD TO ZOOM"):(next?"PINCH · GRAB / DRAG / DROP":"1 HAND DETECTED · SHOW SECOND HAND TO ZOOM"),"live");
   }
  }catch(e){setHandStatus("TRACKING ERROR · "+(e.message||"TRY AGAIN"),"error");}
  handRaf=requestAnimationFrame(detectHands);
@@ -538,9 +611,9 @@ function restoreProject(payload){
  selectPart(null);refreshPartCount();setCreateStatus("PROJECT LOADED FROM SUPABASE");
 }
 function installHotkeys(){addEventListener("keydown",e=>{if(e.key==="Escape"&&!panel.hidden)closePanel();});}
-build();installHotkeys();window.THURSDAY_HANDS={handleVoiceCommand,appendAssistantReply,open:openPanel,close:closePanel,showTab,stopCamera,stopVoice,saveProject};
+build();installHotkeys();window.THURSDAY_HANDS={handleVoiceCommand,appendAssistantReply,open:openPanel,close:closePanel,showTab,stopCamera,stopVoice,saveProject,syncVoiceUi};syncVoiceUi();
 // Try to start the microphone on page entry. Browsers that require a manual gesture keep a fallback button.
-window.setTimeout(()=>{if(!voiceActive&&!voiceStarting)startVoice();},700);
+// Voice starts only after the user activates the floating globe or microphone.
 window.addEventListener("thursday:unlocked",()=>loadWriting());
 window.addEventListener("pagehide",()=>{stopCamera();stopVoice();if(space?.raf)cancelAnimationFrame(space.raf);},{once:true});
 })();
