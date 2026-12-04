@@ -178,3 +178,6 @@ html body .thursday-standby .thursday-centre-orb.canvas-ready .thursday-orb-core
 html body .thursday-standby .thursday-centre-orb.canvas-ready .thursday-orb-glint{opacity:0!important;visibility:hidden!important}
 html body .thursday-standby .thursday-standby-state{top:calc(47% + min(28vh,170px))!important}
 @media(max-width:700px){html body .thursday-standby .thursday-centre-orb{width:min(80vw,55vh)!important;height:min(80vw,55vh)!important}.thursday-hand-preview.in-creator{width:min(150px,34vw)!important}}
+
+.thursday-voice-caption{position:absolute;left:22px;right:22px;bottom:18px;z-index:25;padding:12px 15px;border:1px solid rgba(103,221,245,.22);border-radius:12px;background:rgba(3,13,23,.86);color:#d9f7ff;font:500 12px/1.55 "DM Sans",sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.24);backdrop-filter:blur(12px);max-height:22vh;overflow:auto}
+.thursday-voice-caption[hidden]{display:none!important}
