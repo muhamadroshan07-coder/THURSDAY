@@ -619,7 +619,7 @@
   }
 
   window.THURSDAY_CALENDAR = {
-    open:() => document.querySelector('.rail-link[data-view="calendar"]')?.click(),
+    open:() => window.THURSDAY_CALENDAR?.openFullScreen?.(),
     openFullScreen:async() => {const ok=await showCalendar(true);if(ok){$("calendarView").classList.add("is-fullscreen");$("calendarExitFullscreen").hidden=false;}return !!ok;},
     exitFullScreen:() => {$("calendarView").classList.remove("is-fullscreen");$("calendarExitFullscreen").hidden=true;},
     refresh:async() => {state.events=await CalendarStore.list();render();return state.events;},
