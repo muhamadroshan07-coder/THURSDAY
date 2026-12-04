@@ -1120,6 +1120,8 @@ async function sendMessage(content){
   if(!content||busy)return;
   const command=content.trim();
   if (voiceSessionActive) updateVoiceTranscript(command,"SENDING");
+  const handCommandReply = window.THURSDAY_HANDS?.handleVoiceCommand?.(command);
+  if (handCommandReply) { addMessage("assistant", handCommandReply); if (speakingEnabled) speakText(handCommandReply); return; }
   const requestedStyle=detectReplyStyleCommand(command);
   if(requestedStyle){
     const isTaskRequest=/\b(?:read|summari[sz]e|review|explain|describe|open|search|find|show|tell|what|identify|compare|translate|write|create|check)\b/i.test(command);
