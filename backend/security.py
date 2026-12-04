@@ -69,7 +69,7 @@ def _allowed_origins() -> set[str]:
 
 
 def _connect_sources() -> str:
-    origins = ["'self'", "https://*.supabase.co", "wss://*.supabase.co", "https://storage.googleapis.com"]
+    origins = ["'self'", "https://*.supabase.co", "wss://*.supabase.co", "https://storage.googleapis.com", "https://cdn.jsdelivr.net"]
     raw = os.getenv("SUPABASE_URL", "").strip()
     if raw:
         parsed = urlsplit(raw)
