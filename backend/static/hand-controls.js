@@ -265,7 +265,7 @@ async function handleVoiceCommand(value){
  if(/^(?:open|show)\s+(?:the\s+)?study(?:\s+mode)?$/.test(clean)){openPanel();showTab("study");return "Opening Study Mode and your lesson tracker.";}
  if(/^(?:(?:open|show|view|go to)\s+)?(?:the\s+)?(?:calendar|my calendar|full calendar)$/.test(clean)){closePanel();await window.THURSDAY_CALENDAR?.openFullScreen?.();return "Opening your full calendar.";}
  if(/^(?:open|show)\s+(?:my\s+)?(?:chat\s+)?history$/.test(clean)){openPanel();showTab("history");return "Opening your private chat history.";}
- if(hasWake){openPanel();showTab("assistant");return "I'm awake. What would you like to do?";}
+ if(hasWake&&clean===""){return null;}
  return null;
 }
 async function handleRecognisedSpeech(text){
@@ -285,8 +285,8 @@ function showVoiceCaption(text){
  caption.hidden=!String(text||"").trim();
 }
 function appendAssistantReply(text){
- if(!panel||panel.hidden)return;
- if(activeTab==="assistant")appendChat("assistant",text);
+ if(!panel)return;
+ if(!panel.hidden&&activeTab==="assistant")appendChat("assistant",text);
  else showVoiceCaption(text);
 }
 function normaliseSpokenText(value){return String(value||"").toLowerCase().replace(/[^a-z0-9\s']/g," ").replace(/\s+/g," ").trim();}
@@ -637,6 +637,45 @@ function makePart(type){
 }
 function addPart(type){if(!spaceReady){return initSpace().then(()=>makePart(type)).catch(e=>{setCreateStatus(e.message);return null;});}return makePart(type);}
 async function addPartAt(type,x,y){const part=await addPart(type);if(!part||!spaceReady)return;const p=pointerToBoard(x,y);if(p){part.position.x=clamp(p.x,-3,3);part.position.z=clamp(p.z,-1.55,1.55);selectPart(part);}setCreateStatus("PLACED "+String(type).toUpperCase()+" ON THE WORKBENCH");}
+
+async function addVisualReference(item,index=0){
+ if(!item||typeof item.url!=="string"||!/^https:\/\//i.test(item.url))return null;
+ if(!spaceReady)await initSpace();
+ const T=space.THREE,g=new T.Group();
+ const frameMat=new T.MeshBasicMaterial({color:0x4bdfff,transparent:true,opacity:.9});
+ const glowMat=new T.MeshBasicMaterial({color:0x42cfff,transparent:true,opacity:.14,side:T.DoubleSide,depthWrite:false});
+ const loader=new T.TextureLoader();loader.setCrossOrigin("anonymous");
+ let texture=null;
+ try{texture=await new Promise((resolve,reject)=>loader.load(item.url,resolve,undefined,reject));}catch(_){texture=null;}
+ const fallbackCanvas=document.createElement("canvas");fallbackCanvas.width=512;fallbackCanvas.height=320;
+ const ctx=fallbackCanvas.getContext("2d");
+ const gradient=ctx.createLinearGradient(0,0,512,320);gradient.addColorStop(0,"#0b5270");gradient.addColorStop(.55,"#071c35");gradient.addColorStop(1,"#03101d");
+ ctx.fillStyle=gradient;ctx.fillRect(0,0,512,320);ctx.strokeStyle="#63eaff";ctx.lineWidth=3;ctx.strokeRect(12,12,488,296);
+ ctx.fillStyle="#c5faff";ctx.textAlign="center";ctx.font="bold 25px Arial";ctx.fillText("VISUAL REFERENCE",256,145);
+ ctx.font="18px Arial";ctx.fillText("IMAGE PREVIEW UNAVAILABLE",256,183);
+ const map=texture||new T.CanvasTexture(fallbackCanvas);map.colorSpace=T.SRGBColorSpace;
+ const material=new T.MeshBasicMaterial({map,transparent:true,side:T.DoubleSide,depthWrite:false});
+ const image=new T.Mesh(new T.PlaneGeometry(1.75,1.08),material);image.position.y=1.15;g.add(image);
+ const border=new T.LineSegments(new T.EdgesGeometry(new T.PlaneGeometry(1.8,1.13)),frameMat);border.position.y=1.15;g.add(border);
+ const aura=new T.Mesh(new T.PlaneGeometry(1.96,1.28),glowMat);aura.position.set(0,1.15,-.012);g.add(aura);
+ const pedestal=new T.Mesh(new T.CylinderGeometry(.52,.72,.055,48),new T.MeshBasicMaterial({color:0x20cfff,transparent:true,opacity:.25,wireframe:true}));pedestal.position.y=.10;g.add(pedestal);
+ const title=String(item.description||"WEB IMAGE REFERENCE").replace(/\s+/g," ").slice(0,70);
+ const label=createLabel(T,title||"WEB IMAGE REFERENCE");label.position.set(0,1.88,0);label.scale.set(2.3,.38,1);g.add(label);
+ g.userData.kind="image-reference";g.userData.id="visual-"+Date.now()+"-"+index;
+ g.userData.imageUrl=item.url;g.userData.description=title;g.userData.sourceUrl=String(item.sourceUrl||"").slice(0,1200);
+ g.position.set(clamp((space.parts.length%3-1)*2.0,-2.6,2.6),0,clamp((Math.floor(space.parts.length/3)%2===0?-.65:.75),-1.3,1.3));
+ space.scene.add(g);space.parts.push(g);spaceParts=space.parts;selectPart(g);refreshPartCount();return g;
+}
+async function showVisualSearchResults(items,status){
+ openPanel();showTab("creator");
+ const list=Array.isArray(items)?items.slice(0,4):[];
+ if(!list.length){setCreateStatus(String(status||"NO VISUAL REFERENCES FOUND"));return;}
+ setCreateStatus("IMPORTING "+list.length+" HOLOGRAPHIC VISUAL REFERENCE"+(list.length===1?"":"S")+"…");
+ let added=0;
+ for(let i=0;i<list.length;i++){try{if(await addVisualReference(list[i],i))added++;}catch(_){}}
+ setCreateStatus(added?"IMPORTED "+added+" HOLOGRAPHIC REFERENCE"+(added===1?"":"S")+" · SAVE PROJECT TO KEEP THEM":"NO IMAGE COULD BE RENDERED · CHECK IMAGE SOURCE ACCESS");
+}
+
 function selectPart(group){if(!space)return;space.parts.forEach(p=>p.traverse(o=>{if(o.material&&o.userData.partOutline)o.material.opacity=.2;}));space.selected=group;spaceSelected=group;if(group){group.traverse(o=>{if(o.isMesh&&o.material&&o.material.emissive)o.material.emissiveIntensity=.95;});}if($("thursdayDeletePart"))$("thursdayDeletePart").disabled=!group;}
 function refreshPartCount(){if($("thursdayPartCount"))$("thursdayPartCount").textContent=space.parts.length+" COMPONENT"+(space.parts.length===1?"":"S");}
 function removeSelectedPart(){if(!space?.selected)return;const p=space.selected;space.scene.remove(p);space.parts=space.parts.filter(x=>x!==p);space.selected=null;spaceSelected=null;refreshPartCount();if($("thursdayDeletePart"))$("thursdayDeletePart").disabled=true;}
@@ -668,7 +707,7 @@ function spacePointerUp(){spaceDrag=false;spacePointer=null;}
 function spaceHandDown(x,y){spacePointerDown(x,y);}
 function spaceHandMove(x,y){spacePointerMove(x,y);}
 function spaceHandUp(){spacePointerUp();}
-function serialiseProject(){return {kind:"thursday-create-space-v1",title:$("thursdayProjectTitle").value.trim()||"Untitled prototype",components:space.parts.map(p=>({type:p.userData.kind,id:p.userData.id,position:{x:p.position.x,y:p.position.y,z:p.position.z},rotation:{x:p.rotation.x,y:p.rotation.y,z:p.rotation.z},scale:{x:p.scale.x,y:p.scale.y,z:p.scale.z}})),updatedAt:new Date().toISOString()};}
+function serialiseProject(){return {kind:"thursday-create-space-v1",title:$("thursdayProjectTitle").value.trim()||"Untitled prototype",components:space.parts.map(p=>({type:p.userData.kind,id:p.userData.id,imageUrl:p.userData.imageUrl||null,description:p.userData.description||null,sourceUrl:p.userData.sourceUrl||null,position:{x:p.position.x,y:p.position.y,z:p.position.z},rotation:{x:p.rotation.x,y:p.rotation.y,z:p.rotation.z},scale:{x:p.scale.x,y:p.scale.y,z:p.scale.z}})),updatedAt:new Date().toISOString()};}
 async function saveProject(){
  try{if(!spaceReady)await initSpace();const payload=serialiseProject(),key=PROJECT_PREFIX+slug(payload.title)+"-"+(payload.components.length?"active":"empty");
   await saveWorkspaceRecord(key,payload);setCreateStatus("SAVED TO SUPABASE · "+payload.components.length+" COMPONENTS");
@@ -688,11 +727,11 @@ function restoreProject(payload){
  if(!spaceReady||payload?.kind!=="thursday-create-space-v1")return;
  space.parts.forEach(p=>space.scene.remove(p));space.parts=[];space.selected=null;
  $("thursdayProjectTitle").value=payload.title||"Untitled prototype";
- (payload.components||[]).forEach(item=>{const p=makePart(item.type);p.userData.id=item.id||p.userData.id;if(item.position)p.position.set(item.position.x,item.position.y,item.position.z);if(item.rotation)p.rotation.set(item.rotation.x,item.rotation.y,item.rotation.z);if(item.scale)p.scale.set(item.scale.x,item.scale.y,item.scale.z);});
+ for(const item of (payload.components||[])){const p=item.type==="image-reference"&&item.imageUrl?await addVisualReference({url:item.imageUrl,description:item.description,sourceUrl:item.sourceUrl},space.parts.length):makePart(item.type);if(!p)continue;p.userData.id=item.id||p.userData.id;if(item.position)p.position.set(item.position.x,item.position.y,item.position.z);if(item.rotation)p.rotation.set(item.rotation.x,item.rotation.y,item.rotation.z);if(item.scale)p.scale.set(item.scale.x,item.scale.y,item.scale.z);}
  selectPart(null);refreshPartCount();setCreateStatus("PROJECT LOADED FROM SUPABASE");
 }
 function installHotkeys(){addEventListener("keydown",e=>{if(e.key==="Escape"&&!panel.hidden)closePanel();});}
-build();installHotkeys();window.THURSDAY_HANDS={handleVoiceCommand,appendAssistantReply,open:openPanel,close:closePanel,showTab,stopCamera,stopVoice,saveProject,syncVoiceUi};syncVoiceUi();
+build();installHotkeys();window.THURSDAY_HANDS={handleVoiceCommand,appendAssistantReply,open:openPanel,close:closePanel,showTab,stopCamera,stopVoice,saveProject,syncVoiceUi,showVisualSearchResults};syncVoiceUi();
 // Try to start the microphone on page entry. Browsers that require a manual gesture keep a fallback button.
 // Voice starts only after the user activates the floating globe or microphone.
 window.addEventListener("thursday:unlocked",()=>loadWriting());
