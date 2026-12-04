@@ -687,11 +687,12 @@ Deno.serve(async (request: Request) => {
   const configuredPassword = Deno.env.get("THURSDAY_PASSWORD") || "";
   const signingKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
   const sessionToken = request.headers.get("x-thursday-session") || "";
-  const privateActions = new Set(["history-list", "history-messages"]);
+  const privateActions = new Set(["private-status", "history-list", "history-messages"]);
   if (privateActions.has(String(body.action)) &&
       (!configuredPassword || !signingKey || !await validSessionToken(sessionToken, userId, signingKey))) {
     return respond({ ok: false, error: "Private chat history is locked. Unlock it with your THURSDAY password." }, 401, origin);
   }
+  if (body.action === "private-status") return respond({ ok: true, private: true }, 200, origin);
   if (body.action === "history-list") {
     try {
       const baseUrl = (Deno.env.get("SUPABASE_URL") || "").replace(/\\/$/, "");
