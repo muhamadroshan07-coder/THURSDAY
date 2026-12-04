@@ -26,6 +26,7 @@ let pendingExternalVoiceStart = launchParams.get("launchVoice") === "1";
 let pendingBrowserInspection = null;
 let speakingEnabled = true, voiceSessionActive = false, recognition = null, listening = false;
 let latestVoicePhrase = "", recognitionStarting = false, lastVoiceSubmissionAt = 0, activeSpeechText = "";
+let clapStream=null,clapContext=null,clapAnalyser=null,clapFrame=0,clapFirstAt=0,clapCooldownUntil=0;
 function updateVoiceTranscript(text, label = "LISTENING") {
   const panel = $("voiceTranscript");
   if (!panel) return;
@@ -617,6 +618,7 @@ function voiceQualityScore(voice,style){
   else if(target==="en-US"){if(/^en-US/i.test(lang))score+=120;else if(/^en/i.test(lang))score+=25;}
   else {if(/^en-IN/i.test(lang))score+=120;else if(/^en/i.test(lang))score+=45;}
   if(/natural|neural|premium|enhanced/.test(name))score+=45;
+  if(/\b(male|david|daniel|alex|fred|arthur|ryan|guy|mark|george|james|tom)\b/.test(name))score+=32;
   if(/google|microsoft|samantha|aria|jenny|sonia|priya|zira/.test(name))score+=20;
   if(/compact|espeak|festival|robot|novelty/.test(name))score-=100;
   if(voice.default)score+=2;
@@ -1197,7 +1199,7 @@ async function sendMessage(content){
         reply="I couldn't add that calendar block: "+(result.error||"please check the date and time")+".";
       }
     }
-    messages.push({role:"assistant",content:reply});const assistantRow=addMessage("assistant",reply);refreshCount();
+    messages.push({role:"assistant",content:reply});const assistantRow=addMessage("assistant",reply);window.THURSDAY_HANDS?.appendAssistantReply?.(reply);refreshCount();
     if(inspectionAction)renderInspectionAction(assistantRow,inspectionAction);
     if(activeTabInspectionAction)renderActiveTabInspectionAction(assistantRow);
     if(websiteAction)renderWebsiteAction(assistantRow,websiteAction);
@@ -1224,8 +1226,44 @@ function resumeVoice(allowDuringSpeech=false){
   if("speechSynthesis" in window&&window.speechSynthesis.speaking&&!allowDuringSpeech)return;
   try{recognitionStarting=true;recognition.start();}catch(error){recognitionStarting=false;if(error?.name==="InvalidStateError")window.setTimeout(()=>resumeVoice(allowDuringSpeech),300);}
 }
+function stopClapDetector(){
+  if(clapFrame)cancelAnimationFrame(clapFrame);clapFrame=0;
+  if(clapStream){clapStream.getTracks().forEach(track=>track.stop());clapStream=null;}
+  if(clapContext){try{clapContext.close();}catch(_){}clapContext=null;}
+  clapAnalyser=null;clapFirstAt=0;
+}
+function startClapDetector(stream){
+  stopClapDetector();clapStream=stream;
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    clapContext=new AC();clapAnalyser=clapContext.createAnalyser();clapAnalyser.fftSize=1024;clapAnalyser.smoothingTimeConstant=0;
+    clapContext.createMediaStreamSource(stream).connect(clapAnalyser);
+    const samples=new Uint8Array(clapAnalyser.fftSize),freq=new Uint8Array(clapAnalyser.frequencyBinCount);
+    let previousRms=0,lastImpulse=0;
+    const tick=()=>{
+      if(!voiceSessionActive||!clapAnalyser){clapFrame=0;return;}
+      clapAnalyser.getByteTimeDomainData(samples);clapAnalyser.getByteFrequencyData(freq);
+      let energy=0;for(let i=0;i<samples.length;i++){const v=(samples[i]-128)/128;energy+=v*v;}
+      const rms=Math.sqrt(energy/samples.length);let high=0,total=0;
+      for(let i=5;i<freq.length;i++){total+=freq[i];if(i>35)high+=freq[i];}
+      const ratio=high/Math.max(1,total),now=performance.now();
+      const impulse=rms>.20&&ratio>.48&&rms>previousRms*1.65&&now-lastImpulse>180;
+      if(impulse&&now>clapCooldownUntil){
+        lastImpulse=now;
+        if(clapFirstAt&&now-clapFirstAt>=230&&now-clapFirstAt<=780){
+          clapFirstAt=0;clapCooldownUntil=now+1800;
+          window.dispatchEvent(new CustomEvent("thursday:double-clap"));
+        }else clapFirstAt=now;
+      }
+      if(clapFirstAt&&now-clapFirstAt>850)clapFirstAt=0;
+      previousRms=previousRms*.55+rms*.45;clapFrame=requestAnimationFrame(tick);
+    };
+    if(clapContext.state==="suspended")clapContext.resume().catch(()=>{});
+    clapFrame=requestAnimationFrame(tick);
+  }catch(_){stopClapDetector();}
+}
 function stopVoice(){
-  voiceSessionActive=false;notifyThursdayVoiceState();
+  voiceSessionActive=false;notifyThursdayVoiceState();stopClapDetector();
   if(listening){try{recognition.stop();}catch(_){}}
   stopSpeech();
   if($("micButton")){$("micButton").classList.remove("listening","session-active");$("micButton").setAttribute("aria-pressed","false");$("micButton").querySelector(".mic-label").textContent="START VOICE SESSION";}
@@ -1250,11 +1288,10 @@ async function toggleVoice(){
   try{
     // Request microphone permission directly from the user's click, then release
     // the temporary stream; SpeechRecognition opens its own audio capture.
-    if(navigator.mediaDevices?.getUserMedia){
-      const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-      stream.getTracks().forEach(track=>track.stop());
-    }
-    if(!voiceSessionActive)return;
+    if(!navigator.mediaDevices?.getUserMedia)throw new Error("Microphone capture is unavailable.");
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false}});
+    if(!voiceSessionActive){stream.getTracks().forEach(track=>track.stop());return;}
+    startClapDetector(stream);
     $("micHint").textContent="MICROPHONE READY · STARTING VOICE RECOGNITION…";
     recognition.start();
   }catch(error){
