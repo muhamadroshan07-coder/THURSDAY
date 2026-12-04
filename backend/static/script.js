@@ -1426,20 +1426,20 @@ restoreProviderPreference();
 $("providerSelect").addEventListener("change",saveProviderPreference);
 $("modelSelect").addEventListener("change",saveModelPreference);
 syncModelControl();
-async function initSupabase(){
-  const gatedClient=await (window.THURSDAY_AUTH_READY||Promise.resolve(null));
-  if(!gatedClient){
-    $("supabaseStatus").textContent="LOCKED";
-    $("supabaseDetail").textContent="Enter your THURSDAY password to open this workspace.";
+async async function initSupabase(){
+  const cloudClient=await (window.THURSDAY_AUTH_READY||Promise.resolve(null));
+  if(!cloudClient){
+    $("supabaseStatus").textContent="OFFLINE";
+    $("supabaseDetail").textContent="Connect to the internet and reload THURSDAY.";
     window.THURSDAY_SUPABASE_READY=Promise.resolve(null);
     return null;
   }
-  supabaseClient=gatedClient;
+  supabaseClient=cloudClient;
   window.THURSDAY_SUPABASE_CLIENT=supabaseClient;
   window.THURSDAY_SUPABASE_READY=Promise.resolve(supabaseClient);
   $("supabaseStatus").textContent="CONNECTED";
-  $("supabaseDetail").textContent="Password-authenticated THURSDAY session. Cloud requests require a valid server-issued session.";
-  $("railConnectionText").textContent="SECURE CLOUD SESSION";
+  $("supabaseDetail").textContent="Supabase cloud session active. Private records require an additional password unlock.";
+  $("railConnectionText").textContent="SUPABASE CLOUD SESSION";
   return supabaseClient;
 }
 let welcomeSpokenForUnlock=false;
