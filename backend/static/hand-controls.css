@@ -89,3 +89,11 @@ body.thursday-panel-open .app-shell{pointer-events:none}
 @keyframes thursdayOrbGlint{0%,100%{opacity:.35;transform:translate(39px,-32px)}50%{opacity:1;transform:translate(33px,-38px)}}
 @media(max-width:600px){.thursday-centre-orb{width:102px;height:102px}.thursday-orb-core{width:57px;height:57px}.thursday-standby-brand{top:calc(50% - 150px)}.thursday-standby-state{top:calc(50% + 83px)}}
 @media(prefers-reduced-motion:reduce){.thursday-orb-aura,.thursday-orb-ring-one,.thursday-orb-ring-two,.thursday-orb-core,.thursday-orb-glint{animation:none!important}}
+
+/* Creator takes the full browser viewport when opened by voice or tab. */
+body.thursday-creator-fullscreen .thursday-hand-panel{inset:0!important;top:0!important;right:0!important;left:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;max-height:100vh!important;max-height:100dvh!important;border-radius:0!important;border:0!important;display:flex!important}
+body.thursday-creator-fullscreen .thursday-hand-titlebar,body.thursday-creator-fullscreen .thursday-hand-tabs,body.thursday-creator-fullscreen .thursday-hand-footer{flex:none}
+body.thursday-creator-fullscreen .thursday-create-pane{display:flex;flex:1;min-height:0;flex-direction:column;overflow:auto;padding:12px 18px 10px}
+body.thursday-creator-fullscreen .thursday-create-head,body.thursday-creator-fullscreen .thursday-create-palette,body.thursday-creator-fullscreen .thursday-create-toolbar{flex:none}
+body.thursday-creator-fullscreen .thursday-create-stage{flex:1;min-height:42vh;height:auto;margin-top:10px}
+@media(max-width:700px){body.thursday-creator-fullscreen .thursday-create-stage{min-height:38vh}}
