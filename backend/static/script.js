@@ -1132,6 +1132,18 @@ function buildRequestMessages(){
   }
   return selected;
 }
+
+async function getWeatherLocationForRequest(command){
+ if(!/\b(weather|forecast|rain(?:fall)?|temperature|humidity|wind conditions)\b/i.test(command))return null;
+ if(/\b(?:in|at|near)\s+[a-z][a-z\s,.'-]{1,45}\b/i.test(command))return null;
+ if(!navigator.geolocation?.getCurrentPosition)return null;
+ return await new Promise(resolve=>{
+  navigator.geolocation.getCurrentPosition(position=>{
+   resolve({latitude:position.coords.latitude,longitude:position.coords.longitude,name:"Current location",timeZone:Intl.DateTimeFormat().resolvedOptions().timeZone||"auto"});
+  },()=>resolve(null),{enableHighAccuracy:false,timeout:7000,maximumAge:300000});
+ });
+}
+
 async function sendMessage(content){
   if(!content||busy)return;
   const command=content.trim();
@@ -1171,7 +1183,8 @@ async function sendMessage(content){
   const waiting=addMessage("assistant","Thinking…");
   try{
     const calendarContext=await getCalendarContext();
-    const {data,error}=await supabaseClient.functions.invoke("thursday-ai",{
+    const weatherLocation=await getWeatherLocationForRequest(content);
+    const {data,error}=await supabaseClient.functions.invoke("thursday-ai",{body:{action:"chat",provider,model,language,spokenAnswer:voiceSessionActive,weatherLocation,imageSearch:/\b(?:image|images|photo|photos|picture|pictures|hologram|holographic)\b/i.test(content),messages:buildRequestMessages(),calendarContext,datasetContext:uploadedDatasets.map(({fileName,summary})=>({fileName,summary})),browserInspection:pendingBrowserInspection},headers:window.THURSDAY_AUTH_HEADERS?.()||{}});
       body:{action:"chat",provider,model,language:replyStyle,sessionId:conversationSessionId,messages:buildRequestMessages(),calendarContext,datasetContext:uploadedDatasets.map(({fileName,summary})=>({fileName,summary})),browserInspection:pendingBrowserInspection},
       headers:window.THURSDAY_AUTH_HEADERS?.()||{}
     });
@@ -1185,6 +1198,7 @@ async function sendMessage(content){
     waiting.remove();
     if(data.sessionId){conversationSessionId=data.sessionId;sessionStorage.setItem("thursdayConversationSessionId",conversationSessionId);}
     let reply=String(data.reply||"The provider returned an empty response.");
+    if(Array.isArray(data.imageResults)&&data.imageResults.length){window.THURSDAY_HANDS?.showVisualSearchResults?.(data.imageResults,data.imageSearchStatus||"IMAGE SEARCH COMPLETE");}else if(data.imageSearchStatus){window.THURSDAY_HANDS?.showVisualSearchResults?.([],data.imageSearchStatus);}
     const activeTabInspectionAction=parseActiveTabInspectionAction(reply);
     const inspectionAction=activeTabInspectionAction?null:parseInspectionAction(reply);
     if(inspectionAction)reply=inspectionAction.cleanReply||"Click below to inspect the website, Boss.";
