@@ -361,7 +361,7 @@
   }
 
   async function showCalendar(visible) {
-    if (visible && !await window.THURSDAY_REQUIRE_PRIVATE?.()) return;
+    if (visible && !await window.THURSDAY_REQUIRE_PRIVATE?.()) return false;
     $("calendarView").hidden = !visible;
     if (visible) {
       state.events = (await CalendarStore.list()).filter(event =>
@@ -372,11 +372,13 @@
       document.querySelector(".context-rail")?.setAttribute("hidden","");
       document.querySelector(".main-view")?.classList.add("calendar-main-view");
       render();
+      return true;
     } else {
       $("heroView").hidden = false;
       $("conversationView").hidden = false;
       document.querySelector(".context-rail")?.removeAttribute("hidden");
       document.querySelector(".main-view")?.classList.remove("calendar-main-view");
+      return true;
     }
   }
 
@@ -600,6 +602,7 @@
     $("calendarModal").addEventListener("click",event => {if(event.target === $("calendarModal"))closeForm();});
     $("calendarReminderButton").addEventListener("click",enableReminders);
     $("calendarExportButton").addEventListener("click",exportCalendar);
+    $("calendarExitFullscreen").addEventListener("click",()=>window.THURSDAY_CALENDAR?.exitFullScreen?.());
     document.addEventListener("keydown",event => {if(event.key==="Escape" && !$("calendarModal").hidden)closeForm();});
     document.querySelectorAll('.rail-link[data-view]').forEach(button => {
       button.addEventListener("click",() => showCalendar(button.dataset.view === "calendar"));
@@ -617,6 +620,8 @@
 
   window.THURSDAY_CALENDAR = {
     open:() => document.querySelector('.rail-link[data-view="calendar"]')?.click(),
+    openFullScreen:async() => {const ok=await showCalendar(true);if(ok){$("calendarView").classList.add("is-fullscreen");$("calendarExitFullscreen").hidden=false;}return !!ok;},
+    exitFullScreen:() => {$("calendarView").classList.remove("is-fullscreen");$("calendarExitFullscreen").hidden=true;},
     refresh:async() => {state.events=await CalendarStore.list();render();return state.events;},
     getEvents:() => sortedEvents(state.events).map(event=>({...event})),
     focusDate:(value) => {
