@@ -50,3 +50,15 @@
 body.thursday-panel-open .app-shell .rail,body.thursday-panel-open .app-shell .main-view{visibility:hidden!important}
 body.thursday-panel-open .app-shell{pointer-events:none}
 @media(max-width:640px){.thursday-hand-panel{top:3vh;right:3vw;width:94vw;max-height:94vh}.thursday-side-chat{max-height:44vh}.thursday-create-stage{height:255px}.thursday-hand-tabs button{min-width:65px;font-size:7px}}
+
+.thursday-hand-tabs{overflow-x:auto;scrollbar-width:thin}.thursday-hand-tabs button{white-space:nowrap}
+.thursday-study-form{display:grid;grid-template-columns:1fr 1fr 92px auto;gap:7px;margin:12px 0}
+.thursday-study-form input{min-width:0;padding:9px;border:1px solid rgba(104,205,220,.2);border-radius:7px;background:rgba(255,255,255,.04);color:#d7f8fb;font-size:10px}
+.thursday-study-form button,.thursday-calendar-pane .thursday-create-head button,.thursday-history-pane .thursday-create-head button{padding:9px 11px;border:1px solid rgba(94,222,231,.28);border-radius:7px;background:rgba(19,104,122,.22);color:#c5f8fb;font-size:8px;cursor:pointer}
+.thursday-study-summary{margin:10px 0;color:#85dce4;font-size:9px;letter-spacing:1px}
+.thursday-study-list{display:flex;flex-direction:column;gap:7px;max-height:42vh;overflow:auto}
+.thursday-study-item{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid rgba(100,190,210,.16);border-radius:8px;background:rgba(255,255,255,.025)}
+.thursday-study-item strong{flex:1;color:#d8faff;font-size:10px}.thursday-study-item span{color:#82aeb8;font-size:8px}
+.thursday-study-item button{padding:7px;border:1px solid rgba(104,205,220,.2);border-radius:6px;background:rgba(13,75,90,.25);color:#bffaff;font-size:7px;cursor:pointer}
+.thursday-history-messages{max-height:44vh;overflow:auto;margin-top:12px}
+@media(max-width:700px){.thursday-study-form{grid-template-columns:1fr 1fr}.thursday-study-form button{grid-column:span 2}}
