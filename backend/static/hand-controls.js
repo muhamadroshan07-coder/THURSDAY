@@ -299,7 +299,7 @@ function interruptAssistantSpeech(transcript){
  window.speechSynthesis.cancel();assistantSpeakingText="";$("thursdayCentreOrb")?.classList.remove("is-speaking");setStandby("INTERRUPTED · LISTENING");return true;
 }
 function speak(text){
- try{window.speechSynthesis.cancel();assistantSpeakingText=String(text||"");const u=new SpeechSynthesisUtterance(assistantSpeakingText);u.lang="en-IN";const orb=$("thursdayCentreOrb");orb?.classList.add("is-speaking");u.onend=u.onerror=()=>{assistantSpeakingText="";orb?.classList.remove("is-speaking");};window.speechSynthesis.speak(u);}
+ try{window.speechSynthesis.cancel();assistantSpeakingText=String(text||"");const u=new SpeechSynthesisUtterance(assistantSpeakingText);u.lang="en-GB";const voices=window.speechSynthesis.getVoices();const british=voices.filter(v=>/^en-GB/i.test(v.lang)).sort((a,b)=>((/natural|premium|enhanced|neural/i.test(b.name)?2:0)-(/natural|premium|enhanced|neural/i.test(a.name)?2:0)));if(british[0])u.voice=british[0];u.rate=.91;u.pitch=.94;const orb=$("thursdayCentreOrb");orb?.classList.add("is-speaking");u.onend=u.onerror=()=>{assistantSpeakingText="";orb?.classList.remove("is-speaking");};window.speechSynthesis.speak(u);}
  catch(_){assistantSpeakingText="";$("thursdayCentreOrb")?.classList.remove("is-speaking");}
 }
 async function startVoice(){
