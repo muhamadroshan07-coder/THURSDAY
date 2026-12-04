@@ -162,7 +162,6 @@ function detectComponentRequest(text){
  return found?{type:found[1],label:found[2]}:null;
 }
 async function handleVoiceCommand(value){
- const raw=String(value||"").trim()
  const raw=String(value||"").trim(),t=normalizeCommand(raw);
  const hasWake=wakeMatch(t),clean=t.replace(/^(?:(?:hey\s+)?(?:buddy|my buddy|indri|thursday)(?:\s+thursday)?|wake up\s+thursday)\s*/i,"").trim();
  if(/^(?:open|show|bring up)\s+(?:the\s+)?(?:side|hand)\s+panel$/.test(clean)||/^(?:open|show)\s+(?:thursday\s+)?side$/.test(clean)){openPanel();showTab("assistant");return "Opening the THURSDAY side panel.";}
