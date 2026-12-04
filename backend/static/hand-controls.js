@@ -17,7 +17,7 @@ const WAKE_PATTERNS=[
  /\bthursday\s+(?:wake\s+up|are\s+you\s+there)\b/i
 ];
 let panel=null,standby=null,stream=null,audioContext=null,analyser=null,audioRaf=0,recognition=null;
-let voiceActive=false,voiceStarting=false,cameraStream=null,cameraVideo=null,landmarker=null,handRaf=0,visionPromise=null;
+let voiceActive=false,voiceStarting=false,cameraStream=null,cameraVideo=null,landmarker=null,handRaf=0,visionPromise=null,lastHandVideoTs=-1;
 let lastClapAt=0,lastClapTriggerAt=0,lastSpeechAt=0,activeTab="assistant",handPinching=false,handGesture=null,smoothedHand=null;
 let space=null,spaceReady=false,spaceParts=[],spaceSelected=null,spacePointer=null,spaceDrag=false,spaceLoadPromise=null,twoHandGesture=null,spaceOrbit=null;
 let strokes=[],currentStroke=null;
@@ -32,15 +32,15 @@ function appendChat(kind,text){
 }
 function build(){
  standby=document.createElement("section");standby.id="thursdayStandby";standby.className="thursday-standby";
- standby.innerHTML='<canvas id="thursdayStarfield" aria-hidden="true"></canvas><div class="thursday-standby-brand"><span class="thursday-standby-dot"></span><span>THURSDAY</span></div><button id="thursdayCentreOrb" class="thursday-centre-orb" type="button" aria-label="Activate THURSDAY voice assistant" title="Activate THURSDAY"><span class="thursday-orb-aura"></span><span class="thursday-orb-ring thursday-orb-ring-one"></span><span class="thursday-orb-ring thursday-orb-ring-two"></span><span class="thursday-orb-core"><span class="thursday-orb-core-light"></span></span><span class="thursday-orb-glint"></span></button><div class="thursday-standby-state" id="thursdayStandbyState">STANDING BY</div><button id="thursdayEnableVoice" type="button" hidden>ENABLE VOICE</button><div class="thursday-standby-hint" id="thursdayStandbyHint">Requesting microphone permission for hands-free wake phrases and double-clap activation…</div>';
+ standby.innerHTML='<canvas id="thursdayStarfield" aria-hidden="true"></canvas><div class="thursday-standby-topline"><div class="thursday-standby-brand"><span class="thursday-standby-mark">T</span><span>THURSDAY</span></div><div class="thursday-standby-online"><i></i><span>ONLINE</span></div></div><button id="thursdayCentreOrb" class="thursday-centre-orb" type="button" aria-label="Activate THURSDAY voice assistant" title="Activate THURSDAY"><span class="thursday-orb-aura"></span><span class="thursday-orb-ring thursday-orb-ring-one"></span><span class="thursday-orb-ring thursday-orb-ring-two"></span><span class="thursday-orb-core"><span class="thursday-orb-core-light"></span><span class="thursday-orb-center-label" id="thursdayOrbCenterLabel">PROCESSING</span></span><span class="thursday-orb-glint"></span></button><div class="thursday-standby-state" id="thursdayStandbyState">STANDING BY</div><button id="thursdayEnableVoice" type="button" hidden>ENABLE VOICE</button><div class="thursday-standby-hint" id="thursdayStandbyHint">VOICE READY · SAY “HEY THURSDAY” OR DOUBLE-CLAP</div>';
  panel=document.createElement("aside");panel.id="thursdayHandPanel";panel.className="thursday-hand-panel";panel.hidden=true;panel.setAttribute("aria-label","THURSDAY side panel");
  panel.innerHTML=
  '<header class="thursday-hand-titlebar" id="thursdayHandTitlebar"><div class="thursday-hand-brand"><i></i><span><b>THURSDAY</b><small>PERSONAL INTERFACE / LIVE</small></span></div><div class="thursday-hand-title-actions"><span id="thursdayVoiceIndicator">VOICE OFF</span><button id="thursdayVoiceToggle" type="button" title="Mute or resume voice">MIC</button><button id="thursdayHandClose" type="button" aria-label="Close side panel">×</button></div></header>'+
  '<nav class="thursday-hand-tabs"><button class="active" data-hand-tab="assistant" type="button">ASSISTANT</button><button data-hand-tab="creator" type="button">CREATOR</button><button data-hand-tab="study" type="button">STUDY</button><button data-hand-tab="calendar" type="button">CALENDAR</button><button data-hand-tab="history" type="button">HISTORY</button><button data-hand-tab="hands" type="button">HANDS</button><button data-hand-tab="write" type="button">WRITE</button></nav>'+
  '<section class="thursday-hand-pane" data-hand-pane="assistant"><div class="thursday-side-chat" id="thursdaySideChat"><div class="thursday-side-message assistant"><span class="thursday-side-message-label">THURSDAY</span><p>I am ready. Say “open creator”, or tell me what you would like to work on.</p></div></div><form id="thursdaySideForm" class="thursday-side-composer"><input id="thursdaySideInput" maxlength="4000" autocomplete="off" placeholder="Speak or type to THURSDAY…" aria-label="Message THURSDAY"><button type="submit">SEND</button></form></section>'+
- '<section class="thursday-hand-pane" data-hand-pane="hands" hidden><div class="thursday-hand-status"><i id="thursdayHandDot"></i><span id="thursdayHandState">CAMERA OFF · READY</span></div><div class="thursday-hand-preview"><video id="thursdayHandVideo" muted playsinline></video><span id="thursdayHandPlaceholder">CAMERA PREVIEW</span></div><div class="thursday-hand-buttons"><button id="thursdayHandStart" type="button">ENABLE HAND TRACKING</button><button id="thursdayHandStop" type="button" disabled>STOP CAMERA</button></div><div class="thursday-hand-help"><b>PINCH + DRAG</b><span>Grab and move the floating side panel or a 3D component</span><b>QUICK PINCH</b><span>Select a component or interact with a panel control</span><b>DOUBLE CLAP</b><span>Open the side panel when voice controls are active</span></div><p class="thursday-hand-note">Hand landmarks are processed in this browser. Video frames are not uploaded or saved.</p></section>'+
+ '<section class="thursday-hand-pane" data-hand-pane="hands" hidden><div class="thursday-hand-status"><i id="thursdayHandDot"></i><span id="thursdayHandState">CAMERA OFF · READY</span></div><div class="thursday-hand-preview" id="thursdayHandPreview"><video id="thursdayHandVideo" muted playsinline autoplay></video><canvas id="thursdayHandOverlay" aria-hidden="true"></canvas><span id="thursdayHandPlaceholder">CAMERA PREVIEW</span><span class="thursday-hand-count" id="thursdayHandCount">0 / 2 HANDS</span></div><div class="thursday-hand-buttons"><button id="thursdayHandStart" type="button">ENABLE HAND TRACKING</button><button id="thursdayHandStop" type="button" disabled>STOP CAMERA</button></div><div class="thursday-hand-help"><b>PINCH + DRAG</b><span>Grab and move the floating side panel or a 3D component</span><b>QUICK PINCH</b><span>Select a component or interact with a panel control</span><b>DOUBLE CLAP</b><span>Open the side panel when voice controls are active</span></div><p class="thursday-hand-note">Hand landmarks are processed in this browser. Video frames are not uploaded or saved.</p></section>'+
  '<section class="thursday-hand-pane" data-hand-pane="write" hidden><div class="thursday-hand-status">HANDWRITING / WHITEBOARD</div><p class="thursday-hand-note">Use your mouse, trackpad, or pinch your index finger to write. Save strokes to your THURSDAY Supabase workspace.</p><canvas id="thursdayHandCanvas" width="1200" height="720" aria-label="Handwriting canvas"></canvas><div class="thursday-hand-buttons"><button id="thursdayHandSave" type="button">SAVE TO SUPABASE</button><button id="thursdayHandClear" type="button">CLEAR</button></div><p class="thursday-hand-note" id="thursdayWritingStatus">NOT SAVED ON THIS DEVICE</p></section>'+
- '<section class="thursday-hand-pane thursday-create-pane" data-hand-pane="creator" hidden><div class="thursday-create-head"><div><span class="thursday-create-kicker">THURSDAY LAB / 3D ASSEMBLY</span><h2>CREATE SPACE</h2><p>Design products, gadgets and circuit prototypes on your interactive holographic workbench.</p></div><input id="thursdayProjectTitle" maxlength="80" value="Untitled prototype" aria-label="Project name"></div><div class="thursday-create-stage"><canvas id="thursdayCreateCanvas" aria-label="Interactive 3D electronic workbench"></canvas><div class="thursday-create-overlay"><span id="thursdayCreateStatus">INITIALISING 3D ENGINE…</span><span>MOUSE / PINCH TO MOVE</span></div></div><div class="thursday-create-palette"><button type="button" data-add-part="esp32">＋ ESP32</button><button type="button" data-add-part="mcu">＋ MCU</button><button type="button" data-add-part="sensor">＋ SENSOR</button><button type="button" data-add-part="led">＋ LED</button><button type="button" data-add-part="oled">＋ OLED</button><button type="button" data-add-part="servo">＋ SERVO</button><button type="button" data-add-part="battery">＋ BATTERY</button><button type="button" data-add-part="distance">＋ DISTANCE</button><button type="button" data-add-part="temperature">＋ TEMP</button><button type="button" data-add-part="humidity">＋ HUMIDITY</button><button type="button" data-add-part="motion">＋ MOTION</button><button type="button" data-add-part="light">＋ LIGHT</button><button type="button" data-add-part="buzzer">＋ BUZZER</button><button type="button" data-add-part="button">＋ BUTTON</button><button type="button" data-add-part="breadboard">＋ BREADBOARD</button><button type="button" data-add-part="cube">＋ CUBE</button><button type="button" data-add-part="sphere">＋ SPHERE</button><button type="button" data-add-part="cylinder">＋ CYLINDER</button><button type="button" data-add-part="torus">＋ TORUS</button><button type="button" data-add-part="cone">＋ CONE</button></div><div class="thursday-create-toolbar"><span id="thursdayPartCount">0 COMPONENTS</span><button id="thursdayDeletePart" type="button" disabled>REMOVE SELECTED</button><button id="thursdayCreatorFullscreen" type="button" aria-pressed="true">EXIT FULL SCREEN</button><button id="thursdayLoadProjects" type="button">MY PROJECTS</button><button id="thursdaySaveProject" type="button">SAVE TO SUPABASE</button></div><div class="thursday-project-list" id="thursdayProjectList" hidden></div><p class="thursday-hand-note" id="thursdayProjectStatus">PROJECTS ARE SAVED TO SUPABASE, NOT LOCAL DEVICE STORAGE</p></section>'+
+ '<section class="thursday-hand-pane thursday-create-pane" data-hand-pane="creator" hidden><div class="thursday-create-head"><div><span class="thursday-create-kicker">THURSDAY LAB / 3D ASSEMBLY</span><h2>CREATE SPACE</h2><p>Design products, gadgets and circuit prototypes on your interactive holographic workbench.</p></div><input id="thursdayProjectTitle" maxlength="80" value="Untitled prototype" aria-label="Project name"></div><div class="thursday-create-stage"><canvas id="thursdayCreateCanvas" aria-label="Interactive 3D electronic workbench"></canvas><div class="thursday-create-overlay"><span id="thursdayCreateStatus">INITIALISING 3D ENGINE…</span><span id="thursdayCreatorCameraStatus">CAMERA WAITING</span><div class="thursday-create-camera-controls"><button id="thursdayCreatorCameraStart" type="button">ENABLE CAMERA</button><button id="thursdayCreatorCameraStop" type="button" hidden>STOP CAMERA</button><button id="thursdayZoomOut" type="button" aria-label="Zoom out">−</button><button id="thursdayZoomIn" type="button" aria-label="Zoom in">＋</button><button id="thursdayResetView" type="button">RESET VIEW</button></div></div></div><div class="thursday-create-palette"><button type="button" data-add-part="esp32">＋ ESP32</button><button type="button" data-add-part="mcu">＋ MCU</button><button type="button" data-add-part="sensor">＋ SENSOR</button><button type="button" data-add-part="led">＋ LED</button><button type="button" data-add-part="oled">＋ OLED</button><button type="button" data-add-part="servo">＋ SERVO</button><button type="button" data-add-part="battery">＋ BATTERY</button><button type="button" data-add-part="distance">＋ DISTANCE</button><button type="button" data-add-part="temperature">＋ TEMP</button><button type="button" data-add-part="humidity">＋ HUMIDITY</button><button type="button" data-add-part="motion">＋ MOTION</button><button type="button" data-add-part="light">＋ LIGHT</button><button type="button" data-add-part="buzzer">＋ BUZZER</button><button type="button" data-add-part="button">＋ BUTTON</button><button type="button" data-add-part="breadboard">＋ BREADBOARD</button><button type="button" data-add-part="cube">＋ CUBE</button><button type="button" data-add-part="sphere">＋ SPHERE</button><button type="button" data-add-part="cylinder">＋ CYLINDER</button><button type="button" data-add-part="torus">＋ TORUS</button><button type="button" data-add-part="cone">＋ CONE</button></div><div class="thursday-create-toolbar"><span id="thursdayPartCount">0 COMPONENTS</span><button id="thursdayDeletePart" type="button" disabled>REMOVE SELECTED</button><button id="thursdayCreatorFullscreen" type="button" aria-pressed="true">EXIT FULL SCREEN</button><button id="thursdayLoadProjects" type="button">MY PROJECTS</button><button id="thursdaySaveProject" type="button">SAVE TO SUPABASE</button></div><div class="thursday-project-list" id="thursdayProjectList" hidden></div><p class="thursday-hand-note" id="thursdayProjectStatus">PROJECTS ARE SAVED TO SUPABASE, NOT LOCAL DEVICE STORAGE</p></section>'+
  '<section class="thursday-hand-pane thursday-study-pane" data-hand-pane="study" hidden><div class="thursday-create-head"><div><span class="thursday-create-kicker">LEARNING / PROGRESS</span><h2>STUDY MODE</h2><p>Track lessons, revision and completed study sessions.</p></div></div><form id="thursdayStudyForm" class="thursday-study-form"><input id="thursdayStudySubject" maxlength="80" placeholder="Subject (e.g. Mathematics)" required><input id="thursdayStudyLesson" maxlength="140" placeholder="Lesson or topic" required><input id="thursdayStudyMinutes" type="number" min="5" max="300" step="5" value="30" aria-label="Planned minutes"><button type="submit">ADD LESSON</button></form><div class="thursday-study-summary" id="thursdayStudySummary">LOADING YOUR STUDY PROGRESS…</div><div class="thursday-study-list" id="thursdayStudyList"></div><p class="thursday-hand-note" id="thursdayStudyStatus">LESSONS ARE SAVED TO YOUR PRIVATE SUPABASE WORKSPACE</p></section>'+
  '<section class="thursday-hand-pane thursday-calendar-pane" data-hand-pane="calendar" hidden><div class="thursday-create-head"><div><span class="thursday-create-kicker">PERSONAL TIME / SCHEDULE</span><h2>CALENDAR</h2><p>Your upcoming events and study blocks.</p></div><button id="thursdayOpenCalendar" type="button">OPEN FULL CALENDAR</button></div><div class="thursday-study-list" id="thursdayMiniCalendar">LOADING CALENDAR…</div><p class="thursday-hand-note" id="thursdayMiniCalendarStatus">CALENDAR EVENTS SYNC FROM SUPABASE</p></section>'+
  '<section class="thursday-hand-pane thursday-history-pane" data-hand-pane="history" hidden><div class="thursday-create-head"><div><span class="thursday-create-kicker">PRIVATE / CLOUD ARCHIVE</span><h2>CHAT HISTORY</h2><p>Past conversations stored in your THURSDAY Supabase project.</p></div><button id="thursdayRefreshHistory" type="button">REFRESH</button></div><div class="thursday-study-list" id="thursdayHistoryList">Unlock your private workspace to view saved conversations.</div><div class="thursday-history-messages" id="thursdayHistoryMessages" hidden></div><p class="thursday-hand-note" id="thursdayHistoryStatus">PRIVATE HISTORY REQUIRES YOUR THURSDAY PRIVATE SESSION</p></section>'+
@@ -59,6 +59,11 @@ function build(){
  $("thursdayOpenCalendar").addEventListener("click",()=>window.THURSDAY_CALENDAR?.open?.());
  $("thursdayRefreshHistory").addEventListener("click",loadHistory);
  $("thursdayHandStart").addEventListener("click",startCamera);
+ $("thursdayCreatorCameraStart").addEventListener("click",startCamera);
+ $("thursdayCreatorCameraStop").addEventListener("click",stopCamera);
+ $("thursdayZoomIn").addEventListener("click",()=>zoomSpace(.82));
+ $("thursdayZoomOut").addEventListener("click",()=>zoomSpace(1.22));
+ $("thursdayResetView").addEventListener("click",resetSpaceView);
  $("thursdayHandStop").addEventListener("click",stopCamera);
  $("thursdayHandClear").addEventListener("click",clearWriting);
  $("thursdayHandSave").addEventListener("click",saveWriting);
@@ -86,6 +91,7 @@ function syncCentreOrb(){
 }
 function setStandby(message){
  if($("thursdayStandbyState"))$("thursdayStandbyState").textContent=message;
+ const orbLabel=$("thursdayOrbCenterLabel");if(orbLabel){const s=String(message||"").toUpperCase();orbLabel.textContent=/THINK|PROCESS|REQUEST/.test(s)?"PROCESSING":/LISTEN|HEARING|VOICE/.test(s)?"LISTENING":/SPEAK|TALK/.test(s)?"SPEAKING":/ACTIVE|AWAKE/.test(s)?"ACTIVE":"STANDING BY";}
  if($("thursdayStandbyHint")&&message==="STANDING BY")$("thursdayStandbyHint").textContent=voiceActive?"VOICE ACTIVE · SAY “HEY THURSDAY” OR DOUBLE-CLAP":"Allow microphone access once to use wake phrases and double-clap activation";
  syncCentreOrb();
 }
@@ -93,7 +99,7 @@ function openPanel(){if(!panel)return;panel.hidden=false;document.body.classList
 function closePanel(){if(!panel)return;panel.hidden=true;document.body.classList.remove("thursday-panel-open");setCreatorFullscreen(false);if(cameraStream)stopCamera();setStandby("STANDING BY");finishHandGesture();syncCentreOrb();}
 function setCreatorFullscreen(enabled){const on=Boolean(enabled)&&activeTab==="creator";document.body.classList.toggle("thursday-creator-fullscreen",on);const b=$("thursdayCreatorFullscreen");if(b){b.textContent=on?"EXIT FULL SCREEN":"FULL SCREEN";b.setAttribute("aria-pressed",String(on));}}
 function toggleCreatorFullscreen(){setCreatorFullscreen(!document.body.classList.contains("thursday-creator-fullscreen"));}
-function showTab(name){const next=["assistant","hands","write","creator","study","calendar","history"].includes(name)?name:"assistant";activeTab=next;panel.querySelectorAll("[data-hand-tab]").forEach(b=>{const yes=b.dataset.handTab===next;b.classList.toggle("active",yes);b.setAttribute("aria-pressed",String(yes));});panel.querySelectorAll("[data-hand-pane]").forEach(p=>p.hidden=p.dataset.handPane!==next);setCreatorFullscreen(next==="creator");if(next==="creator"){initSpace().catch(e=>setCreateStatus("3D ENGINE UNAVAILABLE · "+(e.message||"TRY AGAIN")));if(!cameraStream)startCamera();}if(next==="write")drawSavedStrokes();if(next==="study")loadStudy();if(next==="calendar")loadMiniCalendar();if(next==="history")loadHistory();}
+function showTab(name){const next=["assistant","hands","write","creator","study","calendar","history"].includes(name)?name:"assistant";activeTab=next;panel.querySelectorAll("[data-hand-tab]").forEach(b=>{const yes=b.dataset.handTab===next;b.classList.toggle("active",yes);b.setAttribute("aria-pressed",String(yes));});panel.querySelectorAll("[data-hand-pane]").forEach(p=>p.hidden=p.dataset.handPane!==next);setCreatorFullscreen(next==="creator");if(next==="creator"){placeHandPreview("creator");initSpace().catch(e=>setCreateStatus("3D ENGINE UNAVAILABLE · "+(e.message||"TRY AGAIN")));if(!cameraStream)startCamera();}else if(next==="hands"){placeHandPreview("hands");}else{placeHandPreview("hands");if(cameraStream)stopCamera();}if(next==="write")drawSavedStrokes();if(next==="study")loadStudy();if(next==="calendar")loadMiniCalendar();if(next==="history")loadHistory();}
 function setCreateStatus(value){if($("thursdayCreateStatus"))$("thursdayCreateStatus").textContent=value;if($("thursdayProjectStatus"))$("thursdayProjectStatus").textContent=value;}
 function wakeMatch(text){return WAKE_PATTERNS.some(r=>r.test(text));}
 function normalizeCommand(text){return String(text||"").toLowerCase().replace(/[.,!?;:]+/g," ").replace(/\s+/g," ").trim();}
@@ -177,86 +183,80 @@ function detectClaps(){
  }
  audioRaf=requestAnimationFrame(detectClaps);
 }
-function setHandStatus(message,state){if($("thursdayHandState"))$("thursdayHandState").textContent=message;if($("thursdayHandDot"))$("thursdayHandDot").dataset.state=state||"idle";}
+function setHandStatus(message,state){const s=state||"idle";if($("thursdayHandState"))$("thursdayHandState").textContent=message;if($("thursdayHandDot"))$("thursdayHandDot").dataset.state=s;if($("thursdayCreatorCameraStatus"))$("thursdayCreatorCameraStatus").textContent=String(message||"").toUpperCase();if($("thursdayCreatorCameraStart"))$("thursdayCreatorCameraStart").hidden=s==="live"||s==="loading";if($("thursdayCreatorCameraStop"))$("thursdayCreatorCameraStop").hidden=!(s==="live"||s==="loading");}
 async function loadVision(){if(!visionPromise)visionPromise=import(VISION_URL).then(async m=>({m,vision:await m.FilesetResolver.forVisionTasks(WASM_URL)})).catch(e=>{visionPromise=null;throw e;});return visionPromise;}
+function placeHandPreview(where){const preview=$("thursdayHandPreview");if(!preview||!panel)return;if(where==="creator"){const stage=panel.querySelector(".thursday-create-stage");if(stage&&preview.parentElement!==stage)stage.appendChild(preview);preview.classList.add("in-creator");}else{const handsPane=panel.querySelector("[data-hand-pane=hands]");const status=handsPane?.querySelector(".thursday-hand-status");if(handsPane&&preview.parentElement!==handsPane){if(status)status.after(preview);else handsPane.prepend(preview);}preview.classList.remove("in-creator");}}
 async function startCamera(){
- if(cameraStream||handRaf)return;setHandStatus("REQUESTING CAMERA PERMISSION…","loading");$("thursdayHandStart").disabled=true;
+ if(cameraStream||handRaf)return;placeHandPreview(activeTab==="creator"?"creator":"hands");setHandStatus("REQUESTING CAMERA PERMISSION…","loading");$("thursdayHandStart").disabled=true;
  try{
-  if(!navigator.mediaDevices?.getUserMedia)throw new Error("Camera access requires HTTPS.");
-  cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:960},height:{ideal:540}}});
-  cameraVideo=$("thursdayHandVideo");cameraVideo.srcObject=cameraStream;await cameraVideo.play();$("thursdayHandPlaceholder").hidden=true;
-  const {m,vision}=await loadVision(),opts={runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:.58,minHandPresenceConfidence:.55,minTrackingConfidence:.55};
+  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw new Error("Camera access needs HTTPS and a browser camera permission.");
+  cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"user"},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:30}}});
+  cameraVideo=$("thursdayHandVideo");cameraVideo.muted=true;cameraVideo.autoplay=true;cameraVideo.playsInline=true;cameraVideo.srcObject=cameraStream;
+  if(!cameraVideo.videoWidth)await new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(new Error("Camera opened but no video frames arrived. Check Chrome camera access and close other apps using the camera.")),8000);cameraVideo.onloadedmetadata=()=>{clearTimeout(timer);resolve();};});
+  await cameraVideo.play();$("thursdayHandPlaceholder").hidden=true;lastHandVideoTs=-1;
+  const {m,vision}=await loadVision(),opts={runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:.62,minHandPresenceConfidence:.52,minTrackingConfidence:.5};
   try{landmarker=await m.HandLandmarker.createFromOptions(vision,{...opts,baseOptions:{modelAssetPath:MODEL_URL,delegate:"GPU"}});}
-  catch(_){landmarker=await m.HandLandmarker.createFromOptions(vision,{...opts,baseOptions:{modelAssetPath:MODEL_URL,delegate:"CPU"}});}
-  $("thursdayHandStart").disabled=true;$("thursdayHandStop").disabled=false;setHandStatus("CAMERA ON · SHOW YOUR HAND","live");handRaf=requestAnimationFrame(detectHands);
- }catch(e){stopCamera();setHandStatus(e.message||"Camera unavailable.","error");}
+  catch(gpuError){landmarker=await m.HandLandmarker.createFromOptions(vision,{...opts,baseOptions:{modelAssetPath:MODEL_URL,delegate:"CPU"}});}
+  cameraStream.getVideoTracks().forEach(track=>track.addEventListener("ended",()=>{if(cameraStream)stopCamera();},{once:true}));
+  $("thursdayHandStart").disabled=true;$("thursdayHandStop").disabled=false;setHandStatus("CAMERA ON · SHOW BOTH HANDS","live");handRaf=requestAnimationFrame(detectHands);
+ }catch(e){const message=e?.name==="NotAllowedError"||e?.name==="SecurityError"?"CAMERA BLOCKED · CLICK THE LOCK ICON IN CHROME AND ALLOW CAMERA.":e?.name==="NotFoundError"?"NO CAMERA FOUND · CONNECT OR SELECT A WEBCAM.":e?.name==="NotReadableError"?"CAMERA IS BUSY · CLOSE OTHER APPS USING IT AND RETRY.":e.message||"CAMERA COULD NOT START.";stopCamera();setHandStatus(message,"error");}
 }
 function stopCamera(){
- if(handRaf)cancelAnimationFrame(handRaf);handRaf=0;twoHandGesture=null;spaceOrbit=null;finishHandGesture();try{landmarker?.close();}catch(_){}landmarker=null;
- cameraStream?.getTracks().forEach(t=>t.stop());cameraStream=null;if(cameraVideo)cameraVideo.srcObject=null;cameraVideo=null;
+ if(handRaf)cancelAnimationFrame(handRaf);handRaf=0;twoHandGesture=null;spaceOrbit=null;lastHandVideoTs=-1;finishHandGesture();try{landmarker?.close();}catch(_){}landmarker=null;
+ cameraStream?.getTracks().forEach(t=>t.stop());cameraStream=null;if(cameraVideo)cameraVideo.srcObject=null;cameraVideo=null;const overlay=$("thursdayHandOverlay");if(overlay){const ctx=overlay.getContext("2d");ctx?.clearRect(0,0,overlay.width,overlay.height);}if($("thursdayHandCount"))$("thursdayHandCount").textContent="0 / 2 HANDS";
  if($("thursdayHandPlaceholder"))$("thursdayHandPlaceholder").hidden=false;if($("thursdayHandStart"))$("thursdayHandStart").disabled=false;if($("thursdayHandStop"))$("thursdayHandStop").disabled=true;
  $("thursdayHandCursor")?.classList.remove("visible","pinched");setHandStatus("CAMERA OFF · READY","idle");
  if($("thursdayHandPrivacy"))$("thursdayHandPrivacy").textContent=voiceActive?"VOICE RECOGNITION ACTIVE · NO PROFILE SAVED":"NO VOICE PROFILE SAVED · CAMERA OFF";
 }
 function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function pinchRatio(hand){return distance(hand[4],hand[8])/Math.max(.001,distance(hand[5],hand[17]));}
+const HAND_LINKS=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function drawHandOverlay(hands){const canvas=$("thursdayHandOverlay");if(!canvas||!cameraVideo)return;const w=cameraVideo.videoWidth||1280,h=cameraVideo.videoHeight||720;if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}const ctx=canvas.getContext("2d");ctx.clearRect(0,0,w,h);hands.forEach((hand,index)=>{const color=index===0?"#63efff":"#c19aff";ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=Math.max(2,w/500);ctx.shadowColor=color;ctx.shadowBlur=10;HAND_LINKS.forEach(([a,b])=>{ctx.beginPath();ctx.moveTo((1-hand[a].x)*w,hand[a].y*h);ctx.lineTo((1-hand[b].x)*w,hand[b].y*h);ctx.stroke();});hand.forEach((p,i)=>{ctx.beginPath();ctx.arc((1-p.x)*w,p.y*h,i===0?Math.max(5,w/180):Math.max(3,w/300),0,Math.PI*2);ctx.fill();});ctx.shadowBlur=0;});if($("thursdayHandCount"))$("thursdayHandCount").textContent=hands.length+" / 2 HAND"+(hands.length===1?"":"S");}
+function clamp(v,min,max){return Math.max(min,Math.min(max,v));}
+function normalAngle(v){while(v>Math.PI)v-=Math.PI*2;while(v< -Math.PI)v+=Math.PI*2;return v;}
 function updateTwoHandControls(hands){
- const a=hands[0][8],b=hands[1][8],span=Math.max(.08,distance(a,b)),midX=1-(a.x+b.x)/2,midY=(a.y+b.y)/2;
- if(!twoHandGesture){twoHandGesture={span,midX,midY,camera:space.camera.position.clone(),target:space.target.clone()};return;}
- const zoomRatio=Math.max(.55,Math.min(1.8,span/twoHandGesture.span));
- const baseOffset=twoHandGesture.camera.clone().sub(twoHandGesture.target),baseDistance=baseOffset.length();
- const nextDistance=Math.max(4.2,Math.min(20,baseDistance/zoomRatio));
- const panX=-(midX-twoHandGesture.midX)*7.5,panZ=(midY-twoHandGesture.midY)*6.5;
- const target=twoHandGesture.target.clone().add(new space.THREE.Vector3(panX,0,panZ));
- const direction=baseOffset.normalize();space.target.copy(target);
- space.camera.position.copy(target.clone().add(direction.multiplyScalar(nextDistance)));space.camera.lookAt(space.target);
+ if(!spaceReady||activeTab!=="creator")return false;
+ const pair=hands.slice(0,2).slice().sort((a,b)=>a[0].x-b[0].x),a=pair[0],b=pair[1],pa=pinchRatio(a)<.36,pb=pinchRatio(b)<.36;
+ if(pa!==pb){twoHandGesture=null;return false;}
+ const mode=pa?"scale":"camera",midpoint={x:1-(a[0].x+b[0].x)/2,y:(a[0].y+b[0].y)/2};
+ const span=mode==="camera"?Math.max(.08,distance(a[0],b[0])):Math.max(.04,distance(a[8],b[8])),angle=Math.atan2(b[8].y-a[8].y,b[8].x-a[8].x);
+ if(!twoHandGesture||twoHandGesture.mode!==mode){if(handGesture)finishHandGesture();handPinching=false;twoHandGesture={mode,span,midpoint,angle};return true;}
+ const ratio=span/Math.max(.001,twoHandGesture.span);
+ if(mode==="camera"){if(Math.abs(ratio-1)>.004)zoomSpace(clamp(1/ratio,.90,1.10));const dx=midpoint.x-twoHandGesture.midpoint.x,dy=midpoint.y-twoHandGesture.midpoint.y;if(Math.abs(dx)+Math.abs(dy)>.0012)panSpace(dx,dy);const turn=normalAngle(angle-twoHandGesture.angle);if(Math.abs(turn)>.015)orbitSpace(turn*42,0);}
+ else if(space.selected){space.selected.scale.setScalar(clamp(space.selected.scale.x*ratio,.12,7));const turn=normalAngle(angle-twoHandGesture.angle);if(Math.abs(turn)>.008)space.selected.rotation.y+=turn;}
+ else if(Math.abs(ratio-1)>.004)zoomSpace(clamp(1/ratio,.90,1.10));
+ twoHandGesture={mode,span,midpoint,angle};return true;
 }
 function detectHands(now){
  if(!cameraVideo||!landmarker||cameraVideo.readyState<2){handRaf=requestAnimationFrame(detectHands);return;}
- try{
-  const result=landmarker.detectForVideo(cameraVideo,now),hands=result.landmarks||[];
-  if(activeTab==="creator"&&spaceReady&&hands.length>=2){
-   finishHandGesture();handPinching=false;smoothedHand=null;updateTwoHandControls(hands);
-   $("thursdayHandCursor").classList.remove("visible","pinched");
-   setHandStatus("TWO HANDS · SPREAD/PULL TO ZOOM · MOVE TO PAN","live");
-  }else{
-   twoHandGesture=null;const hand=hands[0];
-   if(!hand){finishHandGesture();handPinching=false;smoothedHand=null;$("thursdayHandCursor").classList.remove("visible","pinched");setHandStatus("CAMERA ON · SHOW YOUR HAND","live");}
-   else{
-    const raw={x:(1-hand[8].x)*innerWidth,y:hand[8].y*innerHeight};
-    smoothedHand=smoothedHand?{x:smoothedHand.x*.66+raw.x*.34,y:smoothedHand.y*.66+raw.y*.34}:raw;
-    const x=smoothedHand.x,y=smoothedHand.y,c=$("thursdayHandCursor");
-    c.style.transform="translate3d("+Math.round(x)+"px,"+Math.round(y)+"px,0)";c.classList.add("visible");
-    const ratio=distance(hand[4],hand[8])/Math.max(.001,distance(hand[5],hand[17])),next=handPinching?ratio<.52:ratio<.36;
-    if(next&&!handPinching)beginHandGesture(x,y);else if(next&&handPinching)moveHandGesture(x,y);else if(!next&&handPinching)finishHandGesture();
-    handPinching=next;c.classList.toggle("pinched",next);setHandStatus(next?"PINCH · SELECT / DRAG / ADD":"HAND TRACKED · PINCH TO GRAB","live");
-   }
+ try{if(cameraVideo.currentTime===lastHandVideoTs){handRaf=requestAnimationFrame(detectHands);return;}lastHandVideoTs=cameraVideo.currentTime;const result=landmarker.detectForVideo(cameraVideo,now),hands=result.landmarks||[];drawHandOverlay(hands);
+  if(activeTab==="creator"&&hands.length===2&&updateTwoHandControls(hands)){handPinching=false;smoothedHand=null;$("thursdayHandCursor").classList.remove("visible","pinched");setHandStatus(twoHandGesture?.mode==="scale"?"TWO-HAND PINCH · SCALING SELECTED PART":"TWO OPEN HANDS · SPREAD TO ZOOM · MOVE TO PAN","live");}
+  else{twoHandGesture=null;if(!hands.length){finishHandGesture();handPinching=false;smoothedHand=null;$("thursdayHandCursor").classList.remove("visible","pinched");setHandStatus("CAMERA ON · SHOW ONE OR BOTH HANDS","live");}
+   else{const hand=hands.find(item=>pinchRatio(item)<.36)||hands[0],raw={x:(1-hand[8].x)*innerWidth,y:hand[8].y*innerHeight};smoothedHand=smoothedHand?{x:smoothedHand.x*.66+raw.x*.34,y:smoothedHand.y*.66+raw.y*.34}:raw;const x=smoothedHand.x,y=smoothedHand.y,c=$("thursdayHandCursor");c.style.transform="translate3d("+Math.round(x)+"px,"+Math.round(y)+"px,0)";c.classList.add("visible");const ratio=pinchRatio(hand),next=handPinching?ratio<.52:ratio<.36;if(next&&!handPinching)beginHandGesture(x,y);else if(next&&handPinching)moveHandGesture(x,y);else if(!next&&handPinching)finishHandGesture();handPinching=next;c.classList.toggle("pinched",next);setHandStatus(next?"PINCH · GRAB / DRAG / DROP":"HAND TRACKED · PINCH TO GRAB","live");}
   }
- }catch(e){setHandStatus("TRACKING ERROR · "+(e.message||"TRY AGAIN"),"error");}
- handRaf=requestAnimationFrame(detectHands);
+ }catch(e){setHandStatus("TRACKING ERROR · "+(e.message||"TRY AGAIN"),"error");}handRaf=requestAnimationFrame(detectHands);
 }
 function beginHandGesture(x,y){
  const over=document.elementFromPoint(x,y),target=over?.closest("button");
+ if(target&&panel.contains(target)&&!target.disabled&&target.dataset.addPart){handGesture={type:"palette",target,partType:target.dataset.addPart,x,y,moved:false};return;}
  if(target&&panel.contains(target)&&!target.disabled){handGesture={type:"click",target,x,y,moved:false};return;}
  if(activeTab==="write"){writeAt(x,y,true);handGesture={type:"write"};return;}
- if(activeTab==="creator"&&spaceReady){
-  const r=$("thursdayCreateCanvas").getBoundingClientRect();
-  if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){spaceHandDown(x,y);handGesture={type:"space"};return;}
- }
- const bar=$("thursdayHandTitlebar"),r=bar.getBoundingClientRect();
- if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){const p=panel.getBoundingClientRect();handGesture={type:"panel",left:p.left,top:p.top,x,y};}
+ if(activeTab==="creator"&&spaceReady){const r=$("thursdayCreateCanvas").getBoundingClientRect();if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){spaceHandDown(x,y);handGesture={type:"space"};return;}}
+ const bar=$("thursdayHandTitlebar"),r=bar.getBoundingClientRect();if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){const p=panel.getBoundingClientRect();handGesture={type:"panel",left:p.left,top:p.top,x,y};}
 }
 function moveHandGesture(x,y){
  if(!handGesture)return;
  if(handGesture.type==="write")writeAt(x,y,false);
  else if(handGesture.type==="space")spaceHandMove(x,y);
  else if(handGesture.type==="panel"){panel.style.left=Math.max(8,Math.min(innerWidth-150,handGesture.left+x-handGesture.x))+"px";panel.style.top=Math.max(8,Math.min(innerHeight-100,handGesture.top+y-handGesture.y))+"px";panel.style.right="auto";}
+ else if(handGesture.type==="palette"){if(Math.hypot(x-handGesture.x,y-handGesture.y)>12)handGesture.moved=true;handGesture.x=x;handGesture.y=y;}
  else if(handGesture.type==="click"&&Math.hypot(x-handGesture.x,y-handGesture.y)>14)handGesture.moved=true;
 }
 function finishHandGesture(){
  if(handGesture?.type==="space")spaceHandUp();
  if(handGesture?.type==="write")finishWriting();
- if(handGesture?.type==="click"&&!handGesture.moved&&handGesture.target?.isConnected&&!handGesture.target.disabled)handGesture.target.click();
- handGesture=null;
+ if(handGesture?.type==="palette"&&handGesture.target?.isConnected&&!handGesture.target.disabled){const r=$("thursdayCreateCanvas").getBoundingClientRect(),x=handGesture.x,y=handGesture.y;if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom)addPartAt(handGesture.partType,x,y);else if(!handGesture.moved)handGesture.target.click();else setCreateStatus("RELEASE THE COMPONENT OVER THE WORKBENCH TO PLACE IT");}
+ if(handGesture?.type==="click"&&!handGesture.moved&&handGesture.target?.isConnected&&!handGesture.target.disabled)handGesture.target.click();handGesture=null;
 }
 function installPanelPointerDrag(){
  const bar=$("thursdayHandTitlebar");let drag=null;
@@ -417,6 +417,7 @@ function makePart(type){
  space.scene.add(g);space.parts.push(g);spaceParts=space.parts;selectPart(g);refreshPartCount();return g;
 }
 function addPart(type){if(!spaceReady){return initSpace().then(()=>makePart(type)).catch(e=>{setCreateStatus(e.message);return null;});}return makePart(type);}
+async function addPartAt(type,x,y){const part=await addPart(type);if(!part||!spaceReady)return;const p=pointerToBoard(x,y);if(p){part.position.x=clamp(p.x,-3,3);part.position.z=clamp(p.z,-1.55,1.55);selectPart(part);}setCreateStatus("PLACED "+String(type).toUpperCase()+" ON THE WORKBENCH");}
 function selectPart(group){if(!space)return;space.parts.forEach(p=>p.traverse(o=>{if(o.material&&o.userData.partOutline)o.material.opacity=.2;}));space.selected=group;spaceSelected=group;if(group){group.traverse(o=>{if(o.isMesh&&o.material&&o.material.emissive)o.material.emissiveIntensity=.95;});}if($("thursdayDeletePart"))$("thursdayDeletePart").disabled=!group;}
 function refreshPartCount(){if($("thursdayPartCount"))$("thursdayPartCount").textContent=space.parts.length+" COMPONENT"+(space.parts.length===1?"":"S");}
 function removeSelectedPart(){if(!space?.selected)return;const p=space.selected;space.scene.remove(p);space.parts=space.parts.filter(x=>x!==p);space.selected=null;spaceSelected=null;refreshPartCount();if($("thursdayDeletePart"))$("thursdayDeletePart").disabled=true;}
@@ -432,25 +433,18 @@ function pointerToBoard(x,y){
 }
 function zoomSpace(factor){
  if(!spaceReady||!space)return;
- const offset=space.camera.position.clone().sub(space.target),next=Math.max(4.2,Math.min(20,offset.length()*factor));
- offset.setLength(next);space.camera.position.copy(space.target.clone().add(offset));space.camera.lookAt(space.target);
+ const offset=space.camera.position.clone().sub(space.target),next=clamp(offset.length()*factor,3.2,26);offset.setLength(next);space.camera.position.copy(space.target.clone().add(offset));space.camera.lookAt(space.target);
 }
+function panSpace(dx,dy){if(!spaceReady||!space)return;const T=space.THREE,forward=new T.Vector3();space.camera.getWorldDirection(forward);const right=new T.Vector3().crossVectors(forward,new T.Vector3(0,1,0)).normalize(),flatForward=new T.Vector3(forward.x,0,forward.z).normalize(),scale=space.camera.position.distanceTo(space.target)*2.5,delta=right.multiplyScalar(-dx*scale).add(flatForward.multiplyScalar(dy*scale));space.target.add(delta);space.camera.position.add(delta);space.camera.lookAt(space.target);}
+function resetSpaceView(){if(!spaceReady||!space)return;space.target.set(0,.2,0);space.camera.position.set(6.4,6.4,8.2);space.camera.lookAt(space.target);twoHandGesture=null;}
 function orbitSpace(dx,dy){
  if(!spaceReady||!space)return;
  const T=space.THREE,offset=space.camera.position.clone().sub(space.target),spherical=new T.Spherical().setFromVector3(offset);
  spherical.theta-=dx*.008;spherical.phi=Math.max(.28,Math.min(1.48,spherical.phi+dy*.008));
  space.camera.position.copy(new T.Vector3().setFromSpherical(spherical).add(space.target));space.camera.lookAt(space.target);
 }
-function spacePointerDown(x,y){
- if(!spaceReady||activeTab!=="creator")return;
- const target=raycastSpace(x,y);if(!target){selectPart(null);return;}
- selectPart(target);const p=pointerToBoard(x,y);if(!p)return;spacePointer={id:target.userData.id,offsetX:target.position.x-p.x,offsetZ:target.position.z-p.z};spaceDrag=true;
-}
-function spacePointerMove(x,y){
- if(!spaceDrag||!spacePointer||!spaceReady)return;const p=pointerToBoard(x,y);if(!p)return;
- const obj=space.parts.find(a=>a.userData.id===spacePointer.id);if(!obj)return;
- obj.position.x=Math.max(-3.0,Math.min(3.0,p.x+spacePointer.offsetX));obj.position.z=Math.max(-1.55,Math.min(1.55,p.z+spacePointer.offsetZ));
-}
+function spacePointerDown(x,y){if(!spaceReady||activeTab!=="creator")return;const target=raycastSpace(x,y);if(!target){selectPart(null);spacePointer={pan:true,x,y};spaceDrag=true;return;}selectPart(target);const p=pointerToBoard(x,y);if(!p)return;spacePointer={id:target.userData.id,offsetX:target.position.x-p.x,offsetZ:target.position.z-p.z};spaceDrag=true;}
+function spacePointerMove(x,y){if(!spaceDrag||!spacePointer||!spaceReady)return;if(spacePointer.pan){const r=$("thursdayCreateCanvas").getBoundingClientRect(),dx=(x-spacePointer.x)/Math.max(1,r.width),dy=(y-spacePointer.y)/Math.max(1,r.height);panSpace(dx,dy);spacePointer.x=x;spacePointer.y=y;return;}const p=pointerToBoard(x,y);if(!p)return;const obj=space.parts.find(a=>a.userData.id===spacePointer.id);if(!obj)return;obj.position.x=clamp(p.x+spacePointer.offsetX,-3,3);obj.position.z=clamp(p.z+spacePointer.offsetZ,-1.55,1.55);}
 function spacePointerUp(){spaceDrag=false;spacePointer=null;}
 function spaceHandDown(x,y){spacePointerDown(x,y);}
 function spaceHandMove(x,y){spacePointerMove(x,y);}
