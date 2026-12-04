@@ -603,10 +603,21 @@ function addMessage(role,text,error=false){
 }
 function refreshCount(){if($("messageCounter"))$("messageCounter").textContent=messages.length+" MESSAGES";}
 const VOICE_ACCENT_KEY="thursday.voice-accent.v1";
-let voiceAccent=(()=>{try{const v=localStorage.getItem(VOICE_ACCENT_KEY);return ["auto","ta-IN","en-GB","en-US"].includes(v)?v:"auto"}catch(_){return "auto"}})();
+const BUTLER_VOICE_MIGRATION_KEY="thursday.british-butler-voice.v1";
+let voiceAccent=(()=>{
+  try{
+    if(localStorage.getItem(BUTLER_VOICE_MIGRATION_KEY)!=="1"){
+      localStorage.setItem(VOICE_ACCENT_KEY,"en-GB");
+      localStorage.setItem("thursday.voice-choice.v1","auto");
+      localStorage.setItem(BUTLER_VOICE_MIGRATION_KEY,"1");
+    }
+    const value=localStorage.getItem(VOICE_ACCENT_KEY);
+    return ["auto","ta-IN","en-GB","en-US"].includes(value)?value:"en-GB";
+  }catch(_){return "en-GB";}
+})();
 function effectiveVoiceLocale(style){
   if(style==="tamil"||style==="tanglish")return "ta-IN";
-  return voiceAccent==="auto"?"en-IN":voiceAccent;
+  return voiceAccent==="auto"?"en-GB":voiceAccent;
 }
 function voiceQualityScore(voice,style){
   const name=String(voice.name||"").toLowerCase();
@@ -614,11 +625,12 @@ function voiceQualityScore(voice,style){
   const target=effectiveVoiceLocale(style);
   let score=0;
   if(target==="ta-IN"){if(/^ta-IN/i.test(lang))score+=120;else if(/^ta/i.test(lang))score+=100;}
-  else if(target==="en-GB"){if(/^en-GB/i.test(lang))score+=120;else if(/^en/i.test(lang))score+=25;}
+  else if(target==="en-GB"){if(/^en-GB/i.test(lang))score+=160;else if(/^en/i.test(lang))score+=12;}
   else if(target==="en-US"){if(/^en-US/i.test(lang))score+=120;else if(/^en/i.test(lang))score+=25;}
   else {if(/^en-IN/i.test(lang))score+=120;else if(/^en/i.test(lang))score+=45;}
   if(/natural|neural|premium|enhanced/.test(name))score+=45;
-  if(/\b(male|david|daniel|alex|fred|arthur|ryan|guy|mark|george|james|tom)\b/.test(name))score+=32;
+  if(/\b(male|david|daniel|alex|fred|arthur|ryan|guy|mark|george|james|tom|oliver|alfie|harry|william|liam|gordon|bruce|thomas|lee|reid)\b/.test(name))score+=72;
+  if(/female|samantha|victoria|serena|karen|moira|fiona|tessa|alice|jenny|zira|aria|sonia|priya/.test(name))score-=25;
   if(/google|microsoft|samantha|aria|jenny|sonia|priya|zira/.test(name))score+=20;
   if(/compact|espeak|festival|robot|novelty/.test(name))score-=100;
   if(voice.default)score+=2;
@@ -641,7 +653,7 @@ function refreshVoiceOptions(){
   });
   select.value=[...select.options].some(o=>o.value===current)?current:"auto";
   const accent=$("voiceAccentSelect");
-  if(accent){accent.value=style==="tamil"||style==="tanglish"?"ta-IN":voiceAccent;accent.disabled=style==="tamil"||style==="tanglish";accent.title=accent.disabled?"Tamil voice is selected automatically for Tamil and Tanglish.":"Choose British, American, or automatic English voice.";}
+  if(accent){accent.value=style==="tamil"||style==="tanglish"?"ta-IN":voiceAccent;accent.disabled=style==="tamil"||style==="tanglish";accent.title=accent.disabled?"Tamil voice is selected automatically for Tamil and Tanglish.":"British English is the default THURSDAY butler voice. Select another accent only when needed.";}
 }
 function chooseFriendlyVoice(voices,style){
   const select=$("voiceSelect");
@@ -658,8 +670,8 @@ function speakText(text,force=false){
   const spoken=String(text||"").replace(/THURSDAY_OPEN_WEBSITE:[\s\S]*/g,"").replace(/THURSDAY_CALENDAR_ACTION:[\s\S]*/g,"").replace(/```[\s\S]*?```/g," Code block omitted from speech. ").replace(/https?:\/\/\S+/g," link ").replace(/\*\*/g,"").replace(/\n\s*[-•]\s*/g,". ").replace(/\n+/g,". ").replace(/\s{2,}/g," ").trim();
   activeSpeechText=spoken;
   const utterance=new SpeechSynthesisUtterance(spoken);
-  utterance.rate=replyStyle==="tanglish"?0.94:0.97;
-  utterance.pitch=1.02;
+  utterance.rate=replyStyle==="tanglish"?0.94:0.91;
+  utterance.pitch=0.94;
   utterance.volume=1;
   utterance.lang=effectiveVoiceLocale(replyStyle);
   const voices=getAvailableSpeechVoices();
