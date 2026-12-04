@@ -23,16 +23,16 @@ function build(){
  installPointerDrag();clearCanvas();window.addEventListener("keydown",e=>{if(e.key==="Escape")closePanel();});
 }
 function openPanel(){const p=$("thursdayHandPanel");p.hidden=false;$("thursdayHandLauncher").classList.add("active");}
-function closePanel(){const p=$("thursdayHandPanel");p.hidden=true;$("thursdayHandLauncher").classList.remove("active");finish();}
+function closePanel(){const p=$("thursdayHandPanel");p.hidden=true;$("thursdayHandLauncher").classList.remove("active");stopCamera();}
 function showTab(name){const n=name==="write"?"write":"hands";document.querySelectorAll("[data-hand-tab]").forEach(b=>{const yes=b.dataset.handTab===n;b.classList.toggle("active",yes);b.setAttribute("aria-pressed",String(yes));});document.querySelectorAll("[data-hand-pane]").forEach(p=>p.hidden=p.dataset.handPane!==n);}
 function voiceCommand(value){const t=String(value||"").toLowerCase().replace(/[.!?]+$/g,"").trim();
- if(/^(?:hey\\s+)?(?:thursday\\s*)?(?:open|show|bring up)\\s+(?:the\\s+)?(?:side|hand)\\s+panel$/.test(t)){openPanel();showTab("hands");return "Opening the THURSDAY side panel. Click Enable Hand Controls once to allow camera access.";}
- if(/^(?:hey\\s+)?(?:thursday\\s*)?(?:close|hide)\\s+(?:the\\s+)?(?:side|hand)\\s+panel$/.test(t)){closePanel();return "The THURSDAY side panel is closed.";}
- if(/^(?:hey\\s+)?(?:thursday\\s*)?(?:open|show)\\s+(?:the\\s+)?(?:handwriting|whiteboard|sketch)(?:\\s+canvas)?$/.test(t)){openPanel();showTab("write");return "Opening your handwriting canvas. Enable the camera in the Hands tab, then pinch on the canvas to write.";}
- if(/^(?:hey\\s+)?(?:thursday\\s*)?(?:clear|erase)\\s+(?:the\\s+)?(?:handwriting|whiteboard|canvas|drawing)$/.test(t)){clearCanvas();return "The handwriting canvas is clear.";}
- if(/^(?:hey\\s+)?(?:thursday\\s*)?(?:save|export)\\s+(?:the\\s+)?(?:handwriting|whiteboard|canvas|drawing)$/.test(t)){saveCanvas();return "Exporting the handwriting canvas as a PNG.";}
- if(/^(?:hey\\s+)?(?:thursday\\s*)?(?:start|enable)\\s+hand\\s+(?:control|controls|tracking)$/.test(t)){openPanel();showTab("hands");return "The hand controls panel is open. Click Enable Hand Controls to grant camera permission.";}
- if(/^(?:hey\\s+)?(?:thursday\\s*)?(?:stop|disable)\\s+hand\\s+(?:control|controls|tracking)$/.test(t)){stopCamera();return "Hand tracking is stopped and the camera is off.";}
+ if(/^(?:hey\s+)?(?:thursday\s*)?(?:open|show|bring up)\s+(?:the\s+)?(?:side|hand)\s+panel$/.test(t)){openPanel();showTab("hands");return "Opening the THURSDAY side panel. Click Enable Hand Controls once to allow camera access.";}
+ if(/^(?:hey\s+)?(?:thursday\s*)?(?:close|hide)\s+(?:the\s+)?(?:side|hand)\s+panel$/.test(t)){closePanel();return "The THURSDAY side panel is closed.";}
+ if(/^(?:hey\s+)?(?:thursday\s*)?(?:open|show)\s+(?:the\s+)?(?:handwriting|whiteboard|sketch)(?:\s+canvas)?$/.test(t)){openPanel();showTab("write");return "Opening your handwriting canvas. Enable the camera in the Hands tab, then pinch on the canvas to write.";}
+ if(/^(?:hey\s+)?(?:thursday\s*)?(?:clear|erase)\s+(?:the\s+)?(?:handwriting|whiteboard|canvas|drawing)$/.test(t)){clearCanvas();return "The handwriting canvas is clear.";}
+ if(/^(?:hey\s+)?(?:thursday\s*)?(?:save|export)\s+(?:the\s+)?(?:handwriting|whiteboard|canvas|drawing)$/.test(t)){saveCanvas();return "Exporting the handwriting canvas as a PNG.";}
+ if(/^(?:hey\s+)?(?:thursday\s*)?(?:start|enable)\s+hand\s+(?:control|controls|tracking)$/.test(t)){openPanel();showTab("hands");return "The hand controls panel is open. Click Enable Hand Controls to grant camera permission.";}
+ if(/^(?:hey\s+)?(?:thursday\s*)?(?:stop|disable)\s+hand\s+(?:control|controls|tracking)$/.test(t)){stopCamera();return "Hand tracking is stopped and the camera is off.";}
  return null;
 }
 async function loadVision(){if(!visionPromise)visionPromise=import(moduleUrl).then(async m=>({m,vision:await m.FilesetResolver.forVisionTasks(wasmUrl)})).catch(e=>{visionPromise=null;throw e;});return visionPromise;}
