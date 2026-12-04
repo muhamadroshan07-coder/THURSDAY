@@ -1,58 +1,369 @@
+/* THURSDAY voice + hand workspace. No raw audio or voiceprint is stored. */
 (() => {
 "use strict";
-if(window.__THURSDAY_HAND_SPACE__)return;window.__THURSDAY_HAND_SPACE__=true;
-const $=id=>document.getElementById(id),ver="0.10.14";
-const moduleUrl="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@"+ver+"/vision_bundle.mjs";
-const wasmUrl="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@"+ver+"/wasm";
-const modelUrl="https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
-let stream=null,video=null,tracker=null,raf=0,busy=false,pinch=false,gesture=null,origin=null,smooth=null,visionPromise=null;
-function build(){
- const launch=document.createElement("button");launch.id="thursdayHandLauncher";launch.type="button";launch.className="thursday-hand-launcher";launch.textContent="HAND SPACE";
- const panel=document.createElement("aside");panel.id="thursdayHandPanel";panel.className="thursday-hand-panel";panel.hidden=true;panel.setAttribute("aria-label","THURSDAY hand workspace");
- panel.innerHTML='<header class="thursday-hand-titlebar" id="thursdayHandTitlebar"><div class="thursday-hand-brand"><i></i><span><b>THURSDAY / HAND SPACE</b><small>GESTURE WORKSPACE</small></span></div><button id="thursdayHandClose" type="button">×</button></header>'+
- '<nav class="thursday-hand-tabs"><button class="active" data-hand-tab="hands" type="button">HANDS</button><button data-hand-tab="write" type="button">HANDWRITING</button></nav>'+
- '<section class="thursday-hand-pane" data-hand-pane="hands"><p class="thursday-hand-status" id="thursdayHandStatus">CAMERA OFF · READY</p><div class="thursday-hand-preview"><video id="thursdayHandVideo" muted playsinline></video><span id="thursdayHandPlaceholder">CAMERA PREVIEW</span></div><div class="thursday-hand-buttons"><button id="thursdayHandStart" type="button">ENABLE HAND CONTROLS</button><button id="thursdayHandStop" type="button" disabled>STOP CAMERA</button></div><p class="thursday-hand-note">Pinch and drag the title bar to move this panel. Camera frames are processed locally and are never uploaded.</p></section>'+
- '<section class="thursday-hand-pane" data-hand-pane="write" hidden><p class="thursday-hand-status">LOCAL HANDWRITING CANVAS</p><p class="thursday-hand-note">Enable the camera, move your index fingertip over the canvas, then pinch and move to write.</p><canvas id="thursdayHandCanvas" width="1200" height="720"></canvas><div class="thursday-hand-buttons"><button id="thursdayHandSave" type="button">SAVE PNG</button><button id="thursdayHandClear" type="button">CLEAR</button></div></section>'+
- '<footer class="thursday-hand-footer">THURSDAY · LOCAL HAND INTERACTION</footer>';
- const cursor=document.createElement("div");cursor.id="thursdayHandCursor";cursor.className="thursday-hand-cursor";
- document.body.append(launch,panel,cursor);
- launch.addEventListener("click",openPanel);$("thursdayHandClose").addEventListener("click",closePanel);
- $("thursdayHandStart").addEventListener("click",startCamera);$("thursdayHandStop").addEventListener("click",stopCamera);
- $("thursdayHandSave").addEventListener("click",saveCanvas);$("thursdayHandClear").addEventListener("click",clearCanvas);
- panel.querySelectorAll("[data-hand-tab]").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.handTab)));
- installPointerDrag();clearCanvas();window.addEventListener("keydown",e=>{if(e.key==="Escape")closePanel();});
+if(window.__THURSDAY_HAND_SPACE__)return;
+window.__THURSDAY_HAND_SPACE__=true;
+const $=id=>document.getElementById(id);
+const MEDIAPIPE_VERSION="0.10.14";
+const VISION_URL="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@"+MEDIAPIPE_VERSION+"/vision_bundle.mjs";
+const WASM_URL="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@"+MEDIAPIPE_VERSION+"/wasm";
+const MODEL_URL="https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
+const WAKE_PATTERNS=[
+ /\b(?:hey\s+)?thursday\b/i,
+ /\bwake\s+up\s+thursday\b/i,
+ /\bhey\s+buddy(?:\s+thursday)?\b/i,
+ /\bmy\s+buddy\s+thursday\b/i,
+ /\bindri\s+thursday\b/i,
+ /\bthursday\s+(?:wake\s+up|are\s+you\s+there)\b/i
+];
+let panel=null,standby=null,stream=null,audioContext=null,analyser=null,audioRaf=0,recognition=null;
+let voiceActive=false,voiceStarting=false,cameraStream=null,cameraVideo=null,landmarker=null,handRaf=0,visionPromise=null;
+let lastClapAt=0,lastClapTriggerAt=0,lastSpeechAt=0,activeTab="assistant",handPinching=false,handGesture=null,smoothedHand=null;
+let space=null,spaceReady=false,spaceParts=[],spaceSelected=null,spacePointer=null,spaceDrag=false,spaceLoadPromise=null;
+let strokes=[],currentStroke=null;
+const PROJECT_PREFIX="create-space:";
+const HANDWRITING_KEY="handwriting:board";
+function appendChat(kind,text){
+ const box=$("thursdaySideChat");if(!box||!text)return;
+ const row=document.createElement("div");row.className="thursday-side-message "+kind;
+ const label=document.createElement("span");label.className="thursday-side-message-label";label.textContent=kind==="user"?"YOU":"THURSDAY";
+ const body=document.createElement("p");body.textContent=String(text);
+ row.append(label,body);box.append(row);box.scrollTop=box.scrollHeight;
 }
-function openPanel(){const p=$("thursdayHandPanel");p.hidden=false;$("thursdayHandLauncher").classList.add("active");}
-function closePanel(){const p=$("thursdayHandPanel");p.hidden=true;$("thursdayHandLauncher").classList.remove("active");stopCamera();}
-function showTab(name){const n=name==="write"?"write":"hands";document.querySelectorAll("[data-hand-tab]").forEach(b=>{const yes=b.dataset.handTab===n;b.classList.toggle("active",yes);b.setAttribute("aria-pressed",String(yes));});document.querySelectorAll("[data-hand-pane]").forEach(p=>p.hidden=p.dataset.handPane!==n);}
-function voiceCommand(value){const t=String(value||"").toLowerCase().replace(/[.!?]+$/g,"").trim();
- if(/^(?:hey\s+)?(?:thursday\s*)?(?:open|show|bring up)\s+(?:the\s+)?(?:side|hand)\s+panel$/.test(t)){openPanel();showTab("hands");return "Opening the THURSDAY side panel. Click Enable Hand Controls once to allow camera access.";}
- if(/^(?:hey\s+)?(?:thursday\s*)?(?:close|hide)\s+(?:the\s+)?(?:side|hand)\s+panel$/.test(t)){closePanel();return "The THURSDAY side panel is closed.";}
- if(/^(?:hey\s+)?(?:thursday\s*)?(?:open|show)\s+(?:the\s+)?(?:handwriting|whiteboard|sketch)(?:\s+canvas)?$/.test(t)){openPanel();showTab("write");return "Opening your handwriting canvas. Enable the camera in the Hands tab, then pinch on the canvas to write.";}
- if(/^(?:hey\s+)?(?:thursday\s*)?(?:clear|erase)\s+(?:the\s+)?(?:handwriting|whiteboard|canvas|drawing)$/.test(t)){clearCanvas();return "The handwriting canvas is clear.";}
- if(/^(?:hey\s+)?(?:thursday\s*)?(?:save|export)\s+(?:the\s+)?(?:handwriting|whiteboard|canvas|drawing)$/.test(t)){saveCanvas();return "Exporting the handwriting canvas as a PNG.";}
- if(/^(?:hey\s+)?(?:thursday\s*)?(?:start|enable)\s+hand\s+(?:control|controls|tracking)$/.test(t)){openPanel();showTab("hands");return "The hand controls panel is open. Click Enable Hand Controls to grant camera permission.";}
- if(/^(?:hey\s+)?(?:thursday\s*)?(?:stop|disable)\s+hand\s+(?:control|controls|tracking)$/.test(t)){stopCamera();return "Hand tracking is stopped and the camera is off.";}
+function build(){
+ standby=document.createElement("section");standby.id="thursdayStandby";standby.className="thursday-standby";
+ standby.innerHTML='<canvas id="thursdayStarfield" aria-hidden="true"></canvas><div class="thursday-standby-brand"><span class="thursday-standby-dot"></span><span>THURSDAY</span></div><div class="thursday-standby-state" id="thursdayStandbyState">STANDING BY</div><button id="thursdayEnableVoice" type="button">ENABLE VOICE</button><div class="thursday-standby-hint" id="thursdayStandbyHint">Allow microphone access once to use wake phrases and double-clap activation</div>';
+ panel=document.createElement("aside");panel.id="thursdayHandPanel";panel.className="thursday-hand-panel";panel.hidden=true;panel.setAttribute("aria-label","THURSDAY side panel");
+ panel.innerHTML=
+ '<header class="thursday-hand-titlebar" id="thursdayHandTitlebar"><div class="thursday-hand-brand"><i></i><span><b>THURSDAY</b><small>PERSONAL INTERFACE / LIVE</small></span></div><div class="thursday-hand-title-actions"><span id="thursdayVoiceIndicator">VOICE OFF</span><button id="thursdayVoiceToggle" type="button" title="Mute or resume voice">MIC</button><button id="thursdayHandClose" type="button" aria-label="Close side panel">×</button></div></header>'+
+ '<nav class="thursday-hand-tabs"><button class="active" data-hand-tab="assistant" type="button">ASSISTANT</button><button data-hand-tab="hands" type="button">HANDS</button><button data-hand-tab="write" type="button">HANDWRITING</button><button data-hand-tab="create" type="button">CREATE SPACE</button></nav>'+
+ '<section class="thursday-hand-pane" data-hand-pane="assistant"><div class="thursday-side-chat" id="thursdaySideChat"><div class="thursday-side-message assistant"><span class="thursday-side-message-label">THURSDAY</span><p>I'm ready. Say “open create space”, or tell me what you would like to work on.</p></div></div><form id="thursdaySideForm" class="thursday-side-composer"><input id="thursdaySideInput" maxlength="4000" autocomplete="off" placeholder="Speak or type to THURSDAY…" aria-label="Message THURSDAY"><button type="submit">SEND</button></form></section>'+
+ '<section class="thursday-hand-pane" data-hand-pane="hands" hidden><div class="thursday-hand-status"><i id="thursdayHandDot"></i><span id="thursdayHandState">CAMERA OFF · READY</span></div><div class="thursday-hand-preview"><video id="thursdayHandVideo" muted playsinline></video><span id="thursdayHandPlaceholder">CAMERA PREVIEW</span></div><div class="thursday-hand-buttons"><button id="thursdayHandStart" type="button">ENABLE HAND TRACKING</button><button id="thursdayHandStop" type="button" disabled>STOP CAMERA</button></div><div class="thursday-hand-help"><b>PINCH + DRAG</b><span>Grab and move the floating side panel or a 3D component</span><b>QUICK PINCH</b><span>Select a component or interact with a panel control</span><b>DOUBLE CLAP</b><span>Open the side panel when voice controls are active</span></div><p class="thursday-hand-note">Hand landmarks are processed in this browser. Video frames are not uploaded or saved.</p></section>'+
+ '<section class="thursday-hand-pane" data-hand-pane="write" hidden><div class="thursday-hand-status">HANDWRITING / WHITEBOARD</div><p class="thursday-hand-note">Use your mouse, trackpad, or pinch your index finger to write. Save strokes to your THURSDAY Supabase workspace.</p><canvas id="thursdayHandCanvas" width="1200" height="720" aria-label="Handwriting canvas"></canvas><div class="thursday-hand-buttons"><button id="thursdayHandSave" type="button">SAVE TO SUPABASE</button><button id="thursdayHandClear" type="button">CLEAR</button></div><p class="thursday-hand-note" id="thursdayWritingStatus">NOT SAVED ON THIS DEVICE</p></section>'+
+ '<section class="thursday-hand-pane thursday-create-pane" data-hand-pane="create" hidden><div class="thursday-create-head"><div><span class="thursday-create-kicker">THURSDAY LAB / 3D ASSEMBLY</span><h2>CREATE SPACE</h2><p>Arrange electronic components on a holographic-style workbench.</p></div><input id="thursdayProjectTitle" maxlength="80" value="Untitled prototype" aria-label="Project name"></div><div class="thursday-create-stage"><canvas id="thursdayCreateCanvas" aria-label="Interactive 3D electronic workbench"></canvas><div class="thursday-create-overlay"><span id="thursdayCreateStatus">INITIALISING 3D ENGINE…</span><span>MOUSE / PINCH TO MOVE</span></div></div><div class="thursday-create-palette"><button type="button" data-add-part="esp32">＋ ESP32</button><button type="button" data-add-part="mcu">＋ MCU</button><button type="button" data-add-part="sensor">＋ SENSOR</button><button type="button" data-add-part="led">＋ LED</button><button type="button" data-add-part="oled">＋ OLED</button><button type="button" data-add-part="servo">＋ SERVO</button><button type="button" data-add-part="battery">＋ BATTERY</button></div><div class="thursday-create-toolbar"><span id="thursdayPartCount">0 COMPONENTS</span><button id="thursdayDeletePart" type="button" disabled>REMOVE SELECTED</button><button id="thursdayLoadProjects" type="button">MY PROJECTS</button><button id="thursdaySaveProject" type="button">SAVE TO SUPABASE</button></div><div class="thursday-project-list" id="thursdayProjectList" hidden></div><p class="thursday-hand-note" id="thursdayProjectStatus">PROJECTS ARE SAVED TO SUPABASE, NOT LOCAL DEVICE STORAGE</p></section>'+
+ '<footer class="thursday-hand-footer"><span>THURSDAY / PERSONAL INTELLIGENCE</span><span id="thursdayHandPrivacy">AUDIO NOT STORED · CAMERA OFF</span></footer>';
+ const cursor=document.createElement("div");cursor.id="thursdayHandCursor";cursor.className="thursday-hand-cursor";
+ document.body.append(standby,panel,cursor);
+ $("thursdayEnableVoice").addEventListener("click",startVoice);
+ $("thursdayVoiceToggle").addEventListener("click",()=>voiceActive?stopVoice():startVoice());
+ $("thursdayHandClose").addEventListener("click",closePanel);
+ $("thursdayHandStart").addEventListener("click",startCamera);
+ $("thursdayHandStop").addEventListener("click",stopCamera);
+ $("thursdayHandClear").addEventListener("click",clearWriting);
+ $("thursdayHandSave").addEventListener("click",saveWriting);
+ $("thursdaySaveProject").addEventListener("click",saveProject);
+ $("thursdayDeletePart").addEventListener("click",removeSelectedPart);
+ $("thursdayLoadProjects").addEventListener("click",loadProjects);
+ $("thursdaySideForm").addEventListener("submit",submitSideMessage);
+ panel.querySelectorAll("[data-hand-tab]").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.handTab)));
+ panel.querySelectorAll("[data-add-part]").forEach(b=>b.addEventListener("click",()=>addPart(b.dataset.addPart)));
+ installPanelPointerDrag();installWritingPointer();startStarfield();
+}
+function startStarfield(){
+ const canvas=$("thursdayStarfield");if(!canvas)return;const ctx=canvas.getContext("2d");let w=0,h=0,stars=[];
+ function resize(){w=canvas.width=Math.max(1,innerWidth);h=canvas.height=Math.max(1,innerHeight);stars=Array.from({length:220},()=>({x:Math.random()*w,y:Math.random()*h,r:.3+Math.random()*1.3,a:.15+Math.random()*.65,s:.04+Math.random()*.2}));}
+ function draw(){ctx.clearRect(0,0,w,h);for(const s of stars){s.y+=s.s;if(s.y>h)s.y=0;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fillStyle="rgba(166,226,245,"+s.a+")";ctx.fill();}requestAnimationFrame(draw);}
+ addEventListener("resize",resize);resize();draw();
+}
+function setStandby(message){if($("thursdayStandbyState"))$("thursdayStandbyState").textContent=message;if($("thursdayStandbyHint")&&message==="STANDING BY")$("thursdayStandbyHint").textContent=voiceActive?"VOICE ACTIVE · SAY “HEY THURSDAY” OR DOUBLE-CLAP":"Allow microphone access once to use wake phrases and double-clap activation";}
+function openPanel(){if(!panel)return;panel.hidden=false;document.body.classList.add("thursday-panel-open");setStandby("THURSDAY ACTIVE");}
+function closePanel(){if(!panel)return;panel.hidden=true;document.body.classList.remove("thursday-panel-open");setStandby("STANDING BY");finishHandGesture();}
+function showTab(name){const next=["assistant","hands","write","create"].includes(name)?name:"assistant";activeTab=next;panel.querySelectorAll("[data-hand-tab]").forEach(b=>{const yes=b.dataset.handTab===next;b.classList.toggle("active",yes);b.setAttribute("aria-pressed",String(yes));});panel.querySelectorAll("[data-hand-pane]").forEach(p=>p.hidden=p.dataset.handPane!==next);if(next==="create")initSpace().catch(e=>setCreateStatus("3D ENGINE UNAVAILABLE · "+(e.message||"TRY AGAIN")));if(next==="write")drawSavedStrokes();}
+function setCreateStatus(value){if($("thursdayCreateStatus"))$("thursdayCreateStatus").textContent=value;if($("thursdayProjectStatus"))$("thursdayProjectStatus").textContent=value;}
+function wakeMatch(text){return WAKE_PATTERNS.some(r=>r.test(text));}
+function normalizeCommand(text){return String(text||"").toLowerCase().replace(/[.,!?;:]+/g," ").replace(/\s+/g," ").trim();}
+function handleVoiceCommand(value){
+ const raw=String(value||"").trim(),t=normalizeCommand(raw);
+ const hasWake=wakeMatch(t),clean=t.replace(/^(?:hey\s+)?(?:thursday|buddy|my buddy|indri)\s*/i,"").replace(/^(?:wake up)\s*/i,"").trim();
+ if(/^(?:open|show|bring up)\s+(?:the\s+)?(?:side|hand)\s+panel$/.test(t)||/^(?:open|show)\s+(?:thursday\s+)?side$/.test(t)){openPanel();showTab("assistant");return "Opening the THURSDAY side panel.";}
+ if(/^(?:close|hide)\s+(?:the\s+)?(?:side|hand)\s+panel$/.test(t)||/^(?:close|hide)\s+side$/.test(t)){closePanel();return "Closing the THURSDAY side panel.";}
+ if(/^(?:open|show|create)\s+(?:the\s+)?(?:create\s+space|3d\s+space|electronics\s+lab|builder)$/.test(clean)||/^(?:open|show|create)\s+(?:the\s+)?create\s+space$/.test(t)){openPanel();showTab("create");return "Opening Create Space. Add an ESP32, microcontroller, sensor or other component to your holographic workbench.";}
+ if(/^(?:close|hide)\s+(?:the\s+)?create\s+space$/.test(clean)){showTab("assistant");return "Create Space is closed. Your side panel is still open.";}
+ if(/^(?:open|show)\s+(?:the\s+)?(?:handwriting|whiteboard|sketch)(?:\s+canvas)?$/.test(clean)){openPanel();showTab("write");return "Opening your handwriting canvas.";}
+ if(/^(?:open|show)\s+(?:the\s+)?hands?$/.test(clean)||/^(?:start|enable)\s+hand\s+tracking$/.test(clean)){openPanel();showTab("hands");return "Opening hand controls. Press Enable Hand Tracking to allow camera access.";}
+ if(/^(?:stop|disable)\s+hand\s+tracking$/.test(clean)){stopCamera();return "Hand tracking is stopped.";}
+ if(/^(?:clear|erase)\s+(?:the\s+)?(?:handwriting|whiteboard|canvas|drawing)$/.test(clean)){clearWriting();return "The handwriting canvas is clear.";}
+ if(/^(?:save)\s+(?:the\s+)?(?:handwriting|whiteboard|canvas|drawing)$/.test(clean)){saveWriting();return "Saving your handwriting to Supabase.";}
+ if(/^save\s+(?:this\s+)?(?:project|design)$/.test(clean)){saveProject();return "Saving your Create Space project to Supabase.";}
+ if(/^(?:add)\s+(?:an?\s+)?(esp32|microcontroller|mcu|sensor|led|oled|display|servo|battery)$/.test(clean)){const kind=clean.match(/(esp32|microcontroller|mcu|sensor|led|oled|display|servo|battery)$/)[1];openPanel();showTab("create");addPart(kind==="microcontroller"?"mcu":kind==="display"?"oled":kind);return "Added "+kind.toUpperCase()+" to your prototype.";}
+ if(hasWake){openPanel();showTab("assistant");return "I'm awake. What would you like to do?";}
  return null;
 }
-async function loadVision(){if(!visionPromise)visionPromise=import(moduleUrl).then(async m=>({m,vision:await m.FilesetResolver.forVisionTasks(wasmUrl)})).catch(e=>{visionPromise=null;throw e;});return visionPromise;}
-async function startCamera(){if(busy||stream)return;busy=true;$("thursdayHandStart").disabled=true;$("thursdayHandStatus").textContent="REQUESTING CAMERA PERMISSION…";
- try{if(!navigator.mediaDevices?.getUserMedia)throw Error("Camera access requires HTTPS in a supported browser.");
- stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:960},height:{ideal:540}}});
- video=$("thursdayHandVideo");video.srcObject=stream;await video.play();$("thursdayHandPlaceholder").hidden=true;
- const {m,vision}=await loadVision(),opts={runningMode:"VIDEO",numHands:1,minHandDetectionConfidence:.6,minHandPresenceConfidence:.55,minTrackingConfidence:.6};
- try{tracker=await m.HandLandmarker.createFromOptions(vision,{...opts,baseOptions:{modelAssetPath:modelUrl,delegate:"GPU"}});}catch(_){tracker=await m.HandLandmarker.createFromOptions(vision,{...opts,baseOptions:{modelAssetPath:modelUrl,delegate:"CPU"}});}
- $("thursdayHandStop").disabled=false;$("thursdayHandStatus").textContent="CAMERA ON · SHOW YOUR HAND";raf=requestAnimationFrame(detect);
- }catch(e){stopCamera();$("thursdayHandStatus").textContent=e.message||"Could not start hand tracking.";}finally{busy=false;$("thursdayHandStart").disabled=!!stream;}}
-function stopCamera(){if(raf)cancelAnimationFrame(raf);raf=0;finish();try{tracker?.close();}catch(_){}tracker=null;stream?.getTracks().forEach(t=>t.stop());stream=null;if(video)video.srcObject=null;video=null;if($("thursdayHandPlaceholder"))$("thursdayHandPlaceholder").hidden=false;if($("thursdayHandStart"))$("thursdayHandStart").disabled=false;if($("thursdayHandStop"))$("thursdayHandStop").disabled=true;$("thursdayHandCursor").classList.remove("visible","pinched");pinch=false;smooth=null;$("thursdayHandStatus").textContent="CAMERA OFF · READY";}
-function d(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
-function detect(now){if(!video||!tracker||video.readyState<2){raf=requestAnimationFrame(detect);return;}try{const hand=tracker.detectForVideo(video,now).landmarks?.[0];if(!hand){finish();pinch=false;smooth=null;$("thursdayHandCursor").classList.remove("visible","pinched");}else{const p={x:(1-hand[8].x)*innerWidth,y:hand[8].y*innerHeight};smooth=smooth?{x:smooth.x*.62+p.x*.38,y:smooth.y*.62+p.y*.38}:p;const x=smooth.x,y=smooth.y,c=$("thursdayHandCursor");c.style.transform="translate3d("+Math.round(x)+"px,"+Math.round(y)+"px,0)";c.classList.add("visible");const ratio=d(hand[4],hand[8])/Math.max(.001,d(hand[5],hand[17])),next=pinch?ratio<.52:ratio<.36;if(next&&!pinch)begin(x,y);else if(next&&pinch)move(x,y);else if(!next&&pinch)finish();pinch=next;c.classList.toggle("pinched",pinch);}}catch(e){$("thursdayHandStatus").textContent="TRACKING ERROR · "+e.message;}raf=requestAnimationFrame(detect);}
-function point(c,x,y){const r=c.getBoundingClientRect();return{x:(x-r.left)/r.width*c.width,y:(y-r.top)/r.height*c.height};}
-function begin(x,y){const panel=$("thursdayHandPanel"),canvas=$("thursdayHandCanvas"),write=panel.querySelector('[data-hand-pane="write"]'),r=canvas.getBoundingClientRect();if(!panel.hidden&&!write.hidden&&x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){const ctx=canvas.getContext("2d"),p=point(canvas,x,y);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineCap="round";ctx.lineJoin="round";ctx.lineWidth=7;ctx.strokeStyle="#d9ffff";gesture={type:"draw",ctx,canvas,last:p};return;}const bar=$("thursdayHandTitlebar"),b=bar.getBoundingClientRect(),over=document.elementFromPoint(x,y);if(!over?.closest("button")&&x>=b.left&&x<=b.right&&y>=b.top&&y<=b.bottom){const p=panel.getBoundingClientRect();origin={left:p.left,top:p.top,x,y};gesture={type:"drag"};return;}const target=over?.closest("button,a,[role='button']");if(target&&!target.disabled&&!target.closest(".thursday-hand-panel"))gesture={type:"click",target,x,y,moved:false};}
-function move(x,y){if(!gesture)return;if(gesture.type==="draw"){const p=point(gesture.canvas,x,y);gesture.ctx.beginPath();gesture.ctx.moveTo(gesture.last.x,gesture.last.y);gesture.ctx.lineTo(p.x,p.y);gesture.ctx.stroke();gesture.last=p;}else if(gesture.type==="drag"&&origin){const p=$("thursdayHandPanel");p.style.left=Math.max(8,Math.min(innerWidth-140,origin.left+x-origin.x))+"px";p.style.top=Math.max(8,Math.min(innerHeight-100,origin.top+y-origin.y))+"px";p.style.right="auto";}else if(gesture.type==="click"&&Math.hypot(x-gesture.x,y-gesture.y)>12)gesture.moved=true;}
-function finish(){if(gesture?.type==="click"&&!gesture.moved&&gesture.target?.isConnected&&!gesture.target.disabled)gesture.target.click();gesture=null;origin=null;}
-function clearCanvas(){const c=$("thursdayHandCanvas");if(!c)return;const x=c.getContext("2d");x.clearRect(0,0,c.width,c.height);x.fillStyle="#030d16";x.fillRect(0,0,c.width,c.height);}
-function saveCanvas(){const c=$("thursdayHandCanvas");if(!c)return;c.toBlob(b=>{if(!b)return;const u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download="thursday-handwriting.png";a.click();URL.revokeObjectURL(u);},"image/png");}
-function installPointerDrag(){const bar=$("thursdayHandTitlebar");let p=null;bar.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;const r=$("thursdayHandPanel").getBoundingClientRect();p={x:e.clientX,y:e.clientY,left:r.left,top:r.top};bar.setPointerCapture?.(e.pointerId);});bar.addEventListener("pointermove",e=>{if(!p)return;const panel=$("thursdayHandPanel");panel.style.left=Math.max(8,Math.min(innerWidth-140,p.left+e.clientX-p.x))+"px";panel.style.top=Math.max(8,Math.min(innerHeight-100,p.top+e.clientY-p.y))+"px";panel.style.right="auto";});["pointerup","pointercancel","lostpointercapture"].forEach(n=>bar.addEventListener(n,()=>p=null));}
-build();window.THURSDAY_HANDS={handleVoiceCommand:voiceCommand,open:openPanel,close:closePanel,stop:stopCamera,showTab};window.addEventListener("pagehide",stopCamera,{once:true});
+function handleRecognisedSpeech(text){
+ const t=String(text||"").trim();if(!t)return;
+ const commandReply=handleVoiceCommand(t);
+ if(commandReply){appendChat("assistant",commandReply);if(window.speechSynthesis&&voiceActive)speak(commandReply);return;}
+ if(!panel.hidden){appendChat("user",t);sendToAssistant(t);}
+}
+async function sendToAssistant(text){
+ const input=$("messageInput"),form=$("commandForm");if(!input||!form){appendChat("assistant","The THURSDAY AI chat is not ready yet.");return;}
+ input.value=String(text||"");form.requestSubmit();
+}
+function submitSideMessage(event){event.preventDefault();const input=$("thursdaySideInput"),value=input.value.trim();if(!value)return;input.value="";appendChat("user",value);const commandReply=handleVoiceCommand(value);if(commandReply){appendChat("assistant",commandReply);return;}sendToAssistant(value);}
+function appendAssistantReply(text){if(panel&&!panel.hidden&&activeTab==="assistant")appendChat("assistant",text);}
+function speak(text){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(String(text||""));u.lang="en-IN";speechSynthesis.speak(u);}catch(_){}}
+async function startVoice(){
+ if(voiceStarting||voiceActive)return;voiceStarting=true;
+ try{
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error("Microphone access requires HTTPS and a supported browser.");
+  stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false});
+  const AudioCtx=window.AudioContext||window.webkitAudioContext;
+  if(AudioCtx){audioContext=new AudioCtx();const source=audioContext.createMediaStreamSource(stream);analyser=audioContext.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=.12;source.connect(analyser);audioRaf=requestAnimationFrame(detectClaps);}
+  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!Recognition)throw new Error("Speech recognition is not available in this browser. Use a current version of Chrome.");
+  recognition=new Recognition();recognition.lang="en-IN";recognition.continuous=true;recognition.interimResults=true;recognition.maxAlternatives=1;
+  recognition.onresult=e=>{let text="";for(let i=e.resultIndex;i<e.results.length;i++){if(e.results[i].isFinal)text+=e.results[i][0].transcript+" ";}if(text.trim()){const now=Date.now();if(now-lastSpeechAt>500){lastSpeechAt=now;handleRecognisedSpeech(text.trim());}}};
+  recognition.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed")setStandby("MICROPHONE PERMISSION NEEDED");};
+  recognition.onend=()=>{if(voiceActive){try{recognition.start();}catch(_){setTimeout(()=>{if(voiceActive)try{recognition.start();}catch(__){}},700);}}};
+  voiceActive=true;recognition.start();$("thursdayEnableVoice").hidden=true;$("thursdayVoiceIndicator").textContent="VOICE ON";$("thursdayVoiceToggle").textContent="MUTE";$("thursdayHandPrivacy").textContent="LIVE VOICE · AUDIO NOT STORED";setStandby("STANDING BY");
+ }catch(e){stopVoice();setStandby("VOICE SETUP FAILED");$("thursdayStandbyHint").textContent=e.message||"Allow microphone access and try again.";}
+ finally{voiceStarting=false;}
+}
+function stopVoice(){
+ voiceActive=false;try{recognition?.stop();}catch(_){}recognition=null;
+ if(audioRaf)cancelAnimationFrame(audioRaf);audioRaf=0;
+ stream?.getTracks().forEach(t=>t.stop());stream=null;
+ try{audioContext?.close();}catch(_){}audioContext=null;analyser=null;
+ if($("thursdayEnableVoice"))$("thursdayEnableVoice").hidden=false;
+ if($("thursdayVoiceIndicator"))$("thursdayVoiceIndicator").textContent="VOICE OFF";
+ if($("thursdayVoiceToggle"))$("thursdayVoiceToggle").textContent="MIC";
+ if($("thursdayHandPrivacy"))$("thursdayHandPrivacy").textContent=cameraStream?"CAMERA ON · AUDIO OFF":"AUDIO NOT STORED · CAMERA OFF";
+ setStandby("STANDING BY");
+}
+function detectClaps(){
+ if(!analyser||!voiceActive){audioRaf=0;return;}
+ const time=new Uint8Array(analyser.fftSize),freq=new Uint8Array(analyser.frequencyBinCount);
+ analyser.getByteTimeDomainData(time);analyser.getByteFrequencyData(freq);
+ let sum=0;for(let i=0;i<time.length;i++){const n=(time[i]-128)/128;sum+=n*n;}
+ const rms=Math.sqrt(sum/time.length);
+ let high=0,low=0;for(let i=4;i<freq.length;i++){if(i<22)low+=freq[i];else high+=freq[i];}
+ const highRatio=high/Math.max(1,high+low),now=performance.now();
+ if(rms>.23&&highRatio>.36&&now-lastClapAt>180){
+  if(lastClapAt&&now-lastClapAt<1000&&now-lastClapTriggerAt>1400){lastClapTriggerAt=now;lastClapAt=0;openPanel();appendChat("assistant","Double clap detected. THURSDAY side panel opened.");}
+  else lastClapAt=now;
+ }
+ audioRaf=requestAnimationFrame(detectClaps);
+}
+function setHandStatus(message,state){if($("thursdayHandState"))$("thursdayHandState").textContent=message;if($("thursdayHandDot"))$("thursdayHandDot").dataset.state=state||"idle";}
+async function loadVision(){if(!visionPromise)visionPromise=import(VISION_URL).then(async m=>({m,vision:await m.FilesetResolver.forVisionTasks(WASM_URL)})).catch(e=>{visionPromise=null;throw e;});return visionPromise;}
+async function startCamera(){
+ if(cameraStream||handRaf)return;setHandStatus("REQUESTING CAMERA PERMISSION…","loading");$("thursdayHandStart").disabled=true;
+ try{
+  if(!navigator.mediaDevices?.getUserMedia)throw new Error("Camera access requires HTTPS.");
+  cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:"user",width:{ideal:960},height:{ideal:540}}});
+  cameraVideo=$("thursdayHandVideo");cameraVideo.srcObject=cameraStream;await cameraVideo.play();$("thursdayHandPlaceholder").hidden=true;
+  const {m,vision}=await loadVision(),opts={runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:.58,minHandPresenceConfidence:.55,minTrackingConfidence:.55};
+  try{landmarker=await m.HandLandmarker.createFromOptions(vision,{...opts,baseOptions:{modelAssetPath:MODEL_URL,delegate:"GPU"}});}
+  catch(_){landmarker=await m.HandLandmarker.createFromOptions(vision,{...opts,baseOptions:{modelAssetPath:MODEL_URL,delegate:"CPU"}});}
+  $("thursdayHandStart").disabled=true;$("thursdayHandStop").disabled=false;setHandStatus("CAMERA ON · SHOW YOUR HAND","live");handRaf=requestAnimationFrame(detectHands);
+ }catch(e){stopCamera();setHandStatus(e.message||"Camera unavailable.","error");}
+}
+function stopCamera(){
+ if(handRaf)cancelAnimationFrame(handRaf);handRaf=0;finishHandGesture();try{landmarker?.close();}catch(_){}landmarker=null;
+ cameraStream?.getTracks().forEach(t=>t.stop());cameraStream=null;if(cameraVideo)cameraVideo.srcObject=null;cameraVideo=null;
+ if($("thursdayHandPlaceholder"))$("thursdayHandPlaceholder").hidden=false;if($("thursdayHandStart"))$("thursdayHandStart").disabled=false;if($("thursdayHandStop"))$("thursdayHandStop").disabled=true;
+ $("thursdayHandCursor")?.classList.remove("visible","pinched");setHandStatus("CAMERA OFF · READY","idle");
+ if($("thursdayHandPrivacy"))$("thursdayHandPrivacy").textContent=voiceActive?"LIVE VOICE · AUDIO NOT STORED":"AUDIO NOT STORED · CAMERA OFF";
+}
+function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function detectHands(now){
+ if(!cameraVideo||!landmarker||cameraVideo.readyState<2){handRaf=requestAnimationFrame(detectHands);return;}
+ try{
+  const result=landmarker.detectForVideo(cameraVideo,now),hands=result.landmarks||[];
+  const hand=hands[0];
+  if(!hand){finishHandGesture();handPinching=false;smoothedHand=null;$("thursdayHandCursor").classList.remove("visible","pinched");setHandStatus("CAMERA ON · SHOW YOUR HAND","live");}
+  else{
+   const raw={x:(1-hand[8].x)*innerWidth,y:hand[8].y*innerHeight};
+   smoothedHand=smoothedHand?{x:smoothedHand.x*.66+raw.x*.34,y:smoothedHand.y*.66+raw.y*.34}:raw;
+   const x=smoothedHand.x,y=smoothedHand.y,c=$("thursdayHandCursor");
+   c.style.transform="translate3d("+Math.round(x)+"px,"+Math.round(y)+"px,0)";c.classList.add("visible");
+   const ratio=distance(hand[4],hand[8])/Math.max(.001,distance(hand[5],hand[17])),next=handPinching?ratio<.52:ratio<.36;
+   if(next&&!handPinching)beginHandGesture(x,y);else if(next&&handPinching)moveHandGesture(x,y);else if(!next&&handPinching)finishHandGesture();
+   handPinching=next;c.classList.toggle("pinched",next);setHandStatus(next?"PINCH · DRAG TO MOVE":"HAND TRACKED · PINCH TO GRAB","live");
+   if(hands.length>1&&distance(hands[0][8],hands[1][8])>.18){} // second hand is detected for later scale gestures
+  }
+ }catch(e){setHandStatus("TRACKING ERROR · "+(e.message||"TRY AGAIN"),"error");}
+ handRaf=requestAnimationFrame(detectHands);
+}
+function beginHandGesture(x,y){
+ if(activeTab==="write"){writeAt(x,y,true);handGesture={type:"write"};return;}
+ if(activeTab==="create"&&spaceReady){spaceHandDown(x,y);handGesture={type:"space"};return;}
+ const bar=$("thursdayHandTitlebar"),r=bar.getBoundingClientRect(),over=document.elementFromPoint(x,y);
+ if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom&&!over?.closest("button")){const p=panel.getBoundingClientRect();handGesture={type:"panel",left:p.left,top:p.top,x,y};return;}
+ const target=over?.closest("button");if(target&&panel.contains(target)&&!target.disabled)handGesture={type:"click",target,x,y,moved:false};
+}
+function moveHandGesture(x,y){
+ if(!handGesture)return;
+ if(handGesture.type==="write")writeAt(x,y,false);
+ else if(handGesture.type==="space")spaceHandMove(x,y);
+ else if(handGesture.type==="panel"){panel.style.left=Math.max(8,Math.min(innerWidth-150,handGesture.left+x-handGesture.x))+"px";panel.style.top=Math.max(8,Math.min(innerHeight-100,handGesture.top+y-handGesture.y))+"px";panel.style.right="auto";}
+ else if(handGesture.type==="click"&&Math.hypot(x-handGesture.x,y-handGesture.y)>14)handGesture.moved=true;
+}
+function finishHandGesture(){
+ if(handGesture?.type==="space")spaceHandUp();
+ if(handGesture?.type==="write")finishWriting();
+ if(handGesture?.type==="click"&&!handGesture.moved&&handGesture.target?.isConnected&&!handGesture.target.disabled)handGesture.target.click();
+ handGesture=null;
+}
+function installPanelPointerDrag(){
+ const bar=$("thursdayHandTitlebar");let drag=null;
+ bar.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;const r=panel.getBoundingClientRect();drag={x:e.clientX,y:e.clientY,left:r.left,top:r.top};bar.setPointerCapture?.(e.pointerId);});
+ bar.addEventListener("pointermove",e=>{if(!drag)return;panel.style.left=Math.max(8,Math.min(innerWidth-150,drag.left+e.clientX-drag.x))+"px";panel.style.top=Math.max(8,Math.min(innerHeight-100,drag.top+e.clientY-drag.y))+"px";panel.style.right="auto";});
+ ["pointerup","pointercancel","lostpointercapture"].forEach(n=>bar.addEventListener(n,()=>drag=null));
+}
+function canvasPoint(canvas,x,y){const r=canvas.getBoundingClientRect();return{x:(x-r.left)/r.width*canvas.width,y:(y-r.top)/r.height*canvas.height};}
+function installWritingPointer(){
+ const canvas=$("thursdayHandCanvas");
+ canvas.addEventListener("pointerdown",e=>{canvas.setPointerCapture?.(e.pointerId);writeAt(e.clientX,e.clientY,true);});
+ canvas.addEventListener("pointermove",e=>{if(currentStroke)writeAt(e.clientX,e.clientY,false);});
+ ["pointerup","pointercancel","lostpointercapture"].forEach(n=>canvas.addEventListener(n,finishWriting));
+}
+function writeAt(x,y,start){
+ const canvas=$("thursdayHandCanvas"),p=canvasPoint(canvas,x,y),ctx=canvas.getContext("2d");
+ if(start){currentStroke={color:"#c9ffff",width:7,points:[p]};strokes.push(currentStroke);ctx.beginPath();ctx.moveTo(p.x,p.y);}
+ else if(currentStroke){currentStroke.points.push(p);ctx.beginPath();ctx.moveTo(currentStroke.points[currentStroke.points.length-2].x,currentStroke.points[currentStroke.points.length-2].y);ctx.lineTo(p.x,p.y);ctx.lineWidth=7;ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle="#c9ffff";ctx.stroke();}
+}
+function finishWriting(){currentStroke=null;}
+function clearWriting(){strokes=[];const c=$("thursdayHandCanvas");if(c){const ctx=c.getContext("2d");ctx.clearRect(0,0,c.width,c.height);}}
+function drawSavedStrokes(){
+ const c=$("thursdayHandCanvas");if(!c)return;const ctx=c.getContext("2d");ctx.clearRect(0,0,c.width,c.height);
+ strokes.forEach(s=>{if(!s.points?.length)return;ctx.beginPath();ctx.moveTo(s.points[0].x,s.points[0].y);s.points.slice(1).forEach(p=>ctx.lineTo(p.x,p.y));ctx.lineWidth=s.width||7;ctx.strokeStyle=s.color||"#c9ffff";ctx.lineCap="round";ctx.lineJoin="round";ctx.stroke();});
+}
+async function cloudClient(){
+ if(window.THURSDAY_SUPABASE_READY)await window.THURSDAY_SUPABASE_READY;
+ const client=window.THURSDAY_SUPABASE_CLIENT;
+ if(!client)throw new Error("THURSDAY is not connected to its Supabase project. Saving is disabled until the cloud session is ready.");
+ const {data,error}=await client.auth.getSession();if(error)throw error;if(!data.session?.user?.id)throw new Error("Supabase session is missing.");
+ return {client,userId:data.session.user.id};
+}
+async function saveWorkspaceRecord(key,payload){
+ const {client,userId}=await cloudClient();
+ const row={user_id:userId,record_type:"note",record_key:key,payload,updated_at:new Date().toISOString()};
+ const {error}=await client.from("thursday_workspace").upsert(row,{onConflict:"user_id,record_type,record_key"});
+ if(error)throw new Error("Supabase save failed: "+error.message);
+}
+async function saveWriting(){
+ try{finishWriting();await saveWorkspaceRecord(HANDWRITING_KEY,{kind:"handwriting",width:1200,height:720,strokes});$("thursdayWritingStatus").textContent="SAVED TO SUPABASE · "+strokes.length+" STROKES";}
+ catch(e){$("thursdayWritingStatus").textContent=e.message||"Could not save to Supabase.";}
+}
+async function loadWriting(){
+ try{const {client}=await cloudClient();const {data,error}=await client.from("thursday_workspace").select("payload").eq("record_type","note").eq("record_key",HANDWRITING_KEY).maybeSingle();if(error)throw error;if(data?.payload?.kind==="handwriting"){strokes=Array.isArray(data.payload.strokes)?data.payload.strokes:[];drawSavedStrokes();$("thursdayWritingStatus").textContent="LOADED FROM SUPABASE";}}
+ catch(e){$("thursdayWritingStatus").textContent=e.message||"No cloud handwriting found.";}
+}
+function createLabel(THREE,text){
+ const canvas=document.createElement("canvas");canvas.width=512;canvas.height=128;const ctx=canvas.getContext("2d");
+ ctx.clearRect(0,0,512,128);ctx.fillStyle="#b9ffff";ctx.font="bold 40px Arial";ctx.textAlign="center";ctx.fillText(String(text).toUpperCase().slice(0,24),256,78);
+ const texture=new THREE.CanvasTexture(canvas),material=new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false});
+ const sprite=new THREE.Sprite(material);sprite.scale.set(1.7,.42,1);return sprite;
+}
+async function initSpace(){
+ if(spaceReady)return;if(spaceLoadPromise)return spaceLoadPromise;
+ spaceLoadPromise=(async()=>{
+  setCreateStatus("LOADING THREE.JS HOLOGRAM ENGINE…");
+  const THREE=await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
+  const canvas=$("thursdayCreateCanvas"),renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setClearColor(0x020712,1);
+  const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x020712,.055);
+  const camera=new THREE.PerspectiveCamera(42,1,.1,100);camera.position.set(6.4,6.4,8.2);camera.lookAt(0,.2,0);
+  scene.add(new THREE.AmbientLight(0x89eaff,.7));
+  const key=new THREE.PointLight(0x2cecff,14,22);key.position.set(2,5,4);scene.add(key);
+  const fill=new THREE.PointLight(0x3e7cff,9,18);fill.position.set(-4,2,-3);scene.add(fill);
+  const grid=new THREE.GridHelper(14,42,0x12647a,0x123344);grid.position.y=-.03;scene.add(grid);
+  const board=new THREE.Group();scene.add(board);
+  const baseMat=new THREE.MeshStandardMaterial({color:0x071e2b,metalness:.65,roughness:.28,emissive:0x032b3c,emissiveIntensity:.8});
+  const base=new THREE.Mesh(new THREE.BoxGeometry(6.6,.18,3.8),baseMat);base.position.y=.12;board.add(base);
+  const edge=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(6.62,.19,3.82)),new THREE.LineBasicMaterial({color:0x38eaff,transparent:true,opacity:.9}));edge.position.y=.12;board.add(edge);
+  for(let x=-3.0;x<=3.01;x+=.25)for(let z=-1.6;z<=1.61;z+=.25){const dot=new THREE.Mesh(new THREE.SphereGeometry(.012,5,5),new THREE.MeshBasicMaterial({color:0x277b96,transparent:true,opacity:.45}));dot.position.set(x,.22,z);board.add(dot);}
+  const rings=new THREE.Group();scene.add(rings);for(let i=0;i<3;i++){const g=new THREE.TorusGeometry(3.6+i*.18,.008,4,180);const m=new THREE.MeshBasicMaterial({color:0x29d8ee,transparent:true,opacity:.17-i*.03});const ring=new THREE.Mesh(g,m);ring.rotation.x=Math.PI/2;ring.position.y=-.12-i*.02;rings.add(ring);}
+  const starGeo=new THREE.BufferGeometry(),starPos=[];for(let i=0;i<450;i++){starPos.push((Math.random()-.5)*26,Math.random()*9-1,(Math.random()-.5)*26);}starGeo.setAttribute("position",new THREE.Float32BufferAttribute(starPos,3));scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0x9aeaff,size:.018,transparent:true,opacity:.62})));
+  const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),-.24),intersection=new THREE.Vector3();
+  space={THREE,renderer,scene,camera,raycaster,pointer,plane,intersection,parts:[],selected:null,raf:0};
+  function resize(){const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();}
+  const ro=new ResizeObserver(resize);ro.observe(canvas);resize();
+  canvas.addEventListener("pointerdown",e=>{spacePointerDown(e.clientX,e.clientY);canvas.setPointerCapture?.(e.pointerId);});
+  canvas.addEventListener("pointermove",e=>spacePointerMove(e.clientX,e.clientY));
+  ["pointerup","pointercancel","lostpointercapture"].forEach(n=>canvas.addEventListener(n,spacePointerUp));
+  const render=()=>{if(!space)return;space.raf=requestAnimationFrame(render);rings.rotation.y+=.00065;renderer.render(scene,camera);};
+  render();spaceReady=true;setCreateStatus("3D WORKBENCH READY · ADD A COMPONENT");
+  await loadProjects();
+ })().catch(e=>{spaceLoadPromise=null;throw e;});
+ return spaceLoadPromise;
+}
+function partMaterials(THREE,type){
+ const colors={esp32:0x42f5d7,mcu:0x58bdff,sensor:0xe2bc79,led:0x7efca8,oled:0x83d7ff,servo:0xd69cff,battery:0xffd27d};
+ const color=colors[type]||0x72eaff;
+ return {board:new THREE.MeshStandardMaterial({color:0x0a3545,metalness:.62,roughness:.28,emissive:0x052b3e,emissiveIntensity:.7}),chip:new THREE.MeshStandardMaterial({color:0x071018,metalness:.7,roughness:.25,emissive:color,emissiveIntensity:.6}),metal:new THREE.MeshStandardMaterial({color:0xa7dbe5,metalness:.82,roughness:.22}),glow:new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9})};
+}
+function makePart(type){
+ const T=space.THREE,m=partMaterials(T,type),g=new T.Group();
+ const box=(w,h,d,mat,x,y,z)=>{const a=new T.Mesh(new T.BoxGeometry(w,h,d),mat);a.position.set(x,y,z);g.add(a);return a;};
+ const pinRow=(count,x0,z,step)=>{for(let i=0;i<count;i++){box(.055,.11,.055,m.metal,x0+i*step,.22,z);}};
+ if(type==="esp32"){box(2.9,.12,1.2,m.board,0,.28,0);box(.9,.13,.75,m.chip,-.2,.39,0);box(.48,.16,.6,m.metal,-1.13,.37,0);pinRow(12,-1.2,-.49,.21);pinRow(12,-1.2,.49,.21);for(let i=0;i<4;i++)box(.17,.035,.15,m.metal,.95+i*.22,.36,-.35);for(let i=0;i<4;i++)box(.17,.035,.15,m.metal,.95+i*.22,.36,.35);}
+ else if(type==="mcu"){box(1.9,.12,1.35,m.board,0,.28,0);box(.85,.18,.76,m.chip,0,.42,0);pinRow(9,-.78,-.59,.19);pinRow(9,-.78,.59,.19);box(.35,.12,.28,m.metal,-.67,.38,0);}
+ else if(type==="sensor"){box(1.25,.12,.9,m.board,0,.27,0);for(let i=0;i<3;i++){const c=new T.Mesh(new T.CylinderGeometry(.22,.22,.18,24),m.chip);c.position.set((i-1)*.34,.44,-.06);g.add(c);}pinRow(5,-.38,.42,.19);}
+ else if(type==="led"){box(.72,.1,.62,m.board,0,.27,0);const c=new T.Mesh(new T.CylinderGeometry(.23,.19,.45,24),m.glow);c.position.set(0,.53,0);g.add(c);pinRow(2,-.1,.22,.2);}
+ else if(type==="oled"){box(1.75,.14,1.1,m.board,0,.28,0);box(1.35,.035,.76,new T.MeshBasicMaterial({color:0x03131c}),0,.38,0);const lines=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(1.4,.04,.82)),m.glow);lines.position.set(0,.39,0);g.add(lines);pinRow(6,-.46,.5,.18);}
+ else if(type==="servo"){box(1.25,.6,.8,m.board,0,.52,0);const shaft=new T.Mesh(new T.CylinderGeometry(.14,.14,.2,20),m.metal);shaft.position.set(0,.92,0);g.add(shaft);box(1.0,.08,.18,m.glow,0,1.04,0);}
+ else if(type==="battery"){const c=new T.Mesh(new T.CylinderGeometry(.34,.34,1.35,32),m.chip);c.rotation.z=Math.PI/2;c.position.set(0,.5,0);g.add(c);const cap=new T.Mesh(new T.CylinderGeometry(.2,.2,.12,20),m.metal);cap.rotation.z=Math.PI/2;cap.position.set(.72,.5,0);g.add(cap);}
+ else {box(1.2,.12,1,m.board,0,.27,0);box(.5,.2,.5,m.chip,0,.42,0);}
+ const label=createLabel(T,type==="mcu"?"MICROCONTROLLER":type==="oled"?"OLED DISPLAY":type,g);label.position.set(0,1.25,0);g.add(label);
+ g.userData.kind=type;g.userData.id="part-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
+ g.position.set((space.parts.length%3-1)*1.8,.04,Math.floor(space.parts.length/3)%2===0?-.75:.8);
+ space.scene.add(g);space.parts.push(g);spaceParts=space.parts;selectPart(g);refreshPartCount();return g;
+}
+function addPart(type){if(!spaceReady){initSpace().then(()=>makePart(type)).catch(e=>setCreateStatus(e.message));return;}makePart(type);}
+function selectPart(group){if(!space)return;space.parts.forEach(p=>p.traverse(o=>{if(o.material&&o.userData.partOutline)o.material.opacity=.2;}));space.selected=group;spaceSelected=group;if(group){group.traverse(o=>{if(o.isMesh&&o.material&&o.material.emissive)o.material.emissiveIntensity=.95;});}if($("thursdayDeletePart"))$("thursdayDeletePart").disabled=!group;}
+function refreshPartCount(){if($("thursdayPartCount"))$("thursdayPartCount").textContent=space.parts.length+" COMPONENT"+(space.parts.length===1?"":"S");}
+function removeSelectedPart(){if(!space?.selected)return;const p=space.selected;space.scene.remove(p);space.parts=space.parts.filter(x=>x!==p);space.selected=null;spaceSelected=null;refreshPartCount();if($("thursdayDeletePart"))$("thursdayDeletePart").disabled=true;}
+function raycastSpace(x,y){
+ const r=$("thursdayCreateCanvas").getBoundingClientRect();space.pointer.set(((x-r.left)/r.width)*2-1,-((y-r.top)/r.height)*2+1);
+ space.raycaster.setFromCamera(space.pointer,space.camera);const hits=space.raycaster.intersectObjects(space.parts,true);
+ if(hits.length){let obj=hits[0].object;while(obj.parent&&obj.parent!==space.scene&&!obj.userData.kind)obj=obj.parent;return obj.userData.kind?obj:null;}
+ return null;
+}
+function pointerToBoard(x,y){
+ const r=$("thursdayCreateCanvas").getBoundingClientRect();space.pointer.set(((x-r.left)/r.width)*2-1,-((y-r.top)/r.height)*2+1);
+ space.raycaster.setFromCamera(space.pointer,space.camera);return space.raycaster.ray.intersectPlane(space.plane,space.intersection)?space.intersection.clone():null;
+}
+function spacePointerDown(x,y){
+ if(!spaceReady||activeTab!=="create")return;
+ const target=raycastSpace(x,y);if(!target){selectPart(null);return;}
+ selectPart(target);const p=pointerToBoard(x,y);if(!p)return;spacePointer={id:target.userData.id,offsetX:target.position.x-p.x,offsetZ:target.position.z-p.z};spaceDrag=true;
+}
+function spacePointerMove(x,y){
+ if(!spaceDrag||!spacePointer||!spaceReady)return;const p=pointerToBoard(x,y);if(!p)return;
+ const obj=space.parts.find(a=>a.userData.id===spacePointer.id);if(!obj)return;
+ obj.position.x=Math.max(-3.0,Math.min(3.0,p.x+spacePointer.offsetX));obj.position.z=Math.max(-1.55,Math.min(1.55,p.z+spacePointer.offsetZ));
+}
+function spacePointerUp(){spaceDrag=false;spacePointer=null;}
+function spaceHandDown(x,y){spacePointerDown(x,y);}
+function spaceHandMove(x,y){spacePointerMove(x,y);}
+function spaceHandUp(){spacePointerUp();}
+function serialiseProject(){return {kind:"thursday-create-space-v1",title:$("thursdayProjectTitle").value.trim()||"Untitled prototype",components:space.parts.map(p=>({type:p.userData.kind,id:p.userData.id,position:{x:p.position.x,y:p.position.y,z:p.position.z},rotation:{x:p.rotation.x,y:p.rotation.y,z:p.rotation.z},scale:{x:p.scale.x,y:p.scale.y,z:p.scale.z}})),updatedAt:new Date().toISOString()};}
+async function saveProject(){
+ try{if(!spaceReady)await initSpace();const payload=serialiseProject(),key=PROJECT_PREFIX+slug(payload.title)+"-"+(payload.components.length?"active":"empty");
+  await saveWorkspaceRecord(key,payload);setCreateStatus("SAVED TO SUPABASE · "+payload.components.length+" COMPONENTS");
+ }catch(e){setCreateStatus(e.message||"Could not save to Supabase.");}
+}
+function slug(value){return String(value||"project").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,35)||"project";}
+async function loadProjects(){
+ const list=$("thursdayProjectList");if(!list)return;
+ try{const {client}=await cloudClient();const {data,error}=await client.from("thursday_workspace").select("record_key,payload,updated_at").eq("record_type","note").like("record_key","create-space:%").order("updated_at",{ascending:false}).limit(30);
+  if(error)throw error;list.replaceChildren();list.hidden=false;
+  if(!data?.length){list.textContent="No saved prototypes yet.";return;}
+  data.forEach(row=>{const b=document.createElement("button");b.type="button";b.className="thursday-saved-project";b.textContent=(row.payload?.title||row.record_key)+" · "+((row.payload?.components||[]).length)+" parts";b.addEventListener("click",()=>restoreProject(row.payload));list.append(b);});
+  setCreateStatus("LOADED "+data.length+" SUPABASE PROJECT"+(data.length===1?"":"S"));
+ }catch(e){list.hidden=false;list.textContent=e.message||"Could not load projects from Supabase.";}
+}
+function restoreProject(payload){
+ if(!spaceReady||payload?.kind!=="thursday-create-space-v1")return;
+ space.parts.forEach(p=>space.scene.remove(p));space.parts=[];space.selected=null;
+ $("thursdayProjectTitle").value=payload.title||"Untitled prototype";
+ (payload.components||[]).forEach(item=>{const p=makePart(item.type);p.userData.id=item.id||p.userData.id;if(item.position)p.position.set(item.position.x,item.position.y,item.position.z);if(item.rotation)p.rotation.set(item.rotation.x,item.rotation.y,item.rotation.z);if(item.scale)p.scale.set(item.scale.x,item.scale.y,item.scale.z);});
+ selectPart(null);refreshPartCount();setCreateStatus("PROJECT LOADED FROM SUPABASE");
+}
+function installHotkeys(){addEventListener("keydown",e=>{if(e.key==="Escape"&&!panel.hidden)closePanel();});}
+build();installHotkeys();window.THURSDAY_HANDS={handleVoiceCommand,appendAssistantReply,open:openPanel,close:closePanel,showTab,stopCamera,stopVoice,saveProject};
+loadWriting();
+window.addEventListener("pagehide",()=>{stopCamera();stopVoice();if(space?.raf)cancelAnimationFrame(space.raf);},{once:true});
 })();
