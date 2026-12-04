@@ -1426,7 +1426,7 @@ restoreProviderPreference();
 $("providerSelect").addEventListener("change",saveProviderPreference);
 $("modelSelect").addEventListener("change",saveModelPreference);
 syncModelControl();
-async async function initSupabase(){
+async function initSupabase(){
   const cloudClient=await (window.THURSDAY_AUTH_READY||Promise.resolve(null));
   if(!cloudClient){
     $("supabaseStatus").textContent="OFFLINE";
