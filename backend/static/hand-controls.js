@@ -91,7 +91,7 @@ function handleVoiceCommand(value){
  if(/^(?:clear|erase)\s+(?:the\s+)?(?:handwriting|whiteboard|canvas|drawing)$/.test(clean)){clearWriting();return "The handwriting canvas is clear.";}
  if(/^(?:save)\s+(?:the\s+)?(?:handwriting|whiteboard|canvas|drawing)$/.test(clean)){saveWriting();return "Saving your handwriting to Supabase.";}
  if(/^save\s+(?:this\s+)?(?:project|design)$/.test(clean)){saveProject();return "Saving your Create Space project to Supabase.";}
- if(/^(?:add)\s+(?:an?\s+)?(esp32|microcontroller|mcu|sensor|led|oled|display|servo|battery)$/.test(clean)){const kind=clean.match(/(esp32|microcontroller|mcu|sensor|led|oled|display|servo|battery)$/)[1];openPanel();showTab("creator");addPart(kind==="microcontroller"?"mcu":kind==="display"?"oled":kind);return "Added "+kind.toUpperCase()+" to your prototype.";}
+ if(/^(?:add)\s+(?:an?\s+)?(esp32|microcontroller|mcu|sensor|led|oled|display|servo|battery|distance|temperature|humidity|motion|light|buzzer|button|breadboard|cube|sphere|cylinder|torus)$/.test(clean)){const kind=clean.match(/(esp32|microcontroller|mcu|sensor|led|oled|display|servo|battery|distance|temperature|humidity|motion|light|buzzer|button|breadboard|cube|sphere|cylinder|torus)$/)[1];openPanel();showTab("creator");addPart(kind==="microcontroller"?"mcu":kind==="display"?"oled":kind);return "Added "+kind.toUpperCase()+" to your prototype.";}
  if(/^(?:open|show)\s+(?:the\s+)?study(?:\s+mode)?$/.test(clean)){openPanel();showTab("study");return "Opening Study Mode and your lesson tracker.";}
  if(/^(?:open|show)\s+(?:the\s+)?(?:calendar|my calendar)$/.test(clean)){openPanel();showTab("calendar");return "Opening your calendar.";}
  if(/^(?:open|show)\s+(?:my\s+)?(?:chat\s+)?history$/.test(clean)){openPanel();showTab("history");return "Opening your private chat history.";}
@@ -334,7 +334,7 @@ async function initSpace(){
  return spaceLoadPromise;
 }
 function partMaterials(THREE,type){
- const colors={esp32:0x42f5d7,mcu:0x58bdff,sensor:0xe2bc79,led:0x7efca8,oled:0x83d7ff,servo:0xd69cff,battery:0xffd27d};
+ const colors={esp32:0x42f5d7,mcu:0x58bdff,sensor:0xe2bc79,led:0x7efca8,oled:0x83d7ff,servo:0xd69cff,battery:0xffd27d,distance:0x83d7ff,temperature:0xff9f70,humidity:0x79d9c8,motion:0xc59cff,light:0xffdf83,buzzer:0xffb86b,button:0x9be2ff,breadboard:0x7ed0a0,cube:0x70eaff,sphere:0xa3baff,cylinder:0x7de6cb,torus:0xd1a3ff};
  const color=colors[type]||0x72eaff;
  return {board:new THREE.MeshStandardMaterial({color:0x0a3545,metalness:.62,roughness:.28,emissive:0x052b3e,emissiveIntensity:.7}),chip:new THREE.MeshStandardMaterial({color:0x071018,metalness:.7,roughness:.25,emissive:color,emissiveIntensity:.6}),metal:new THREE.MeshStandardMaterial({color:0xa7dbe5,metalness:.82,roughness:.22}),glow:new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9})};
 }
