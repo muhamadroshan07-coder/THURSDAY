@@ -16,9 +16,9 @@ const WAKE_PATTERNS=[
  /\bindri\s+thursday\b/i,
  /\bthursday\s+(?:wake\s+up|are\s+you\s+there)\b/i
 ];
-let panel=null,standby=null,stream=null,audioContext=null,analyser=null,audioRaf=0,recognition=null,cameraStarting=false;
+let panel=null,standby=null,stream=null,recognition=null,cameraStarting=false;
 let voiceActive=false,voiceStarting=false,cameraStream=null,cameraVideo=null,landmarker=null,handRaf=0,visionPromise=null,lastHandVideoTs=-1;
-let lastClapAt=0,lastClapTriggerAt=0,lastSpeechAt=0,activeTab="assistant",handPinching=false,handGesture=null,smoothedHand=null,assistantSpeakingText="";
+let activeTab="assistant",handPinching=false,handGesture=null,smoothedHand=null;
 let space=null,spaceReady=false,spaceParts=[],spaceSelected=null,spacePointer=null,spaceDrag=false,spaceLoadPromise=null,twoHandGesture=null,spaceOrbit=null;
 let strokes=[],currentStroke=null;
 const PROJECT_PREFIX="create-space:";
@@ -45,6 +45,8 @@ function build(){
  '<section class="thursday-hand-pane thursday-calendar-pane" data-hand-pane="calendar" hidden><div class="thursday-create-head"><div><span class="thursday-create-kicker">PERSONAL TIME / SCHEDULE</span><h2>CALENDAR</h2><p>Your upcoming events and study blocks.</p></div><button id="thursdayOpenCalendar" type="button">OPEN FULL CALENDAR</button></div><div class="thursday-study-list" id="thursdayMiniCalendar">LOADING CALENDAR…</div><p class="thursday-hand-note" id="thursdayMiniCalendarStatus">CALENDAR EVENTS SYNC FROM SUPABASE</p></section>'+
  '<section class="thursday-hand-pane thursday-history-pane" data-hand-pane="history" hidden><div class="thursday-create-head"><div><span class="thursday-create-kicker">PRIVATE / CLOUD ARCHIVE</span><h2>CHAT HISTORY</h2><p>Past conversations stored in your THURSDAY Supabase project.</p></div><button id="thursdayRefreshHistory" type="button">REFRESH</button></div><div class="thursday-study-list" id="thursdayHistoryList">Unlock your private workspace to view saved conversations.</div><div class="thursday-history-messages" id="thursdayHistoryMessages" hidden></div><p class="thursday-hand-note" id="thursdayHistoryStatus">PRIVATE HISTORY REQUIRES YOUR THURSDAY PRIVATE SESSION</p></section>'+
  '<footer class="thursday-hand-footer"><span>THURSDAY / PERSONAL INTELLIGENCE</span><span id="thursdayHandPrivacy">NO VOICE PROFILE SAVED · CAMERA OFF</span></footer>';
+ const voiceCaption=document.createElement("div");voiceCaption.id="thursdayVoiceCaption";voiceCaption.className="thursday-voice-caption";voiceCaption.hidden=true;voiceCaption.setAttribute("role","status");voiceCaption.setAttribute("aria-live","polite");
+ panel.append(voiceCaption);
  const cursor=document.createElement("div");cursor.id="thursdayHandCursor";cursor.className="thursday-hand-cursor";
  document.body.append(standby,panel,cursor);
  const globalVoice=document.createElement("button");
@@ -133,9 +135,10 @@ function setStandby(message){
 }
 function openPanel(){if(!panel)return;panel.hidden=false;document.body.classList.add("thursday-panel-open");setStandby("THURSDAY ACTIVE");syncCentreOrb();}
 function closePanel(){if(!panel)return;panel.hidden=true;document.body.classList.remove("thursday-panel-open");setCreatorFullscreen(false);if(cameraStream)stopCamera();setStandby("STANDING BY");finishHandGesture();syncCentreOrb();}
+window.addEventListener("thursday:double-clap",()=>{if(!panel)return;if(panel.hidden)openPanel();else closePanel();});
 function setCreatorFullscreen(enabled){const on=Boolean(enabled)&&activeTab==="creator";document.body.classList.toggle("thursday-creator-fullscreen",on);const b=$("thursdayCreatorFullscreen");if(b){b.textContent=on?"EXIT FULL SCREEN":"FULL SCREEN";b.setAttribute("aria-pressed",String(on));}}
 function toggleCreatorFullscreen(){setCreatorFullscreen(!document.body.classList.contains("thursday-creator-fullscreen"));}
-function showTab(name){const next=["assistant","hands","write","creator","study","calendar","history"].includes(name)?name:"assistant";activeTab=next;panel.querySelectorAll("[data-hand-tab]").forEach(b=>{const yes=b.dataset.handTab===next;b.classList.toggle("active",yes);b.setAttribute("aria-pressed",String(yes));});panel.querySelectorAll("[data-hand-pane]").forEach(p=>p.hidden=p.dataset.handPane!==next);setCreatorFullscreen(next==="creator");if(next==="creator"){placeHandPreview("creator");initSpace().catch(e=>setCreateStatus("3D ENGINE UNAVAILABLE · "+(e.message||"TRY AGAIN")));if(!cameraStream)startCamera();}else if(next==="hands"){placeHandPreview("hands");}else{placeHandPreview("hands");if(cameraStream)stopCamera();}if(next==="write")drawSavedStrokes();if(next==="study")loadStudy();if(next==="calendar")loadMiniCalendar();if(next==="history")loadHistory();}
+function showTab(name){const next=["assistant","hands","write","creator","study","calendar","history"].includes(name)?name:"assistant";if(next==="calendar"){closePanel();window.THURSDAY_CALENDAR?.openFullScreen?.();return;}activeTab=next;panel.querySelectorAll("[data-hand-tab]").forEach(b=>{const yes=b.dataset.handTab===next;b.classList.toggle("active",yes);b.setAttribute("aria-pressed",String(yes));});panel.querySelectorAll("[data-hand-pane]").forEach(p=>p.hidden=p.dataset.handPane!==next);setCreatorFullscreen(next==="creator");if(next==="creator"){placeHandPreview("creator");initSpace().catch(e=>setCreateStatus("3D ENGINE UNAVAILABLE · "+(e.message||"TRY AGAIN")));if(!cameraStream)startCamera();}else if(next==="hands"){placeHandPreview("hands");}else{placeHandPreview("hands");if(cameraStream)stopCamera();}if(next==="write")drawSavedStrokes();if(next==="study")loadStudy();if(next==="history")loadHistory();}
 function setCreateStatus(value){if($("thursdayCreateStatus"))$("thursdayCreateStatus").textContent=value;if($("thursdayProjectStatus"))$("thursdayProjectStatus").textContent=value;}
 function wakeMatch(text){return WAKE_PATTERNS.some(r=>r.test(text));}
 function normalizeCommand(text){return String(text||"").toLowerCase().replace(/[.,!?;:]+/g," ").replace(/\s+/g," ").trim();}
@@ -176,7 +179,7 @@ async function handleVoiceCommand(value){
  if(/^save\s+(?:this\s+)?(?:project|design)$/.test(clean)){saveProject();return "Saving your Create Space project to Supabase.";}
  const component=detectComponentRequest(clean);if(component){openPanel();showTab("creator");try{const part=await addPart(component.type);if(!part)return "I could not add "+component.label+" because the 3D workbench did not finish loading.";setCreateStatus("ADDED "+component.label+" · "+space.parts.length+" COMPONENTS");return "Added "+component.label+" to your Creator workbench.";}catch(error){setCreateStatus("ADD FAILED · "+(error.message||"TRY AGAIN"));return "I could not add "+component.label+". "+(error.message||"The workbench needs to be retried.");}}
  if(/^(?:open|show)\s+(?:the\s+)?study(?:\s+mode)?$/.test(clean)){openPanel();showTab("study");return "Opening Study Mode and your lesson tracker.";}
- if(/^(?:open|show)\s+(?:the\s+)?(?:calendar|my calendar)$/.test(clean)){openPanel();showTab("calendar");return "Opening your calendar.";}
+ if(/^(?:(?:open|show|view|go to)\s+)?(?:the\s+)?(?:calendar|my calendar|full calendar)$/.test(clean)){closePanel();await window.THURSDAY_CALENDAR?.openFullScreen?.();return "Opening your full calendar.";}
  if(/^(?:open|show)\s+(?:my\s+)?(?:chat\s+)?history$/.test(clean)){openPanel();showTab("history");return "Opening your private chat history.";}
  if(hasWake){openPanel();showTab("assistant");return "I'm awake. What would you like to do?";}
  return null;
@@ -192,7 +195,16 @@ async function sendToAssistant(text){
  input.value=String(text||"");form.requestSubmit();
 }
 async function submitSideMessage(event){event.preventDefault();const input=$("thursdaySideInput"),value=input.value.trim();if(!value)return;input.value="";appendChat("user",value);const commandReply=await handleVoiceCommand(value);if(commandReply){appendChat("assistant",commandReply);if(window.THURSDAY_VOICE?.active)window.THURSDAY_VOICE.speak(commandReply);return;}sendToAssistant(value);}
-function appendAssistantReply(text){if(panel&&!panel.hidden&&activeTab==="assistant")appendChat("assistant",text);}
+function showVoiceCaption(text){
+ const caption=$("thursdayVoiceCaption");if(!caption)return;
+ caption.textContent="THURSDAY  /  "+String(text||"").trim();
+ caption.hidden=!String(text||"").trim();
+}
+function appendAssistantReply(text){
+ if(!panel||panel.hidden)return;
+ if(activeTab==="assistant")appendChat("assistant",text);
+ else showVoiceCaption(text);
+}
 function normaliseSpokenText(value){return String(value||"").toLowerCase().replace(/[^a-z0-9\s']/g," ").replace(/\s+/g," ").trim();}
 function interruptAssistantSpeech(transcript){
  if(!window.speechSynthesis?.speaking)return false;
@@ -226,20 +238,6 @@ function syncVoiceUi(){
  syncCentreOrb();
 }
 window.addEventListener("thursday:voice-state",syncVoiceUi);
-function detectClaps(){
- if(!analyser||!voiceActive){audioRaf=0;return;}
- const time=new Uint8Array(analyser.fftSize),freq=new Uint8Array(analyser.frequencyBinCount);
- analyser.getByteTimeDomainData(time);analyser.getByteFrequencyData(freq);
- let sum=0;for(let i=0;i<time.length;i++){const n=(time[i]-128)/128;sum+=n*n;}
- const rms=Math.sqrt(sum/time.length);
- let high=0,low=0;for(let i=4;i<freq.length;i++){if(i<22)low+=freq[i];else high+=freq[i];}
- const highRatio=high/Math.max(1,high+low),now=performance.now();
- if(rms>.23&&highRatio>.36&&now-lastClapAt>180){
-  if(lastClapAt&&now-lastClapAt<1000&&now-lastClapTriggerAt>1400){lastClapTriggerAt=now;lastClapAt=0;openPanel();appendChat("assistant","Double clap detected. THURSDAY side panel opened.");}
-  else lastClapAt=now;
- }
- audioRaf=requestAnimationFrame(detectClaps);
-}
 function setHandStatus(message,state){const s=state||"idle";if($("thursdayHandState"))$("thursdayHandState").textContent=message;if($("thursdayHandDot"))$("thursdayHandDot").dataset.state=s;if($("thursdayCreatorCameraStatus"))$("thursdayCreatorCameraStatus").textContent=String(message||"").toUpperCase();if($("thursdayCreatorCameraStart"))$("thursdayCreatorCameraStart").hidden=s==="live"||s==="loading";if($("thursdayCreatorCameraStop"))$("thursdayCreatorCameraStop").hidden=!(s==="live"||s==="loading");}
 async function loadVision(){if(!visionPromise)visionPromise=import(VISION_URL).then(async m=>({m,vision:await m.FilesetResolver.forVisionTasks(WASM_URL)})).catch(e=>{visionPromise=null;throw e;});return visionPromise;}
 function placeHandPreview(where){const preview=$("thursdayHandPreview");if(!preview||!panel)return;if(where==="creator"){const stage=panel.querySelector(".thursday-create-stage");if(stage&&preview.parentElement!==stage)stage.appendChild(preview);preview.classList.add("in-creator");}else{const handsPane=panel.querySelector("[data-hand-pane=hands]");const status=handsPane?.querySelector(".thursday-hand-status");if(handsPane&&preview.parentElement!==handsPane){if(status)status.after(preview);else handsPane.prepend(preview);}preview.classList.remove("in-creator");}}
