@@ -158,3 +158,23 @@ html body .thursday-standby #thursdayEnableVoice{z-index:16!important;bottom:45p
 @keyframes thursdayOrbBreath{0%,100%{opacity:.55;transform:scale(.97)}50%{opacity:1;transform:scale(1.035)}}
 @media(max-width:700px){html body .thursday-standby .thursday-centre-orb{width:min(78vw,62vh)!important;height:min(78vw,62vh)!important}html body .thursday-standby .thursday-standby-state{top:calc(47% + min(39vw,31vh) + 18px)!important}html body .thursday-standby-topline{inset:16px 16px auto}}
 @media(prefers-reduced-motion:reduce){html body .thursday-standby .thursday-orb-aura,html body .thursday-standby .thursday-orb-core{animation:none!important}}
+
+/* Reliable camera preview and hand landmarks in Creator. */
+.thursday-hand-preview.in-creator{position:absolute!important;z-index:18!important;top:12px!important;right:12px!important;width:min(220px,26vw)!important;aspect-ratio:16/9!important;display:block!important;overflow:hidden!important;visibility:visible!important;opacity:1!important;pointer-events:none!important}
+.thursday-hand-preview.in-creator video{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block!important;visibility:visible!important;opacity:1!important;object-fit:cover!important;transform:scaleX(-1)!important}
+.thursday-hand-preview.in-creator #thursdayHandOverlay{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block!important;pointer-events:none!important}
+.thursday-hand-preview.in-creator #thursdayHandPlaceholder{display:none!important}
+.thursday-hand-preview.in-creator .thursday-hand-count{display:block!important;z-index:4!important}
+.thursday-create-overlay{z-index:8!important;pointer-events:none!important}
+.thursday-create-overlay .thursday-create-camera-controls{position:relative!important;z-index:20!important;pointer-events:auto!important}
+.thursday-create-camera-controls button{pointer-events:auto!important;touch-action:manipulation}
+.thursday-create-stage{touch-action:none!important}
+/* Canvas-rendered central energy sphere, animated rings and pixel breakup. */
+html body .thursday-standby .thursday-centre-orb{width:min(330px,56vh)!important;height:min(330px,56vh)!important;min-width:200px!important;min-height:200px!important;display:block!important;overflow:visible!important;background:transparent!important;border:0!important;box-shadow:none!important;filter:none!important;isolation:isolate!important}
+html body .thursday-standby .thursday-orb-canvas{position:absolute!important;inset:0!important;z-index:8!important;width:100%!important;height:100%!important;display:block!important;pointer-events:none!important}
+html body .thursday-standby .thursday-centre-orb.canvas-ready .thursday-orb-aura,
+html body .thursday-standby .thursday-centre-orb.canvas-ready .thursday-orb-ring,
+html body .thursday-standby .thursday-centre-orb.canvas-ready .thursday-orb-core,
+html body .thursday-standby .thursday-centre-orb.canvas-ready .thursday-orb-glint{opacity:0!important;visibility:hidden!important}
+html body .thursday-standby .thursday-standby-state{top:calc(47% + min(28vh,170px))!important}
+@media(max-width:700px){html body .thursday-standby .thursday-centre-orb{width:min(80vw,55vh)!important;height:min(80vw,55vh)!important}.thursday-hand-preview.in-creator{width:min(150px,34vw)!important}}
