@@ -19,6 +19,7 @@ const modelPreferences = (() => {
   } catch (_) { return {}; }
 })();
 let providerStatus = {}, messages = [], apiOnline = false, busy = false;
+let conversationSessionId = sessionStorage.getItem("thursdayConversationSessionId") || crypto.randomUUID();
 const launchParams = new URLSearchParams(window.location.search);
 let externalReadTabId = Number(launchParams.get("sourceTabId")) || null;
 let pendingExternalVoiceStart = launchParams.get("launchVoice") === "1";
@@ -1157,7 +1158,7 @@ async function sendMessage(content){
   try{
     const calendarContext=await getCalendarContext();
     const {data,error}=await supabaseClient.functions.invoke("thursday-ai",{
-      body:{action:"chat",provider,model,language:replyStyle,messages:buildRequestMessages(),calendarContext,datasetContext:uploadedDatasets.map(({fileName,summary})=>({fileName,summary})),browserInspection:pendingBrowserInspection},
+      body:{action:"chat",provider,model,language:replyStyle,sessionId:conversationSessionId,messages:buildRequestMessages(),calendarContext,datasetContext:uploadedDatasets.map(({fileName,summary})=>({fileName,summary})),browserInspection:pendingBrowserInspection},
       headers:window.THURSDAY_AUTH_HEADERS?.()||{}
     });
     if(error){
@@ -1168,6 +1169,7 @@ async function sendMessage(content){
     if(!data?.ok)throw new Error(data?.error||"The AI provider returned an unexpected response.");
     pendingBrowserInspection=null;
     waiting.remove();
+    if(data.sessionId){conversationSessionId=data.sessionId;sessionStorage.setItem("thursdayConversationSessionId",conversationSessionId);}
     let reply=String(data.reply||"The provider returned an empty response.");
     const activeTabInspectionAction=parseActiveTabInspectionAction(reply);
     const inspectionAction=activeTabInspectionAction?null:parseInspectionAction(reply);
@@ -1384,7 +1386,7 @@ $("homeReadGmail")?.addEventListener("click",readGmailInboxFromHome);
 document.querySelectorAll("#quickPrompts [data-prompt]").forEach(button=>button.addEventListener("click",()=>sendMessage(button.dataset.prompt||"")));
 $("messageInput").addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();$("commandForm").requestSubmit();}});
 $("clearBtn").addEventListener("click",()=>{
-  messages=[];stopSpeech();
+  messages=[];sessionStorage.removeItem("thursdayConversationSessionId");conversationSessionId=crypto.randomUUID();stopSpeech();
   $("chat").innerHTML='<div class="welcome-message"><span class="message-mark"><img src="static/thursday-icon.svg" alt="THURSDAY"></span><div><strong>New session.</strong><p>All clear. What shall we work on next?</p><small>YOUR CONVERSATION STAYS IN THIS BROWSER SESSION</small></div></div>';
   refreshCount();
 });
