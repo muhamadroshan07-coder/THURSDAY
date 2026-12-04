@@ -4,6 +4,7 @@ const $ = (id) => document.getElementById(id);
 const cfg = window.THURSDAY_CONFIG || {};
 const app = $("thursdayApp"), gate = $("identityGate");
 const TOKEN_KEY = "thursday.password-session.v1";
+let privatePromptResolve = null;
 const EMBEDDED_MODE = new URLSearchParams(location.search).get("embedded") === "1";
 let supabase = null, busy = false, released = false, resolveAuthReady;
 window.THURSDAY_AUTH_READY = new Promise((resolve) => { resolveAuthReady = resolve; });
@@ -23,6 +24,7 @@ function setBusy(value) { busy = value; $("passwordLoginButton").disabled = valu
 function sessionToken() { try { return sessionStorage.getItem(TOKEN_KEY) || ""; } catch (_) { return ""; } }
 function clearSessionToken() { try { sessionStorage.removeItem(TOKEN_KEY); } catch (_) {} }
 window.THURSDAY_AUTH_HEADERS = () => { const token = sessionToken(); return token ? { "x-thursday-session": token } : {}; };
+window.THURSDAY_PRIVATE_UNLOCKED = false;
 async function ensureCloudSession() {
   if (!cfg.supabaseUrl || !cfg.supabasePublishableKey || !window.supabase?.createClient) throw new Error("THURSDAY's Supabase website settings are missing. Refresh after the website deployment finishes.");
   if (!supabase) supabase = window.supabase.createClient(cfg.supabaseUrl, cfg.supabasePublishableKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
@@ -36,13 +38,31 @@ async function ensureCloudSession() {
 }
 function revealApp() {
   gate.hidden = true; app.hidden = false; app.inert = false; app.setAttribute("aria-hidden","false");
-  window.THURSDAY_UNLOCKED = true; window.THURSDAY_AUTH_CLIENT = supabase; release(supabase);
+  window.THURSDAY_UNLOCKED = true; window.THURSDAY_AUTH_CLIENT = supabase;
+  window.THURSDAY_SUPABASE_CLIENT = supabase; window.THURSDAY_PRIVATE_UNLOCKED = Boolean(sessionToken());
+  release(supabase);
   try{window.postMessage({source:"THURSDAY_PAGE",type:"SESSION_STATUS",active:true},location.origin);}catch(_){}
   window.dispatchEvent(new CustomEvent("thursday:unlocked"));
 }
+function closePrivatePrompt(unlocked) {
+  gate.hidden = true; gate.classList.remove("identity-success");
+  const resolve = privatePromptResolve; privatePromptResolve = null;
+  if (resolve) resolve(Boolean(unlocked));
+}
+window.THURSDAY_REQUIRE_PRIVATE = async function() {
+  if (await validateSavedSession()) { window.THURSDAY_PRIVATE_UNLOCKED = true; return true; }
+  if (EMBEDDED_MODE) return false;
+  if (privatePromptResolve) return false;
+  gate.hidden = false; gate.classList.remove("identity-success");
+  $("authTitle").textContent = "Private space.";
+  $("authMessage").textContent = "Enter your password to open your private calendar and saved conversations. THURSDAY chat stays available without it.";
+  $("identityStatus").textContent = "PRIVATE CONTENT LOCKED.";
+  $("passwordInput").value = ""; $("passwordInput").focus();
+  return await new Promise(resolve => { privatePromptResolve = resolve; });
+};
 async function validateSavedSession() {
   const token = sessionToken(); if (!token) return false;
-  const { data, error } = await supabase.functions.invoke("thursday-ai", { body: { action: "status" }, headers: { "x-thursday-session": token } });
+  const { data, error } = await supabase.functions.invoke("thursday-ai", { body: { action: "private-status" }, headers: { "x-thursday-session": token } });
   if (error || !data?.ok) {
     clearSessionToken();
     try { window.postMessage({source:"THURSDAY_PAGE",type:"SESSION_STATUS",active:false},location.origin); } catch (_) {}
@@ -67,20 +87,18 @@ async function login() {
     }
     if (!data?.ok || !data.sessionToken) throw new Error(data?.error || "The server did not issue a THURSDAY session.");
     sessionStorage.setItem(TOKEN_KEY,data.sessionToken);
-    status("PASSWORD VERIFIED · OPENING THURSDAY…");
-    $("authTitle").textContent = "Access granted."; $("authMessage").textContent = "Your password was verified by the THURSDAY server.";
-    gate.classList.add("identity-success"); window.setTimeout(revealApp,180);
+    window.THURSDAY_PRIVATE_UNLOCKED = true;
+    status("PRIVATE SPACE UNLOCKED.");
+    closePrivatePrompt(true);
+    window.dispatchEvent(new CustomEvent("thursday:private-unlocked"));
   } catch (error) {
     $("passwordInput").value = ""; status(error.message || "Could not verify the password. Try again.",true); $("passwordInput").focus();
   } finally { setBusy(false); }
 }
 async function lock() {
-  clearSessionToken(); window.THURSDAY_UNLOCKED = false;
-  try{window.postMessage({source:"THURSDAY_PAGE",type:"SESSION_STATUS",active:false},location.origin);}catch(_){}
-  window.dispatchEvent(new CustomEvent("thursday:locked"));
-  app.hidden = true; app.inert = true; app.setAttribute("aria-hidden","true"); gate.hidden = false; gate.classList.remove("identity-success");
-  $("authTitle").textContent = "Welcome back."; $("authMessage").textContent = "Enter your THURSDAY password to continue.";
-  $("passwordInput").value = ""; status("THURSDAY IS LOCKED · PASSWORD REQUIRED."); $("passwordInput").focus();
+  clearSessionToken(); window.THURSDAY_PRIVATE_UNLOCKED = false;
+  window.dispatchEvent(new CustomEvent("thursday:private-locked"));
+  closePrivatePrompt(false); status("PRIVATE SPACE LOCKED.");
 }
 async function restoreEmbeddedSession(){
   if(new URLSearchParams(location.search).get("embedded")!=="1")return;
@@ -100,30 +118,23 @@ async function restoreEmbeddedSession(){
   if(token){try{sessionStorage.setItem(TOKEN_KEY,token);}catch(_){}}
 }
 async function boot() {
-  if (EMBEDDED_MODE) showEmbeddedConnectionState("Reusing your saved THURSDAY session and connecting to the Supabase backend…");
   try {
     await restoreEmbeddedSession();
     await ensureCloudSession();
-    if (await validateSavedSession()) { status("SESSION VERIFIED · OPENING THURSDAY…"); revealApp(); return; }
-    if (EMBEDDED_MODE) {
-      showEmbeddedConnectionState("Sign in once on the THURSDAY homepage. This floating orb will then connect automatically without asking for your password here.", true);
-      release(null);
-      return;
-    }
-    $("authTitle").textContent = "Welcome back."; $("authMessage").textContent = "Enter your THURSDAY password to open your workspace.";
-    status("PRIVATE ACCESS · PASSWORD REQUIRED."); $("passwordInput").focus();
+    revealApp();
+    status("THURSDAY READY · PRIVATE AREAS LOCKED.");
   } catch (error) {
-    if (EMBEDDED_MODE) {
-      showEmbeddedConnectionState("THURSDAY could not reach its secure cloud session. Check your connection and sign in on the homepage once if this is your first use.", true);
-      release(null);
-    } else {
-      status(error.message || "THURSDAY could not connect to Supabase.",true);
-    }
+    gate.hidden = false;
+    $("authTitle").textContent = "Cloud connection unavailable.";
+    $("authMessage").textContent = "THURSDAY could not connect to Supabase. Check your connection and reload.";
+    status(error.message || "THURSDAY could not connect to Supabase.",true);
+    release(null);
   }
   window.THURSDAY_LOCK = lock;
 }
 $("passwordLoginButton").addEventListener("click",login);
 $("passwordInput").addEventListener("keydown",(event)=>{ if(event.key==="Enter") login(); });
+$("privateCancelButton")?.addEventListener("click",()=>closePrivatePrompt(false));
 $("lockButton")?.addEventListener("click",()=>lock().catch((error)=>status(error.message,true)));
 window.THURSDAY_LOCK = lock; boot();
 })();
