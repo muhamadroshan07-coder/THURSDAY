@@ -32,7 +32,7 @@ function appendChat(kind,text){
 }
 function build(){
  standby=document.createElement("section");standby.id="thursdayStandby";standby.className="thursday-standby";
- standby.innerHTML='<canvas id="thursdayStarfield" aria-hidden="true"></canvas><div class="thursday-standby-brand"><span class="thursday-standby-dot"></span><span>THURSDAY</span></div><div class="thursday-standby-state" id="thursdayStandbyState">STANDING BY</div><button id="thursdayEnableVoice" type="button">ENABLE VOICE</button><div class="thursday-standby-hint" id="thursdayStandbyHint">Allow microphone access once to use wake phrases and double-clap activation</div>';
+ standby.innerHTML='<canvas id="thursdayStarfield" aria-hidden="true"></canvas><div class="thursday-standby-brand"><span class="thursday-standby-dot"></span><span>THURSDAY</span></div><div class="thursday-standby-state" id="thursdayStandbyState">STANDING BY</div><button id="thursdayEnableVoice" type="button" hidden>ENABLE VOICE</button><div class="thursday-standby-hint" id="thursdayStandbyHint">Requesting microphone permission for hands-free wake phrases and double-clap activation…</div>';
  panel=document.createElement("aside");panel.id="thursdayHandPanel";panel.className="thursday-hand-panel";panel.hidden=true;panel.setAttribute("aria-label","THURSDAY side panel");
  panel.innerHTML=
  '<header class="thursday-hand-titlebar" id="thursdayHandTitlebar"><div class="thursday-hand-brand"><i></i><span><b>THURSDAY</b><small>PERSONAL INTERFACE / LIVE</small></span></div><div class="thursday-hand-title-actions"><span id="thursdayVoiceIndicator">VOICE OFF</span><button id="thursdayVoiceToggle" type="button" title="Mute or resume voice">MIC</button><button id="thursdayHandClose" type="button" aria-label="Close side panel">×</button></div></header>'+
@@ -125,7 +125,7 @@ async function startVoice(){
   recognition.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed")setStandby("MICROPHONE PERMISSION NEEDED");};
   recognition.onend=()=>{if(voiceActive){try{recognition.start();}catch(_){setTimeout(()=>{if(voiceActive)try{recognition.start();}catch(__){}},700);}}};
   voiceActive=true;recognition.start();$("thursdayEnableVoice").hidden=true;$("thursdayVoiceIndicator").textContent="VOICE ON";$("thursdayVoiceToggle").textContent="MUTE";$("thursdayHandPrivacy").textContent="VOICE RECOGNITION ACTIVE · NO PROFILE SAVED";setStandby("STANDING BY");
- }catch(e){stopVoice();setStandby("VOICE SETUP FAILED");$("thursdayStandbyHint").textContent=e.message||"Allow microphone access and try again.";}
+ }catch(e){stopVoice();setStandby("VOICE STANDBY");$("thursdayEnableVoice").hidden=false;$("thursdayStandbyHint").textContent=(e.message||"Microphone permission was not granted.")+" Select Enable Voice to try again.";}
  finally{voiceStarting=false;}
 }
 function stopVoice(){
@@ -417,6 +417,8 @@ function restoreProject(payload){
 }
 function installHotkeys(){addEventListener("keydown",e=>{if(e.key==="Escape"&&!panel.hidden)closePanel();});}
 build();installHotkeys();window.THURSDAY_HANDS={handleVoiceCommand,appendAssistantReply,open:openPanel,close:closePanel,showTab,stopCamera,stopVoice,saveProject};
+// Try to start the microphone on page entry. Browsers that require a manual gesture keep a fallback button.
+window.setTimeout(()=>{if(!voiceActive&&!voiceStarting)startVoice();},700);
 window.addEventListener("thursday:unlocked",()=>loadWriting());
 window.addEventListener("pagehide",()=>{stopCamera();stopVoice();if(space?.raf)cancelAnimationFrame(space.raf);},{once:true});
 })();
