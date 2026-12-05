@@ -1,7 +1,7 @@
 name: Validate THURSDAY feature branches
 on:
   push:
-    branches: [fix/thursday-voice-vision-components, feature/engineering-copilot, fix/thursday-video-reference-match]
+    branches: [fix/thursday-voice-vision-components, feature/engineering-copilot, fix/thursday-video-reference-match, feature/advanced-research-cyber-defence-v2]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -30,6 +30,14 @@ jobs:
           node --check backend/static/sonar-interface.js
           node --check backend/static/calendar.js
           node --check backend/static/premium-controls.js
+          node --check backend/static/technical-studio.js
+          node --check backend/static/technical-studio-ai.js
+          node --check backend/static/technical-studio-ml.js
+          node --check backend/static/technical-studio-scenarios.js
+          node --check backend/static/technical-studio-reverse.js
+          node --check backend/static/technical-studio-advanced.js
+          node --check backend/static/cyber-operations.js
+          node --check tests/technical-studio-smoke.cjs
           node --check browser-extension/thursday-helper.js
       - name: Set up Deno
         uses: denoland/setup-deno@v2
@@ -41,8 +49,12 @@ jobs:
         run: |
           deno check supabase/functions/asset-search/index.ts
           deno check supabase/functions/asset-proxy/index.ts
-      - name: Validate Python syntax
-        run: python -m compileall -q backend
+      - name: Install backend dependencies for firewall tests
+        run: python -m pip install -r backend/requirements.txt
+      - name: Validate Python syntax and firewall behaviour
+        run: |
+          python -m compileall -q backend tests
+          python -m unittest discover -s tests -p "test_*.py"
       - name: Validate JSON manifest
         run: python -m json.tool browser-extension/manifest.json > /dev/null
       - name: Build isolated website preview
@@ -55,9 +67,15 @@ jobs:
           test -f _site/static/jarvis-interface.css
           test -f _site/static/jarvis-interface.js
           test -f _site/static/engineering-studio.js
+          test -f _site/static/technical-studio-advanced.js
+          test -f _site/static/technical-studio-advanced.css
+          test -f _site/static/cyber-operations.js
+          test -f _site/static/cyber-operations.css
           grep -q 'jarvis-interface.css' _site/index.html
           grep -q 'jarvis-interface.js' _site/index.html
           grep -q 'engineering-studio.js' _site/index.html
+          grep -q 'cyber-operations.js' _site/index.html
+          grep -q 'cyber-operations.css' _site/index.html
           grep -q 'backend/static/jarvis-interface.css' .github/workflows/pages.yml
           grep -q 'backend/static/jarvis-interface.js' .github/workflows/pages.yml
           grep -q 'backend/static/engineering-studio.js' .github/workflows/pages.yml
@@ -72,6 +90,7 @@ jobs:
         run: |
           python3 -m http.server 4173 --directory _site > /tmp/thursday-preview.log 2>&1 &
           node tests/ui-smoke.cjs
+          node tests/technical-studio-smoke.cjs
       - name: Upload desktop screenshot
         if: always()
         uses: actions/upload-artifact@v6
