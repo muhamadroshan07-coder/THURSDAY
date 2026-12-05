@@ -44,6 +44,12 @@ assert.match(handsSource, /async function searchDiskImages/, "The Disk should su
 assert.match(handsSource, /function toggleWebsiteFullscreen/, "THURSDAY should expose native full-screen controls");
 assert.match(handsSource, /addEventListener\("dblclick",toggleWebsiteFullscreen\)/, "Double-click should enter or exit browser full screen");
 assert.match(handsSource, /thursdayDiskAddToCreator/, "A selected Disk image should be placeable into Creator");
+assert.match(handsSource, /function handleAssemblyGesture/, "Two fists followed by open palms should trigger model assembly controls");
+assert.match(handsSource, /function toggleExplodedView/, "Creator should support animated exploded and assembled views");
+assert.match(handsSource, /function setParticleHologramMode/, "Creator should support the particle hologram display");
+assert.match(handsSource, /function openComponentInspection/, "A quick pinch should open a dedicated component inspection view");
+assert.match(handsSource, /function handIsFist/, "The camera loop should classify a closed-hand gesture");
+assert.match(handsSource, /TWO-HAND PINCH · MOVE \/ SCALE \/ ROTATE MODEL/, "Two-hand pinch mode should translate, scale and rotate the selected model");
 
 const assetSearchSource = fs.readFileSync(path.join(__dirname, "..", "supabase", "functions", "asset-search", "index.ts"), "utf8");
 assert.match(assetSearchSource, /include_images:\s*mode === "images"/, "The secure asset search should request web image results");

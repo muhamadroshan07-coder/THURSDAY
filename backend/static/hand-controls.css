@@ -378,3 +378,30 @@ html body .thursday-standby::after{content:"";position:absolute;inset:0;z-index:
 /* Readable independent workspace tabs; Creator-specific rules are reinforced by its runtime stylesheet. */
 .thursday-hand-tabs{display:flex;flex-flow:row nowrap;gap:6px;align-items:center;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
 .thursday-hand-tabs button,.thursday-hand-tabs .thursday-hand-tab-link{flex:1 0 88px;min-width:88px;white-space:nowrap;text-align:center}
+
+
+/* Gesture-driven exploded assembly, particle hologram and component inspection. */
+#thursdayParticleHologram.active{border-color:rgba(94,231,255,.82)!important;color:#dcfbff!important;background:rgba(13,99,126,.32)!important;box-shadow:0 0 18px rgba(46,213,255,.20),inset 0 0 12px rgba(79,207,255,.10)!important}
+.thursday-creator-guide-grid span{line-height:1.45}
+.thursday-component-inspection{position:fixed;inset:0;z-index:9900;display:grid;place-items:center;padding:clamp(12px,3vw,34px);background:rgba(0,5,13,.82);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);color:#e8faff;font-family:"DM Sans",sans-serif}
+.thursday-component-inspection[hidden]{display:none!important}
+.thursday-inspection-shell{width:min(1040px,96vw);max-height:min(850px,94vh);overflow:auto;border:1px solid rgba(106,225,246,.34);border-radius:20px;background:linear-gradient(145deg,rgba(7,24,39,.98),rgba(2,8,19,.98));box-shadow:0 26px 90px rgba(0,0,0,.64),0 0 48px rgba(39,178,222,.13)}
+.thursday-inspection-header{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:22px 24px 16px;border-bottom:1px solid rgba(120,220,240,.13)}
+.thursday-inspection-kicker{display:block;color:#72c9df;font-size:9px;font-weight:700;letter-spacing:1.8px}
+.thursday-inspection-header h2{margin:7px 0 4px;font:600 clamp(18px,2vw,25px) "Space Grotesk",sans-serif;letter-spacing:1px}
+.thursday-inspection-header p{margin:0;color:#8eafbd;font-size:11px;letter-spacing:.5px}
+#thursdayInspectionClose{width:34px;height:34px;flex:none;border:1px solid rgba(132,216,234,.25);border-radius:50%;background:rgba(9,36,51,.72);color:#d9faff;font-size:23px;cursor:pointer}
+.thursday-inspection-content{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,.75fr);gap:18px;padding:18px}
+.thursday-inspection-viewport{position:relative;min-height:360px;overflow:hidden;border:1px solid rgba(73,202,230,.24);border-radius:14px;background:radial-gradient(ellipse at 50% 42%,rgba(17,86,115,.26),rgba(1,8,18,.98) 68%)}
+#thursdayInspectionCanvas{display:block;width:100%;height:100%;min-height:360px;touch-action:none}
+.thursday-inspection-viewport-label{position:absolute;left:13px;bottom:11px;padding:6px 8px;border:1px solid rgba(101,215,239,.18);border-radius:6px;background:rgba(0,7,15,.72);color:#78c8dc;font-size:8px;letter-spacing:1px;pointer-events:none}
+.thursday-inspection-details{display:flex;flex-direction:column;gap:12px;min-width:0;padding:8px 4px}
+.thursday-inspection-facts{display:grid;gap:8px}
+.thursday-inspection-fact{display:grid;gap:4px;padding:10px 11px;border:1px solid rgba(97,189,213,.14);border-radius:9px;background:rgba(5,22,35,.55);min-width:0}
+.thursday-inspection-fact span{color:#739cab;font-size:8px;letter-spacing:1.1px;text-transform:uppercase}
+.thursday-inspection-fact strong{color:#d8f4fc;font-size:11px;line-height:1.5;overflow-wrap:anywhere;font-weight:600}
+.thursday-inspection-description{margin:0;color:#aac4ce;font-size:11px;line-height:1.7}
+.thursday-inspection-caveat{margin:auto 0 0;padding:10px;border-left:2px solid rgba(100,204,224,.52);background:rgba(5,28,42,.44);color:#82a5b3;font-size:9px;line-height:1.6}
+.thursday-inspection-status{color:#65c9df;font-size:8px;letter-spacing:1px;line-height:1.5}
+@media(max-width:760px){.thursday-inspection-content{grid-template-columns:1fr}.thursday-inspection-viewport,#thursdayInspectionCanvas{min-height:270px}.thursday-inspection-shell{max-height:96vh}.thursday-inspection-header{padding:16px}.thursday-inspection-content{padding:12px}}
+@media(prefers-reduced-motion:reduce){.thursday-component-inspection{backdrop-filter:none;-webkit-backdrop-filter:none}}

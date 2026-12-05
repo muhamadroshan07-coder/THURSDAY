@@ -21,6 +21,8 @@ let voiceActive=false,voiceStarting=false,cameraStream=null,cameraVideo=null,lan
 let activeTab="assistant",handPinching=false,handGesture=null,smoothedHand=null;
 let wireMode=false,wireStartPart=null,selectedStudyContext=null,studyRows=[],studyProfile={classLevel:"Class 9",board:"CBSE",transitionMonth:"January 2027",dailyTargetMinutes:60};
 let space=null,spaceReady=false,spaceParts=[],spaceSelected=null,spacePointer=null,spaceDrag=false,spaceLoadPromise=null,twoHandGesture=null,spaceOrbit=null;
+let lastSpaceHit=null,inspectionPanel=null,inspectionPreview=null,particleHologramEnabled=false,particleBudgetRemaining=26000;
+const assemblyGesture={sinceFists:0,armed:false,openSince:0,lastSeen:0,consumeUntil:0};
 let strokes=[],currentStroke=null,stickyNotes=[],activeStickyNoteKey=null;
 const PROJECT_PREFIX="create-space:";
 const HANDWRITING_KEY="handwriting:board";
@@ -43,7 +45,7 @@ function build(){
  '<section class="thursday-hand-pane" data-hand-pane="write" hidden><div class="thursday-hand-status">HANDWRITING / WHITEBOARD</div><p class="thursday-hand-note">Use your mouse, trackpad, or pinch your index finger to write. Save strokes to your THURSDAY Supabase workspace.</p><canvas id="thursdayHandCanvas" width="1200" height="720" aria-label="Handwriting canvas"></canvas><div class="thursday-hand-buttons"><button id="thursdayHandSave" type="button">SAVE TO SUPABASE</button><button id="thursdayHandClear" type="button">CLEAR</button></div><p class="thursday-hand-note" id="thursdayWritingStatus">NOT SAVED ON THIS DEVICE</p></section>'+
  '<section class="thursday-hand-pane thursday-disk-pane" data-hand-pane="disk" hidden><div class="thursday-create-head"><div><span class="thursday-create-kicker">HOLOGRAPHIC DISK / LOCAL + WEB VISUALS</span><h2>HOLOGRAPHIC DISK</h2><p>Browse your chosen Mac folder or search for a public image and project it onto the holographic display.</p></div></div><div class="thursday-disk-toolbar"><button id="thursdayDiskChoose" type="button">CHOOSE FOLDER</button><button id="thursdayDiskRefresh" type="button" disabled>REFRESH</button><input id="thursdayDiskImageSearch" type="search" maxlength="180" placeholder="Search images · V8 engine, aircraft, robot…"><button id="thursdayDiskImageSearchButton" type="button">SEARCH WEB</button><button id="thursdayDiskFullscreen" type="button">FULL SCREEN</button><span id="thursdayDiskStatus">READY · CHOOSE A FOLDER OR SEARCH ONLINE</span></div><div class="thursday-disk-breadcrumb" id="thursdayDiskBreadcrumb">LOCAL DEVICE / WEB IMAGE LIBRARY</div><div class="thursday-disk-layout"><aside class="thursday-disk-sidebar"><div class="thursday-disk-sidebar-title">LOCAL FILES</div><div class="thursday-disk-list" id="thursdayDiskList"><p class="thursday-hand-note">Choose a folder to browse its files.</p></div><div class="thursday-disk-sidebar-title thursday-disk-web-title">WEB IMAGE RESULTS</div><div class="thursday-disk-image-results" id="thursdayDiskImageResults"><p class="thursday-hand-note">Search for an engine, machine, vehicle or any other visual reference.</p></div></aside><section class="thursday-disk-preview" id="thursdayDiskPreview"><div class="thursday-disk-hologram" id="thursdayDiskHologram" role="group" aria-label="Holographic image display"><div class="thursday-disk-hologram-grid" aria-hidden="true"></div><div class="thursday-disk-hologram-scan" aria-hidden="true"></div><div class="thursday-disk-hologram-empty" id="thursdayDiskHologramEmpty"><span>THURSDAY / VISUAL PROJECTION</span><strong>HOLOGRAM STANDBY</strong><p>Search “V8 engine” to bring a reference image onto this display.</p></div><img id="thursdayDiskHologramImage" alt="Selected holographic image" hidden><div class="thursday-disk-hologram-caption"><span id="thursdayDiskImageMeta">NO IMAGE SELECTED</span><div><a id="thursdayDiskOpenSource" href="#" target="_blank" rel="noopener noreferrer" hidden>OPEN SOURCE ↗</a><button id="thursdayDiskAddToCreator" type="button" disabled>ADD TO CREATOR</button></div></div><span class="thursday-disk-hologram-corner">HOLOGRAPHIC VISUAL / IMAGE REFERENCE</span></div></section></div><p class="thursday-hand-note">Online images remain linked to their source. Check the image source usage terms before publishing or reusing its image. Local folder access is limited to the folder you choose.</p></section>'+
  '<section class="thursday-hand-pane thursday-cyber-pane" data-hand-pane="cyber" hidden><div class="thursday-create-head"><div><span class="thursday-create-kicker">AUTHORIZED REVIEW / LOCAL-ONLY ANALYSIS</span><h2>CYBER DEFENCE</h2><p>Review source code you own, understand common security risks, and build a practical remediation checklist.</p></div><span class="thursday-cyber-local-badge"><i></i> LOCAL ANALYSIS</span></div><div class="thursday-cyber-scope"><strong>AUTHORIZED SCOPE</strong><span>Only review code you own or have explicit permission to assess. This tool analyses source text in this browser only. It does not probe live websites, devices or networks, and it does not upload your code.</span></div><div class="thursday-cyber-metrics"><article><small>ANALYSIS MODE</small><b>STATIC SOURCE REVIEW</b><span>No network requests</span></article><article><small>INPUT LIMIT</small><b>1 MB</b><span>Text files only</span></article><article><small>REPORT</small><b>LOCAL EXPORT</b><span>Findings and fixes</span></article></div><div class="thursday-cyber-editor-head"><label for="thursdayCyberCode">SOURCE CODE / CONFIGURATION</label><span id="thursdayCyberInputMeta">0 characters · stays in this tab</span></div><textarea id="thursdayCyberCode" class="thursday-cyber-code" maxlength="1000000" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Paste JavaScript, Python, HTML, CSS, SQL or configuration text here…"></textarea><div class="thursday-cyber-actions"><label class="thursday-cyber-upload">OPEN LOCAL FILE<input id="thursdayCyberFile" type="file" accept=".js,.mjs,.cjs,.ts,.tsx,.jsx,.py,.html,.htm,.css,.json,.yml,.yaml,.sql,.txt,.md,.env.example"></label><button id="thursdayCyberDemo" type="button">LOAD SAFE DEMO</button><button id="thursdayCyberScan" type="button" class="primary">ANALYSE SOURCE</button><button id="thursdayCyberClear" type="button">CLEAR</button></div><p class="thursday-cyber-status" id="thursdayCyberStatus" role="status" aria-live="polite">READY · NO SOURCE ANALYSED</p><div class="thursday-cyber-results" id="thursdayCyberResults"><div class="thursday-cyber-empty"><span>◎</span><strong>Security findings will appear here</strong><p>Run a local source review to see rule matches, line numbers and recommended fixes.</p></div></div><div class="thursday-cyber-report-actions"><span id="thursdayCyberReportHint">Reports include rule names and remediation guidance, never source-code excerpts.</span><button id="thursdayCyberExport" type="button" disabled>EXPORT FINDINGS</button></div><div class="thursday-cyber-learning"><div class="thursday-cyber-learning-head"><span class="thursday-create-kicker">LEARN / DEFENSIVE SECURITY BASICS</span><h3>Build secure habits</h3><p>Use these principles when building websites, APIs and personal projects.</p></div><div class="thursday-cyber-learning-grid"><article><b>01 · SECRET MANAGEMENT</b><p>Keep API keys and passwords out of browser code and Git history. Store server credentials in protected environment variables, rotate exposed secrets, and never share them in screenshots or logs.</p></article><article><b>02 · SAFE OUTPUT</b><p>Treat user input as untrusted. Prefer textContent and context-aware output encoding instead of inserting raw strings as HTML.</p></article><article><b>03 · DATABASE QUERIES</b><p>Use parameterized queries and the database client’s safe query builder. Do not build SQL by joining untrusted input into query strings.</p></article><article><b>04 · TRANSPORT + TLS</b><p>Use HTTPS for external services and keep certificate verification enabled. Do not disable TLS checks to silence connection errors.</p></article><article><b>05 · AUTHENTICATION</b><p>Enforce authorization on the server for every protected operation. A hidden button or client-side route is not access control.</p></article><article><b>06 · DEPENDENCIES</b><p>Keep packages updated, remove unused dependencies, review security advisories, and pin or lock dependency versions for repeatable builds.</p></article></div><p class="thursday-hand-note">A static source review is a starting point, not a security certification. Confirm important findings with code review, tests and a qualified security professional.</p></div><section class="thursday-cyber-limitations" aria-labelledby="thursdayCyberLimitationsTitle"><div class="thursday-cyber-limitations-head"><span class="thursday-create-kicker">CURRENT CAPABILITIES / IMPORTANT LIMITS</span><h3 id="thursdayCyberLimitationsTitle">What this version does not do</h3></div><ul><li>Test whether a live website is vulnerable.</li><li>Scan Wi-Fi networks or connected devices.</li><li>Perform penetration testing.</li><li>Detect every security vulnerability.</li><li>Certify that an application is secure.</li></ul><p>What we have built is the first version of a defensive cybersecurity workspace. It can inspect source code for selected risky patterns and teach you how to fix them. It is not yet a complete cybersecurity platform.</p></section></section>'+
- '<section class="thursday-hand-pane thursday-create-pane" data-hand-pane="creator" hidden><div class="thursday-create-head"><div><span class="thursday-create-kicker">THURSDAY LAB / 3D ASSEMBLY</span><h2>CREATE SPACE</h2><p>Design products, gadgets and circuit prototypes on your interactive holographic workbench.</p></div><input id="thursdayProjectTitle" maxlength="80" value="Untitled prototype" aria-label="Project name"></div><div class="thursday-create-stage"><canvas id="thursdayCreateCanvas" aria-label="Interactive 3D electronic workbench"></canvas><div class="thursday-create-overlay"><span id="thursdayCreateStatus">INITIALISING 3D ENGINE…</span><span id="thursdayCreatorCameraStatus">CAMERA WAITING</span><div class="thursday-create-camera-controls"><button id="thursdayCreatorCameraStart" type="button">ENABLE CAMERA</button><button id="thursdayCreatorCameraStop" type="button" hidden>STOP CAMERA</button><button id="thursdayZoomOut" type="button" aria-label="Zoom out">−</button><button id="thursdayZoomIn" type="button" aria-label="Zoom in">＋</button><button id="thursdayResetView" type="button">RESET VIEW</button></div></div></div><div class="thursday-component-drawer" id="thursdayComponentDrawer" hidden><div class="thursday-component-drawer-head"><strong>COMPONENT LIBRARY / ADD TO SCENE</strong><button type="button" id="thursdayComponentDrawerClose" aria-label="Close component library">×</button></div><div class="thursday-create-palette"><button type="button" data-add-part="esp32">＋ ESP32</button><button type="button" data-add-part="mcu">＋ MCU</button><button type="button" data-add-part="sensor">＋ SENSOR</button><button type="button" data-add-part="led">＋ LED</button><button type="button" data-add-part="oled">＋ OLED</button><button type="button" data-add-part="servo">＋ SERVO</button><button type="button" data-add-part="battery">＋ BATTERY</button><button type="button" data-add-part="distance">＋ DISTANCE</button><button type="button" data-add-part="temperature">＋ TEMP</button><button type="button" data-add-part="humidity">＋ HUMIDITY</button><button type="button" data-add-part="motion">＋ MOTION</button><button type="button" data-add-part="light">＋ LIGHT</button><button type="button" data-add-part="buzzer">＋ BUZZER</button><button type="button" data-add-part="button">＋ BUTTON</button><button type="button" data-add-part="breadboard">＋ BREADBOARD</button><button type="button" data-add-part="cube">＋ CUBE</button><button type="button" data-add-part="sphere">＋ SPHERE</button><button type="button" data-add-part="cylinder">＋ CYLINDER</button><button type="button" data-add-part="torus">＋ TORUS</button><button type="button" data-add-part="cone">＋ CONE</button><button type="button" data-add-part="car-model">＋ CAR MODEL</button><button type="button" data-add-part="car-chassis">＋ CHASSIS</button><button type="button" data-add-part="v8-engine">＋ V8 ENGINE</button><button type="button" data-add-part="transmission">＋ TRANSMISSION</button><button type="button" data-add-part="jet-engine">＋ TURBOFAN</button><button type="button" data-add-part="gearbox">＋ GEARBOX</button><button type="button" data-add-part="hydraulic-actuator">＋ ACTUATOR</button><button type="button" data-add-part="gyroscope">＋ GYROSCOPE</button><button type="button" data-add-part="radiator">＋ RADIATOR</button><button type="button" data-add-part="armor-panel">＋ ARMOR PANEL</button></div><div class="thursday-component-catalog"><label for="thursdayComponentSearch">COMPONENT LIBRARY · SEARCH ALL CATEGORIES</label><input id="thursdayComponentSearch" type="search" placeholder="Search Arduino, resistor, capacitor, sensor, display…"><div id="thursdayComponentResults" class="thursday-component-results" aria-live="polite"></div><div class="thursday-asset-import"><label for="thursdayAssetSearch">WEB 3D ASSET SEARCH</label><div class="thursday-asset-search-row"><input id="thursdayAssetSearch" type="search" maxlength="180" placeholder="Search a car, engine, robot, satellite, circuit board…"><button id="thursdayAssetSearchButton" type="button">SEARCH WEB</button></div><div id="thursdayAssetResults" class="thursday-asset-results" aria-live="polite">Search for a downloadable GLB model or import a file from your Mac.</div><label class="thursday-local-model-label" for="thursdayLocalModelInput">IMPORT A LOCAL 3D MODEL · GLB</label><input id="thursdayLocalModelInput" type="file" accept=".glb,model/gltf-binary"><small>GLB only for now · model remains in this browser until you save your project</small></div><p>Library parts are visual learning models. Check datasheets and exact part numbers before building a real circuit.</p></div></div><div class="thursday-create-toolbar"><span id="thursdayPartCount">0 COMPONENTS</span><button id="thursdayOpenComponents" type="button" aria-expanded="false">＋ COMPONENTS</button><button id="thursdayMechanicalGuideToggle" type="button" aria-pressed="false">MECHANICAL GUIDE</button><button id="thursdayWireMode" type="button" aria-pressed="false">WIRE MODE: OFF</button><button id="thursdayDeletePart" type="button" disabled>REMOVE SELECTED</button><button id="thursdayCreatorFullscreen" type="button" aria-pressed="true">EXIT FULL SCREEN</button><button id="thursdayLoadProjects" type="button">MY PROJECTS</button><button id="thursdaySaveProject" type="button">SAVE TO SUPABASE</button></div><aside class="thursday-creator-guide" aria-label="Creator interaction guide"><div class="thursday-creator-guide-head"><span>QUICK CONTROLS</span><strong>INTERACTION GUIDE</strong></div><div class="thursday-creator-guide-grid"><div><b>MOUSE</b><span>Scroll · zoom</span><span>Right / middle drag · orbit</span><span>Left drag · move / pan</span></div><div><b>HAND GESTURES</b><span>Pinch · grab / place</span><span>Both hands open · zoom / pan</span><span>Both hands pinch · scale / rotate</span></div></div><p>WIRE MODE draws a visual low-voltage link between two parts. This is a design aid, not a verified circuit. Disconnect power before real-world changes and check component documentation with a teacher or adult.</p><div id="thursdayWireStatus" role="status">WIRE MODE OFF · SELECT PARTS TO DESIGN</div></aside><div class="thursday-project-list" id="thursdayProjectList" hidden></div><p class="thursday-hand-note" id="thursdayProjectStatus">PROJECTS ARE SAVED TO SUPABASE, NOT LOCAL DEVICE STORAGE</p></section>'+
+ '<section class="thursday-hand-pane thursday-create-pane" data-hand-pane="creator" hidden><div class="thursday-create-head"><div><span class="thursday-create-kicker">THURSDAY LAB / 3D ASSEMBLY</span><h2>CREATE SPACE</h2><p>Design products, gadgets and circuit prototypes on your interactive holographic workbench.</p></div><input id="thursdayProjectTitle" maxlength="80" value="Untitled prototype" aria-label="Project name"></div><div class="thursday-create-stage"><canvas id="thursdayCreateCanvas" aria-label="Interactive 3D electronic workbench"></canvas><div class="thursday-create-overlay"><span id="thursdayCreateStatus">INITIALISING 3D ENGINE…</span><span id="thursdayCreatorCameraStatus">CAMERA WAITING</span><div class="thursday-create-camera-controls"><button id="thursdayCreatorCameraStart" type="button">ENABLE CAMERA</button><button id="thursdayCreatorCameraStop" type="button" hidden>STOP CAMERA</button><button id="thursdayZoomOut" type="button" aria-label="Zoom out">−</button><button id="thursdayZoomIn" type="button" aria-label="Zoom in">＋</button><button id="thursdayResetView" type="button">RESET VIEW</button></div></div></div><div class="thursday-component-drawer" id="thursdayComponentDrawer" hidden><div class="thursday-component-drawer-head"><strong>COMPONENT LIBRARY / ADD TO SCENE</strong><button type="button" id="thursdayComponentDrawerClose" aria-label="Close component library">×</button></div><div class="thursday-create-palette"><button type="button" data-add-part="esp32">＋ ESP32</button><button type="button" data-add-part="mcu">＋ MCU</button><button type="button" data-add-part="sensor">＋ SENSOR</button><button type="button" data-add-part="led">＋ LED</button><button type="button" data-add-part="oled">＋ OLED</button><button type="button" data-add-part="servo">＋ SERVO</button><button type="button" data-add-part="battery">＋ BATTERY</button><button type="button" data-add-part="distance">＋ DISTANCE</button><button type="button" data-add-part="temperature">＋ TEMP</button><button type="button" data-add-part="humidity">＋ HUMIDITY</button><button type="button" data-add-part="motion">＋ MOTION</button><button type="button" data-add-part="light">＋ LIGHT</button><button type="button" data-add-part="buzzer">＋ BUZZER</button><button type="button" data-add-part="button">＋ BUTTON</button><button type="button" data-add-part="breadboard">＋ BREADBOARD</button><button type="button" data-add-part="cube">＋ CUBE</button><button type="button" data-add-part="sphere">＋ SPHERE</button><button type="button" data-add-part="cylinder">＋ CYLINDER</button><button type="button" data-add-part="torus">＋ TORUS</button><button type="button" data-add-part="cone">＋ CONE</button><button type="button" data-add-part="car-model">＋ CAR MODEL</button><button type="button" data-add-part="car-chassis">＋ CHASSIS</button><button type="button" data-add-part="v8-engine">＋ V8 ENGINE</button><button type="button" data-add-part="transmission">＋ TRANSMISSION</button><button type="button" data-add-part="jet-engine">＋ TURBOFAN</button><button type="button" data-add-part="gearbox">＋ GEARBOX</button><button type="button" data-add-part="hydraulic-actuator">＋ ACTUATOR</button><button type="button" data-add-part="gyroscope">＋ GYROSCOPE</button><button type="button" data-add-part="radiator">＋ RADIATOR</button><button type="button" data-add-part="armor-panel">＋ ARMOR PANEL</button></div><div class="thursday-component-catalog"><label for="thursdayComponentSearch">COMPONENT LIBRARY · SEARCH ALL CATEGORIES</label><input id="thursdayComponentSearch" type="search" placeholder="Search Arduino, resistor, capacitor, sensor, display…"><div id="thursdayComponentResults" class="thursday-component-results" aria-live="polite"></div><div class="thursday-asset-import"><label for="thursdayAssetSearch">WEB 3D ASSET SEARCH</label><div class="thursday-asset-search-row"><input id="thursdayAssetSearch" type="search" maxlength="180" placeholder="Search a car, engine, robot, satellite, circuit board…"><button id="thursdayAssetSearchButton" type="button">SEARCH WEB</button></div><div id="thursdayAssetResults" class="thursday-asset-results" aria-live="polite">Search for a downloadable GLB model or import a file from your Mac.</div><label class="thursday-local-model-label" for="thursdayLocalModelInput">IMPORT A LOCAL 3D MODEL · GLB</label><input id="thursdayLocalModelInput" type="file" accept=".glb,model/gltf-binary"><small>GLB only for now · model remains in this browser until you save your project</small></div><p>Library parts are visual learning models. Check datasheets and exact part numbers before building a real circuit.</p></div></div><div class="thursday-create-toolbar"><span id="thursdayPartCount">0 COMPONENTS</span><button id="thursdayOpenComponents" type="button" aria-expanded="false">＋ COMPONENTS</button><button id="thursdayMechanicalGuideToggle" type="button" aria-pressed="false">MECHANICAL GUIDE</button><button id="thursdayParticleHologram" type="button" aria-pressed="false">PARTICLE HOLOGRAM: OFF</button><button id="thursdayWireMode type="button" aria-pressed="false">WIRE MODE: OFF</button><button id="thursdayDeletePart" type="button" disabled>REMOVE SELECTED</button><button id="thursdayCreatorFullscreen" type="button" aria-pressed="true">EXIT FULL SCREEN</button><button id="thursdayLoadProjects" type="button">MY PROJECTS</button><button id="thursdaySaveProject" type="button">SAVE TO SUPABASE</button></div><aside class="thursday-creator-guide" aria-label="Creator interaction guide"><div class="thursday-creator-guide-head"><span>QUICK CONTROLS</span><strong>INTERACTION GUIDE</strong></div><div class="thursday-creator-guide-grid"><div><b>MOUSE</b><span>Scroll · zoom</span><span>Right / middle drag · orbit</span><span>Left drag · move / pan</span></div><div><b>HAND GESTURES</b><span>One-hand pinch + move · rotate model</span><span>Two pinches · move / scale / rotate</span><span>Two fists → open palms · explode / assemble</span><span>Quick pinch on a part · inspect in 3D</span></div></div><p>WIRE MODE draws a visual low-voltage link between two parts. This is a design aid, not a verified circuit. Disconnect power before real-world changes and check component documentation with a teacher or adult.</p><div id="thursdayWireStatus" role="status">WIRE MODE OFF · SELECT PARTS TO DESIGN</div></aside><div class="thursday-project-list" id="thursdayProjectList" hidden></div><p class="thursday-hand-note" id="thursdayProjectStatus">PROJECTS ARE SAVED TO SUPABASE, NOT LOCAL DEVICE STORAGE</p></section>'+
  '<section class="thursday-hand-pane thursday-study-pane" data-hand-pane="study" hidden><div class="thursday-create-head"><div><span class="thursday-create-kicker">ACADEMIC TRACKER / DAILY REVISION</span><h2>STUDY COMMAND</h2><p>Class 9 now · prepare for Class 10 from January. Add the exact chapters your teachers cover and build your daily revision plan.</p></div></div><form id="thursdayStudyProfileForm" class="thursday-study-profile"><label>Current class<input id="thursdayStudyClass" maxlength="30" value="Class 9"></label><label>Board<select id="thursdayStudyBoard"><option value="CBSE" selected>CBSE</option><option value="ICSE">ICSE</option><option value="State Board">State Board</option><option value="Other">Other</option></select></label><label>Class 10 transition<input id="thursdayStudyTransition" maxlength="30" value="January 2027"></label><label>Daily target (minutes)<input id="thursdayStudyDailyTarget" type="number" min="15" max="360" step="5" value="60"></label><button type="submit">SAVE STUDY PLAN</button></form><form id="thursdayStudyForm" class="thursday-study-form"><label>Subject<input id="thursdayStudySubject" maxlength="80" placeholder="e.g. Mathematics" required></label><label>Chapter / unit<input id="thursdayStudyChapter" maxlength="120" placeholder="e.g. Polynomials"></label><label>Lesson / exact topic<input id="thursdayStudyLesson" maxlength="140" placeholder="e.g. Remainder theorem" required></label><label>Revision due date<input id="thursdayStudyDueDate" type="date"></label><label>Planned minutes<input id="thursdayStudyMinutes" type="number" min="5" max="300" step="5" value="30"></label><label class="thursday-study-wide">Teacher notes / exercise numbers<textarea id="thursdayStudyNotes" rows="2" maxlength="1200" placeholder="Add textbook name, exercise, teacher notes or the lesson order."></textarea></label><button type="submit">ADD LESSON TO TRACKER</button></form><div class="thursday-study-summary" id="thursdayStudySummary">LOADING YOUR STUDY PROGRESS…</div><div class="thursday-study-list" id="thursdayStudyList"></div><form id="thursdayStudySessionForm" class="thursday-study-session-form"><label>Log a study session<select id="thursdayStudySessionLesson"><option value="">General study session</option></select></label><label>Minutes<input id="thursdayStudySessionMinutes" type="number" min="5" max="300" step="5" value="30"></label><label>What did you complete?<input id="thursdayStudySessionReflection" maxlength="250" placeholder="e.g. solved exercise 4.2"></label><button type="submit">LOG STUDY SESSION</button></form><div class="thursday-study-session-list" id="thursdayStudySessions"></div><div class="thursday-study-assistant"><span>LESSON RESEARCH / FORMULAS / PRACTICE</span><p>Select a lesson and ask THURSDAY to teach it, build a sourced formula sheet or quiz you.</p><p class="thursday-hand-note" id="thursdayStudyStatus">YOUR LESSONS AND PROGRESS SYNC TO YOUR PRIVATE SUPABASE WORKSPACE</p></div></section>'+
  '<section class="thursday-hand-pane thursday-calendar-pane" data-hand-pane="calendar" hidden><div class="thursday-create-head"><div><span class="thursday-create-kicker">PERSONAL TIME / SCHEDULE</span><h2>CALENDAR</h2><p>Your upcoming events and study blocks.</p></div><button id="thursdayOpenCalendar" type="button">OPEN FULL CALENDAR</button></div><div class="thursday-study-list" id="thursdayMiniCalendar">LOADING CALENDAR…</div><p class="thursday-hand-note" id="thursdayMiniCalendarStatus">CALENDAR EVENTS SYNC FROM SUPABASE</p></section>'+
  '<section class="thursday-hand-pane thursday-history-pane" data-hand-pane="history" hidden><div class="thursday-create-head"><div><span class="thursday-create-kicker">PRIVATE / CLOUD ARCHIVE</span><h2>CHAT HISTORY</h2><p>Past conversations stored in your THURSDAY Supabase project.</p></div><button id="thursdayRefreshHistory" type="button">REFRESH</button></div><div class="thursday-study-list" id="thursdayHistoryList">Unlock your private workspace to view saved conversations.</div><div class="thursday-history-messages" id="thursdayHistoryMessages" hidden></div><p class="thursday-hand-note" id="thursdayHistoryStatus">PRIVATE HISTORY REQUIRES YOUR THURSDAY PRIVATE SESSION</p></section>'+
@@ -58,6 +60,16 @@ function build(){
  const cursor=document.createElement("div");cursor.id="thursdayHandCursor";cursor.className="thursday-hand-cursor";
  standby.hidden=true;
  document.body.append(standby,panel,cursor);
+ inspectionPanel=document.createElement("section");
+ inspectionPanel.id="thursdayComponentInspection";
+ inspectionPanel.className="thursday-component-inspection";
+ inspectionPanel.hidden=true;
+ inspectionPanel.setAttribute("role","dialog");
+ inspectionPanel.setAttribute("aria-modal","true");
+ inspectionPanel.setAttribute("aria-labelledby","thursdayInspectionTitle");
+ inspectionPanel.innerHTML='<div class="thursday-inspection-shell"><header class="thursday-inspection-header"><div><span class="thursday-inspection-kicker">THURSDAY / COMPONENT ANALYSIS</span><h2 id="thursdayInspectionTitle">COMPONENT INSPECTION</h2><p id="thursdayInspectionSubtitle">Selected 3D component</p></div><button id="thursdayInspectionClose" type="button" aria-label="Close component inspection">×</button></header><div class="thursday-inspection-content"><div class="thursday-inspection-viewport"><canvas id="thursdayInspectionCanvas" aria-label="Rotating 3D component preview"></canvas><span class="thursday-inspection-viewport-label">LIVE 3D PREVIEW · DRAG WITH MOUSE TO ROTATE</span></div><aside class="thursday-inspection-details"><span class="thursday-inspection-kicker">TECHNICAL SUMMARY</span><div id="thursdayInspectionFacts" class="thursday-inspection-facts"></div><p id="thursdayInspectionDescription" class="thursday-inspection-description"></p><p class="thursday-inspection-caveat">Dimensions shown here are scene-space estimates for this visual model, not manufacturer specifications or verified engineering measurements.</p><div id="thursdayInspectionStatus" class="thursday-inspection-status" role="status">MODEL READY</div></aside></div></div>';
+ document.body.append(inspectionPanel);
+ $("thursdayInspectionClose").addEventListener("click",closeComponentInspection);
  const globalVoice=document.createElement("button");
  globalVoice.id="thursdayGlobalVoice";globalVoice.type="button";globalVoice.className="thursday-global-voice";
  globalVoice.setAttribute("aria-label","Talk to THURSDAY from any tab");globalVoice.setAttribute("aria-pressed","false");
@@ -112,6 +124,7 @@ function build(){
  $("thursdayDiskImageSearchButton")?.addEventListener("click",searchDiskImages);
  $("thursdayDiskImageSearch")?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();searchDiskImages();}});
  $("thursdayDiskAddToCreator")?.addEventListener("click",()=>{if(activeDiskImage)showVisualSearchResults([activeDiskImage],"NO IMAGE SELECTED");});
+ $("thursdayParticleHologram")?.addEventListener("click",()=>setParticleHologramMode(!particleHologramEnabled));
  $("thursdayMechanicalGuideToggle")?.addEventListener("click",()=>{
   const pane=document.querySelector('[data-hand-pane="creator"]');
   const open=pane?.classList.toggle("mechanical-guide-open");
@@ -376,7 +389,7 @@ function addEngineeringPlanToWorkbench(plan){
  return (async()=>{for(const item of plan.components.slice(0,24)){const key=String(item.type||item.name||"").toLowerCase().replace(/[^a-z0-9-]/g,"");const type=map[key]||map[String(item.name||"").toLowerCase().replace(/[^a-z0-9-]/g,"")];if(!type)continue;const qty=Math.max(1,Math.min(6,Number(item.quantity)||1));for(let i=0;i<qty;i++){const part=await addPart(type);if(part){part.userData.label=String(item.name||type).slice(0,60);part.userData.description=String(item.purpose||"").slice(0,180);added.push(part);}}}setCreateStatus("ADDED "+added.length+" VISUAL PARTS · CHECK THE DESIGN REVIEW");return added;})();
 }
 function openPanel(){if(!panel)return;panel.hidden=false;document.body.classList.add("thursday-panel-open");setStandby("THURSDAY ACTIVE");syncCentreOrb();}
-function closePanel(){if(!panel)return;panel.hidden=true;panel.classList.remove("thursday-fullscreen-workspace");delete panel.dataset.activeWorkspace;document.body.classList.remove("thursday-panel-open","thursday-workspace-fullscreen");setCreatorFullscreen(false);if(cameraStream)stopCamera();setStandby("STANDING BY");finishHandGesture();syncCentreOrb();}
+function closePanel(){if(!panel)return;closeComponentInspection();panel.hidden=true;panel.classList.remove("thursday-fullscreen-workspace");delete panel.dataset.activeWorkspace;document.body.classList.remove("thursday-panel-open","thursday-workspace-fullscreen");setCreatorFullscreen(false);if(cameraStream)stopCamera();setStandby("STANDING BY");finishHandGesture();syncCentreOrb();}
 window.addEventListener("thursday:double-clap",()=>{if(!panel)return;if(panel.hidden)openPanel();else closePanel();});
 function setCreatorFullscreen(enabled){const on=Boolean(enabled)&&activeTab==="creator";document.body.classList.toggle("thursday-creator-fullscreen",on);syncWorkspaceFullscreenButtons();}
 function syncWorkspaceFullscreenButtons(){
@@ -393,7 +406,7 @@ async function toggleWebsiteFullscreen(){
 }
 function toggleCreatorFullscreen(){toggleWebsiteFullscreen();}
 function showTab(name){const next=["assistant","hands","write","creator","study","calendar","history","disk","cyber","notes"].includes(name)?name:"assistant";
-if(next==="calendar"){closePanel();window.THURSDAY_CALENDAR?.openFullScreen?.();return;}if(panel?.hidden)openPanel();activeTab=next;panel.classList.toggle("thursday-fullscreen-workspace",next!=="assistant");panel.dataset.activeWorkspace=next;document.body.classList.toggle("thursday-workspace-fullscreen",next!=="assistant");panel.querySelectorAll("[data-hand-tab]").forEach(b=>{const yes=b.dataset.handTab===next;b.classList.toggle("active",yes);b.setAttribute("aria-pressed",String(yes));});panel.querySelectorAll("[data-hand-pane]").forEach(p=>p.hidden=p.dataset.handPane!==next);setCreatorFullscreen(next==="creator");if(next==="creator"){placeHandPreview("creator");initSpace().then(()=>{if(space?.render&&!space.raf)space.raf=requestAnimationFrame(space.render);}).catch(e=>setCreateStatus("3D ENGINE UNAVAILABLE · "+(e.message||"TRY AGAIN")));}else if(next==="hands"){placeHandPreview("hands");}else{placeHandPreview("hands");if(cameraStream)stopCamera();}if(next==="write")drawSavedStrokes();if(next==="study")loadStudy();if(next==="history")loadHistory();if(next==="notes")loadStickyNotes();}
+if(next==="calendar"){closePanel();window.THURSDAY_CALENDAR?.openFullScreen?.();return;}if(panel?.hidden)openPanel();activeTab=next;if(next!=="creator")closeComponentInspection();panel.classList.toggle("thursday-fullscreen-workspace",next!=="assistant");panel.dataset.activeWorkspace=next;document.body.classList.toggle("thursday-workspace-fullscreen",next!=="assistant");panel.querySelectorAll("[data-hand-tab]").forEach(b=>{const yes=b.dataset.handTab===next;b.classList.toggle("active",yes);b.setAttribute("aria-pressed",String(yes));});panel.querySelectorAll("[data-hand-pane]").forEach(p=>p.hidden=p.dataset.handPane!==next);setCreatorFullscreen(next==="creator");if(next==="creator"){placeHandPreview("creator");initSpace().then(()=>{if(space?.render&&!space.raf)space.raf=requestAnimationFrame(space.render);}).catch(e=>setCreateStatus("3D ENGINE UNAVAILABLE · "+(e.message||"TRY AGAIN")));}else if(next==="hands"){placeHandPreview("hands");}else{placeHandPreview("hands");if(cameraStream)stopCamera();}if(next==="write")drawSavedStrokes();if(next==="study")loadStudy();if(next==="history")loadHistory();if(next==="notes")loadStickyNotes();}
 
 const thursdayCyberRules=[
  {id:"private-key",severity:"critical",title:"Private key material in source",pattern:/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/i,why:"Private key material should never be committed to application source.",fix:"Remove the key from the repository, revoke or rotate it, and keep replacement credentials in a protected secret store."},
@@ -661,7 +674,8 @@ function updateTwoHandControls(hands){
   const part=mode==="scale"?space.selected:null;
   twoHandGesture={mode,span,midpoint,angle,baseCamera,baseTarget,baseOffset,baseDistance:baseOffset.length(),baseRight,flatForward,
     smoothSpan:span,smoothMidpoint:{x:midpoint.x,y:midpoint.y},smoothAngle:angle,
-    part,partScale:part?.scale.x||1,partRotation:part?.rotation.y||0};
+    part,partScale:part?.scale.x||1,partRotation:part?.rotation.y||0,
+    partRotationX:part?.rotation.x||0,partPosition:part?.position.clone()||null};
   return true;
  }
  const g=twoHandGesture;
@@ -674,21 +688,60 @@ function updateTwoHandControls(hands){
   const desiredDistance=clamp(g.baseDistance/zoomRatio,2.8,30);
   const dx=g.smoothMidpoint.x-g.midpoint.x,dy=g.smoothMidpoint.y-g.midpoint.y;
   const panScale=g.baseDistance*1.65;
-  const target=g.baseTarget.clone()
-   .add(g.baseRight.clone().multiplyScalar(-dx*panScale))
-   .add(g.flatForward.clone().multiplyScalar(dy*panScale));
+  const target=g.baseTarget.clone().add(g.baseRight.clone().multiplyScalar(-dx*panScale)).add(g.flatForward.clone().multiplyScalar(dy*panScale));
   target.x=clamp(target.x,-14,14);target.z=clamp(target.z,-14,14);
   const sphericalState=new space.THREE.Spherical().setFromVector3(g.baseOffset.clone());
   sphericalState.theta-=normalAngle(g.smoothAngle-g.angle)*.8;
   const direction=new space.THREE.Vector3().setFromSpherical(sphericalState).normalize();
-  space.target.copy(target);
-  space.camera.position.copy(target.clone().add(direction.multiplyScalar(desiredDistance)));
-  space.camera.lookAt(target);
- }else if(g.part&&space.selected===g.part){
-  g.part.scale.setScalar(clamp(g.partScale*(g.smoothSpan/g.span),.16,7));
+  space.target.copy(target);space.camera.position.copy(target.clone().add(direction.multiplyScalar(desiredDistance)));space.camera.lookAt(target);
+ }else if(g.part&&space.selected===g.part&&g.partPosition){
+  const ratio=g.smoothSpan/g.span,dx=g.smoothMidpoint.x-g.midpoint.x,dy=g.smoothMidpoint.y-g.midpoint.y;
+  g.part.scale.setScalar(clamp(g.partScale*ratio,.16,7));
   g.part.rotation.y=g.partRotation+normalAngle(g.smoothAngle-g.angle);
+  g.part.rotation.x=clamp(g.partRotationX+(g.smoothMidpoint.y-g.midpoint.y)*1.5,-1.25,1.25);
+  g.part.position.x=clamp(g.partPosition.x+dx*5.2,-3,3);
+  g.part.position.z=clamp(g.partPosition.z+dy*3.8,-1.55,1.55);
+  refreshAttachedWires(g.part);
  }
  return true;
+}
+function handIsFist(hand){
+ const fingers=[[8,6],[12,10],[16,14],[20,18]];let curled=0;
+ for(const [tip,pip] of fingers){if(distance(hand[tip],hand[0])<distance(hand[pip],hand[0])*1.18)curled++;}
+ return curled>=3&&pinchRatio(hand)>.18;
+}
+function handIsOpenPalm(hand){
+ const fingers=[[8,6],[12,10],[16,14],[20,18]];let extended=0;
+ for(const [tip,pip] of fingers){if(distance(hand[tip],hand[0])>distance(hand[pip],hand[0])*1.22)extended++;}
+ return extended>=3&&pinchRatio(hand)>.52;
+}
+function handleAssemblyGesture(hands,now){
+ if(activeTab!=="creator"||!spaceReady)return false;
+ if(now<assemblyGesture.consumeUntil)return true;
+ if(hands.length<2){
+  if(assemblyGesture.armed&&now-assemblyGesture.lastSeen<650)return true;
+  if(now-assemblyGesture.lastSeen>=650){assemblyGesture.sinceFists=0;assemblyGesture.armed=false;assemblyGesture.openSince=0;}
+  return false;
+ }
+ const fists=handIsFist(hands[0])&&handIsFist(hands[1]),open=handIsOpenPalm(hands[0])&&handIsOpenPalm(hands[1]);
+ assemblyGesture.lastSeen=now;
+ if(fists){
+  if(!assemblyGesture.sinceFists)assemblyGesture.sinceFists=now;
+  assemblyGesture.openSince=0;
+  if(now-assemblyGesture.sinceFists>=360)assemblyGesture.armed=true;
+  setHandStatus(assemblyGesture.armed?"BOTH FISTS DETECTED · OPEN BOTH HANDS TO EXPLODE / ASSEMBLE":"HOLD BOTH FISTS · ARMING ASSEMBLY GESTURE","live");
+  return true;
+ }
+ if(assemblyGesture.armed){
+  if(open){
+   if(!assemblyGesture.openSince)assemblyGesture.openSince=now;
+   setHandStatus("BOTH HANDS OPEN · CONFIRMING MODEL ACTION","live");
+   if(now-assemblyGesture.openSince>=260){toggleExplodedView();assemblyGesture.armed=false;assemblyGesture.sinceFists=0;assemblyGesture.openSince=0;assemblyGesture.consumeUntil=now+520;}
+   return true;
+  }
+  assemblyGesture.openSince=0;setHandStatus("GESTURE ARMED · OPEN BOTH HANDS TO CONTINUE","live");return true;
+ }
+ assemblyGesture.sinceFists=0;assemblyGesture.openSince=0;return false;
 }
 function detectHands(now){
  if(now-lastHandDetectAt<45){handRaf=requestAnimationFrame(detectHands);return;}lastHandDetectAt=now;
@@ -698,9 +751,10 @@ function detectHands(now){
   lastHandVideoTs=cameraVideo.currentTime;
   const result=landmarker.detectForVideo(cameraVideo,now),hands=result.landmarks||[];
   drawHandOverlay(hands);
+  if(handleAssemblyGesture(hands,now)){twoHandGesture=null;if(handGesture)finishHandGesture();handPinching=false;smoothedHand=null;$("thursdayHandCursor").classList.remove("visible","pinched");handRaf=requestAnimationFrame(detectHands);return;}
   if(activeTab==="creator"&&hands.length>=2&&updateTwoHandControls(hands)){
    $("thursdayHandCursor").classList.remove("visible","pinched");
-   setHandStatus(twoHandGesture?.mode==="scale"?"TWO-HAND PINCH · SCALE / ROTATE SELECTED PART":"TWO OPEN HANDS · SPREAD TO ZOOM · MOVE TO PAN","live");
+   setHandStatus(twoHandGesture?.mode==="scale"?"TWO-HAND PINCH · MOVE / SCALE / ROTATE MODEL":"TWO OPEN HANDS · SPREAD TO ZOOM · MOVE TO PAN","live");
    handRaf=requestAnimationFrame(detectHands);return;
   }
   twoHandGesture=null;
@@ -731,19 +785,19 @@ function beginHandGesture(x,y){
  if(target&&panel.contains(target)&&!target.disabled&&target.dataset.addPart){handGesture={type:"palette",target,partType:target.dataset.addPart,x,y,moved:false};return;}
  if(target&&panel.contains(target)&&!target.disabled){handGesture={type:"click",target,x,y,moved:false};return;}
  if(activeTab==="write"){writeAt(x,y,true);handGesture={type:"write"};return;}
- if(activeTab==="creator"&&spaceReady){const r=$("thursdayCreateCanvas").getBoundingClientRect();if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){spaceHandDown(x,y);handGesture={type:"space"};return;}}
+ if(activeTab==="creator"&&spaceReady){const r=$("thursdayCreateCanvas").getBoundingClientRect();if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){spaceHandDown(x,y);handGesture={type:"space",x,y,startedAt:performance.now(),moved:false};return;}}
  const bar=$("thursdayHandTitlebar"),r=bar.getBoundingClientRect();if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom){const p=panel.getBoundingClientRect();handGesture={type:"panel",left:p.left,top:p.top,x,y};}
 }
 function moveHandGesture(x,y){
  if(!handGesture)return;
  if(handGesture.type==="write")writeAt(x,y,false);
- else if(handGesture.type==="space")spaceHandMove(x,y);
+ else if(handGesture.type==="space"){if(Math.hypot(x-handGesture.x,y-handGesture.y)>12)handGesture.moved=true;spaceHandMove(x,y);}
  else if(handGesture.type==="panel"){panel.style.left=Math.max(8,Math.min(innerWidth-150,handGesture.left+x-handGesture.x))+"px";panel.style.top=Math.max(8,Math.min(innerHeight-100,handGesture.top+y-handGesture.y))+"px";panel.style.right="auto";}
  else if(handGesture.type==="palette"){if(Math.hypot(x-handGesture.x,y-handGesture.y)>12)handGesture.moved=true;handGesture.x=x;handGesture.y=y;}
  else if(handGesture.type==="click"&&Math.hypot(x-handGesture.x,y-handGesture.y)>14)handGesture.moved=true;
 }
 function finishHandGesture(){
- if(handGesture?.type==="space")spaceHandUp();
+ if(handGesture?.type==="space"){const tap=!handGesture.moved&&performance.now()-handGesture.startedAt<700,part=space?.selected,hit=lastSpaceHit;spaceHandUp();if(tap&&part&&hit)openComponentInspection(part,hit);}
  if(handGesture?.type==="write")finishWriting();
  if(handGesture?.type==="palette"&&handGesture.target?.isConnected&&!handGesture.target.disabled){const r=$("thursdayCreateCanvas").getBoundingClientRect(),x=handGesture.x,y=handGesture.y;if(x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom)addPartAt(handGesture.partType,x,y);else if(!handGesture.moved)handGesture.target.click();else setCreateStatus("RELEASE THE COMPONENT OVER THE WORKBENCH TO PLACE IT");}
  if(handGesture?.type==="click"&&!handGesture.moved&&handGesture.target?.isConnected&&!handGesture.target.disabled)handGesture.target.click();handGesture=null;
@@ -1024,7 +1078,7 @@ async function initSpace(){
   ["pointerup","pointercancel","lostpointercapture"].forEach(n=>canvas.addEventListener(n,()=>{spaceOrbit=null;spacePointerUp();}));
   canvas.addEventListener("wheel",e=>{e.preventDefault();zoomSpace(e.deltaY>0?1.09:.92);},{passive:false});
   canvas.addEventListener("contextmenu",e=>e.preventDefault());
-  let lastRenderAt=0;const render=(now=0)=>{if(!space)return;if(activeTab!=="creator"||panel?.hidden){space.raf=0;return;}space.raf=requestAnimationFrame(render);if(now-lastRenderAt<40)return;lastRenderAt=now;rings.rotation.y+=.00028;renderer.render(scene,camera);};
+  let lastRenderAt=0;const render=(now=0)=>{if(!space)return;if(activeTab!=="creator"||panel?.hidden){space.raf=0;return;}space.raf=requestAnimationFrame(render);if(now-lastRenderAt<40)return;lastRenderAt=now;rings.rotation.y+=.00028;space.parts.forEach(part=>{const cloud=part.userData.__thursdayParticlePoints;if(cloud?.material)cloud.material.opacity=.76+.14*Math.sin(now*.0024);});renderer.render(scene,camera);};
   space.render=render;render();spaceReady=true;setCreateStatus("3D WORKBENCH READY · ADD A COMPONENT");
   await loadProjects();
  })().catch(e=>{spaceLoadPromise=null;throw e;});
@@ -1128,25 +1182,25 @@ else if(type==="v8-engine"){
  const alloy=new T.MeshStandardMaterial({color:0x9ebac5,metalness:.88,roughness:.22});
  const dark=new T.MeshStandardMaterial({color:0x111e29,metalness:.68,roughness:.3});
  const glow=new T.MeshStandardMaterial({color:0x55dff5,metalness:.45,roughness:.22,emissive:0x087c9c,emissiveIntensity:.65});
- box(3.05,.78,1.38,blockMat,0,.58,0);
+ const engineBlock=box(3.05,.78,1.38,blockMat,0,.58,0);engineBlock.name="Engine block";
  // Two angled cylinder banks, four cylinders per bank, shown as a cutaway study model.
  for(const side of [-1,1]){
-  const bank=new T.Group();bank.position.set(0,.9,side*.47);bank.rotation.z=side*.43;g.add(bank);
-  const head=new T.Mesh(new T.BoxGeometry(3.0,.22,.72),alloy);head.position.set(0,.25,0);bank.add(head);
+  const bank=new T.Group();bank.name=side<0?"Left cylinder bank":"Right cylinder bank";bank.position.set(0,.9,side*.47);bank.rotation.z=side*.43;g.add(bank);
+  const head=new T.Mesh(new T.BoxGeometry(3.0,.22,.72),alloy);head.name="Cylinder head";head.position.set(0,.25,0);bank.add(head);
   for(let n=0;n<4;n++){
    const x=-1.08+n*.72;
-   const sleeve=new T.Mesh(new T.CylinderGeometry(.235,.235,.72,28),dark);sleeve.position.set(x,-.02,0);bank.add(sleeve);
-   const liner=new T.Mesh(new T.CylinderGeometry(.17,.17,.74,24),glow);liner.position.set(x,-.02,0);bank.add(liner);
-   const piston=new T.Mesh(new T.CylinderGeometry(.155,.155,.11,24),alloy);piston.position.set(x,-.22,0);bank.add(piston);
-   const plug=new T.Mesh(new T.CylinderGeometry(.055,.055,.25,12),m.metal);plug.position.set(x,.43,0);bank.add(plug);
-   const exhaust=new T.Mesh(new T.CylinderGeometry(.075,.075,.34,12),m.metal);exhaust.position.set(x,.38,side*.25);bank.add(exhaust);
+   const sleeve=new T.Mesh(new T.CylinderGeometry(.235,.235,.72,28),dark);sleeve.name="Cylinder sleeve";sleeve.position.set(x,-.02,0);bank.add(sleeve);
+   const liner=new T.Mesh(new T.CylinderGeometry(.17,.17,.74,24),glow);liner.name="Cylinder liner";liner.position.set(x,-.02,0);bank.add(liner);
+   const piston=new T.Mesh(new T.CylinderGeometry(.155,.155,.11,24),alloy);piston.name="Piston";piston.position.set(x,-.22,0);bank.add(piston);
+   const plug=new T.Mesh(new T.CylinderGeometry(.055,.055,.25,12),m.metal);plug.name="Spark plug";plug.position.set(x,.43,0);bank.add(plug);
+   const exhaust=new T.Mesh(new T.CylinderGeometry(.075,.075,.34,12),m.metal);exhaust.name="Exhaust port";exhaust.position.set(x,.38,side*.25);bank.add(exhaust);
   }
-  const cover=new T.Mesh(new T.BoxGeometry(3.12,.12,.78),glow);cover.position.set(0,.47,0);bank.add(cover);
+  const cover=new T.Mesh(new T.BoxGeometry(3.12,.12,.78),glow);cover.name="Cylinder bank cover";cover.position.set(0,.47,0);bank.add(cover);
  }
  // Central intake plenum, throttle body and visible crankshaft.
- box(2.0,.24,.58,m.chip,0,1.55,0);box(.62,.38,.48,alloy,0,1.82,0);
- const crank=new T.Mesh(new T.CylinderGeometry(.12,.12,3.35,24),alloy);crank.rotation.z=Math.PI/2;crank.position.set(0,.23,0);g.add(crank);
- for(let n=0;n<4;n++){const counter=new T.Mesh(new T.BoxGeometry(.22,.24,.34),glow);counter.position.set(-1.12+n*.75,.25,(n%2?-.22:.22));g.add(counter);}
+ const plenum=box(2.0,.24,.58,m.chip,0,1.55,0);plenum.name="Intake plenum";const throttleBody=box(.62,.38,.48,alloy,0,1.82,0);throttleBody.name="Throttle body";
+ const crank=new T.Mesh(new T.CylinderGeometry(.12,.12,3.35,24),alloy);crank.name="Crankshaft";crank.rotation.z=Math.PI/2;crank.position.set(0,.23,0);g.add(crank);
+ for(let n=0;n<4;n++){const counter=new T.Mesh(new T.BoxGeometry(.22,.24,.34),glow);counter.name="Crankshaft counterweight";counter.position.set(-1.12+n*.75,.25,(n%2?-.22:.22));g.add(counter);}
  const label=createLabel(T,"V8 ENGINE · 2 BANKS / 8 CYLINDERS / CRANKSHAFT");label.position.set(0,2.45,0);label.scale.set(3.2,.48,1);g.add(label);
  g.userData.subparts=["Engine block","Left cylinder bank · 4 cylinders","Right cylinder bank · 4 cylinders","Pistons","Spark plugs","Intake plenum","Crankshaft","Exhaust ports"];
 }
@@ -1306,7 +1360,7 @@ else if(type==="cube"||type==="sphere"||type==="cylinder"||type==="torus"||type=
  const catalogEntry=COMPONENT_CATALOG.find(item=>item[0]===type);const partLabel=catalogEntry?.[1]||(type==="mcu"?"MICROCONTROLLER":type==="oled"?"OLED DISPLAY":String(type).replace(/-/g," ").toUpperCase());const label=createLabel(T,partLabel,g);label.position.set(0,1.25,0);g.add(label);
  g.userData.kind=type;g.userData.id="part-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
  g.position.set((space.parts.length%3-1)*1.8,.04,Math.floor(space.parts.length/3)%2===0?-.75:.8);
- space.scene.add(g);space.parts.push(g);spaceParts=space.parts;if(creatorHologramEnabled)setPartHologram(g,true);selectPart(g);refreshPartCount();return g;
+ space.scene.add(g);space.parts.push(g);spaceParts=space.parts;if(creatorHologramEnabled)setPartHologram(g,true);if(particleHologramEnabled)setParticleHologramPart(g,true);selectPart(g);refreshPartCount();return g;
 }
 function addPart(type){if(!spaceReady){return initSpace().then(()=>makePart(type)).catch(e=>{setCreateStatus(e.message);return null;});}return makePart(type);}
 async function addGeneratedModel(spec){
@@ -1535,12 +1589,12 @@ function refreshAttachedWires(part){if(!space)return;space.parts.filter(p=>p.use
 function connectComponents(from,to,options={}){if(!spaceReady||!from||!to||from===to)return null;const a=componentAnchor(from),b=componentAnchor(to);if(!a||!b)return null;const middle=a.clone().add(b).multiplyScalar(.5);middle.y+=.12;const geometry=new space.THREE.TubeGeometry(new space.THREE.CatmullRomCurve3([a,middle,b]),24,.022,8,false);const material=new space.THREE.MeshStandardMaterial({color:0xf2b86e,metalness:.35,roughness:.35,emissive:0x54310c,emissiveIntensity:.55});const wire=new space.THREE.Mesh(geometry,material);wire.userData.kind="wire";wire.userData.id=options.id||"wire-"+crypto.randomUUID();wire.userData.wireFromId=from.userData.id;wire.userData.wireToId=to.userData.id;wire.userData.label="LOW-VOLTAGE VISUAL LINK";space.scene.add(wire);space.parts.push(wire);spaceParts=space.parts;refreshPartCount();setWireStatus("CONNECTED · "+String(from.userData.label||from.userData.kind).toUpperCase()+" → "+String(to.userData.label||to.userData.kind).toUpperCase());setCreateStatus("VISUAL CONNECTION ADDED · VERIFY REAL PINOUTS BEFORE ANY BUILD");return wire;}
 function selectPart(group){if(!space)return;space.parts.forEach(p=>p.traverse(o=>{if(o.material&&o.userData.partOutline)o.material.opacity=.2;}));space.selected=group;spaceSelected=group;if(group){group.traverse(o=>{if(o.isMesh&&o.material&&o.material.emissive)o.material.emissiveIntensity=.95;});}if($("thursdayDeletePart"))$("thursdayDeletePart").disabled=!group;}
 function refreshPartCount(){if($("thursdayPartCount"))$("thursdayPartCount").textContent=space.parts.length+" COMPONENT"+(space.parts.length===1?"":"S");}
-function removeSelectedPart(){if(!space?.selected)return;const p=space.selected;const removeIds=new Set([p.userData.id]);if(p.userData.kind!=="wire")space.parts.filter(w=>w.userData.kind==="wire"&&(w.userData.wireFromId===p.userData.id||w.userData.wireToId===p.userData.id)).forEach(w=>removeIds.add(w.userData.id));space.parts.filter(x=>removeIds.has(x.userData.id)).forEach(x=>space.scene.remove(x));space.parts=space.parts.filter(x=>!removeIds.has(x.userData.id));space.selected=null;spaceSelected=null;wireStartPart=null;refreshPartCount();if($("thursdayDeletePart"))$("thursdayDeletePart").disabled=true;setWireStatus("REMOVED SELECTED PART AND ITS CONNECTIONS");}
+function removeSelectedPart(){if(!space?.selected)return;const p=space.selected;if(particleHologramEnabled)setParticleHologramPart(p,false);const removeIds=new Set([p.userData.id]);if(p.userData.kind!=="wire")space.parts.filter(w=>w.userData.kind==="wire"&&(w.userData.wireFromId===p.userData.id||w.userData.wireToId===p.userData.id)).forEach(w=>removeIds.add(w.userData.id));space.parts.filter(x=>removeIds.has(x.userData.id)).forEach(x=>space.scene.remove(x));space.parts=space.parts.filter(x=>!removeIds.has(x.userData.id));space.selected=null;spaceSelected=null;wireStartPart=null;refreshPartCount();if($("thursdayDeletePart"))$("thursdayDeletePart").disabled=true;setWireStatus("REMOVED SELECTED PART AND ITS CONNECTIONS");}
 function raycastSpace(x,y){
  const r=$("thursdayCreateCanvas").getBoundingClientRect();space.pointer.set(((x-r.left)/r.width)*2-1,-((y-r.top)/r.height)*2+1);
  space.raycaster.setFromCamera(space.pointer,space.camera);const hits=space.raycaster.intersectObjects(space.parts,true);
- if(hits.length){let obj=hits[0].object;while(obj.parent&&obj.parent!==space.scene&&!obj.userData.kind)obj=obj.parent;return obj.userData.kind?obj:null;}
- return null;
+ if(hits.length){lastSpaceHit=hits[0].object;let obj=lastSpaceHit;while(obj.parent&&obj.parent!==space.scene&&!obj.userData.kind)obj=obj.parent;return obj.userData.kind?obj:null;}
+ lastSpaceHit=null;return null;
 }
 function pointerToBoard(x,y){
  const r=$("thursdayCreateCanvas").getBoundingClientRect();space.pointer.set(((x-r.left)/r.width)*2-1,-((y-r.top)/r.height)*2+1);
@@ -1563,9 +1617,150 @@ function spacePointerDown(x,y){if(!spaceReady||activeTab!=="creator")return;cons
  if(!target){selectPart(null);spacePointer={pan:true,x,y};spaceDrag=true;return;}selectPart(target);const p=pointerToBoard(x,y);if(!p)return;spacePointer={id:target.userData.id,offsetX:target.position.x-p.x,offsetZ:target.position.z-p.z};spaceDrag=true;}
 function spacePointerMove(x,y){if(!spaceDrag||!spacePointer||!spaceReady)return;if(spacePointer.pan){const r=$("thursdayCreateCanvas").getBoundingClientRect(),dx=(x-spacePointer.x)/Math.max(1,r.width),dy=(y-spacePointer.y)/Math.max(1,r.height);panSpace(dx,dy);spacePointer.x=x;spacePointer.y=y;return;}const p=pointerToBoard(x,y);if(!p)return;const obj=space.parts.find(a=>a.userData.id===spacePointer.id);if(!obj)return;obj.position.x=clamp(p.x+spacePointer.offsetX,-3,3);obj.position.z=clamp(p.z+spacePointer.offsetZ,-1.55,1.55);refreshAttachedWires(obj);}
 function spacePointerUp(){spaceDrag=false;spacePointer=null;}
-function spaceHandDown(x,y){spacePointerDown(x,y);}
-function spaceHandMove(x,y){spacePointerMove(x,y);}
+function spaceHandDown(x,y){
+ if(!spaceReady||activeTab!=="creator")return;
+ if(wireMode){spacePointerDown(x,y);return;}
+ const target=raycastSpace(x,y);
+ if(target){selectPart(target);spacePointer={rotate:true,id:target.userData.id,x,y};}
+ else{selectPart(null);spacePointer={orbit:true,x,y};}
+ spaceDrag=true;
+}
+function spaceHandMove(x,y){
+ if(!spaceDrag||!spacePointer||!spaceReady)return;
+ const dx=x-spacePointer.x,dy=y-spacePointer.y;
+ if(spacePointer.rotate){
+  const part=space.parts.find(item=>item.userData.id===spacePointer.id);
+  if(part){part.rotation.y+=dx*.012;part.rotation.x=clamp(part.rotation.x+dy*.009,-1.35,1.35);refreshAttachedWires(part);}
+ }else if(spacePointer.orbit)orbitSpace(dx,dy);
+ spacePointer.x=x;spacePointer.y=y;
+}
 function spaceHandUp(){spacePointerUp();}
+function getExplodeTarget(){
+ if(!spaceReady||!space)return null;
+ if(space.selected&&space.selected.userData.kind!=="wire")return space.selected;
+ return space.parts.find(part=>part.userData.kind==="v8-engine")||space.parts.find(part=>part.userData.kind!=="wire")||null;
+}
+function toggleExplodedView(){
+ const root=getExplodeTarget();if(!root){setCreateStatus("ADD A 3D MODEL BEFORE USING EXPLODED VIEW");return false;}
+ const T=space.THREE;
+ if(!root.userData.__thursdayExplodeEntries){
+  root.updateMatrixWorld(true);
+  const modelBounds=new T.Box3().setFromObject(root),modelCenter=modelBounds.getCenter(new T.Vector3()),modelSize=modelBounds.getSize(new T.Vector3()),nodes=[];
+  root.traverse(node=>{if(node!==root&&(node.isMesh||node.isGroup)&&!node.isPoints&&node.parent)nodes.push(node);});
+  const entries=[];
+  nodes.forEach((node,index)=>{
+   const bounds=new T.Box3().setFromObject(node);if(bounds.isEmpty())return;
+   const worldCenter=bounds.getCenter(new T.Vector3()),nodeSize=bounds.getSize(new T.Vector3()),parent=node.parent;
+   const localCenter=parent.worldToLocal(worldCenter.clone()),localModelCenter=parent.worldToLocal(modelCenter.clone()),direction=localCenter.sub(localModelCenter);
+   if(direction.lengthSq()<.0001){const angle=index*2.399963;direction.set(Math.cos(angle),((index%3)-1)*.35,Math.sin(angle));}
+   direction.normalize();
+   const distanceOut=clamp(modelSize.length()*.105+nodeSize.length()*.035,.52,1.45);
+   entries.push({node,home:node.position.clone(),exploded:node.position.clone().add(direction.multiplyScalar(distanceOut))});
+  });
+  root.userData.__thursdayExplodeEntries=entries;
+ }
+ const entries=root.userData.__thursdayExplodeEntries,next=!root.userData.__thursdayExploded;root.userData.__thursdayExploded=next;
+ if(!particleHologramEnabled)setParticleHologramMode(true);
+ const cloud=root.userData.__thursdayParticlePoints;if(cloud)cloud.visible=!next;
+ if(root.userData.__thursdayExplodeRaf)cancelAnimationFrame(root.userData.__thursdayExplodeRaf);
+ const motions=entries.map(entry=>({entry,from:entry.node.position.clone(),to:(next?entry.exploded:entry.home).clone()})),started=performance.now(),duration=720;
+ const animate=now=>{const raw=clamp((now-started)/duration,0,1),t=raw*raw*(3-2*raw);motions.forEach(motion=>motion.entry.node.position.copy(motion.from).lerp(motion.to,t));if(raw<1)root.userData.__thursdayExplodeRaf=requestAnimationFrame(animate);else root.userData.__thursdayExplodeRaf=0;};
+ root.userData.__thursdayExplodeRaf=requestAnimationFrame(animate);
+ setCreateStatus((next?"EXPLODED VIEW":"ASSEMBLED VIEW")+" · "+String(root.userData.label||root.userData.kind||"MODEL").toUpperCase()+" · "+entries.length+" MOVABLE ELEMENTS");
+ return true;
+}
+function setParticleHologramPart(root,enabled){
+ if(!root?.traverse||!space?.THREE)return;const T=space.THREE;
+ if(enabled){
+  if(root.userData.__thursdayParticlePoints)return;
+  root.updateMatrixWorld(true);const inverseRoot=root.matrixWorld.clone().invert(),points=[];
+  root.traverse(mesh=>{
+   if(!mesh.isMesh||!mesh.geometry?.attributes?.position||points.length/3>=particleBudgetRemaining)return;
+   const position=mesh.geometry.attributes.position,index=mesh.geometry.index,count=index?index.count:position.count,relative=inverseRoot.clone().multiply(mesh.matrixWorld);
+   const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),cross=new T.Vector3(),edge=new T.Vector3();
+   for(let i=0;i+2<count&&points.length/3<particleBudgetRemaining;i+=3){
+    const ia=index?index.getX(i):i,ib=index?index.getX(i+1):i+1,ic=index?index.getX(i+2):i+2;
+    a.fromBufferAttribute(position,ia).applyMatrix4(relative);b.fromBufferAttribute(position,ib).applyMatrix4(relative);c.fromBufferAttribute(position,ic).applyMatrix4(relative);
+    edge.subVectors(c,a);const area=cross.subVectors(b,a).cross(edge).length()*.5,samples=Math.min(28,Math.max(1,Math.round(area*85)));
+    for(let n=0;n<samples&&points.length/3<particleBudgetRemaining;n++){const u=Math.sqrt(Math.random()),v=Math.random(),wa=1-u,wb=u*(1-v),wc=u*v;points.push(a.x*wa+b.x*wb+c.x*wc,a.y*wa+b.y*wb+c.y*wc,a.z*wa+b.z*wb+c.z*wc);}
+   }
+  });
+  if(points.length<9)return;
+  const geometry=new T.BufferGeometry();geometry.setAttribute("position",new T.Float32BufferAttribute(points,3));
+  const material=new T.PointsMaterial({color:0x8ceeff,size:.026,sizeAttenuation:true,transparent:true,opacity:.9,depthWrite:false,blending:T.AdditiveBlending});
+  const cloud=new T.Points(geometry,material);cloud.name="THURSDAY PARTICLE HOLOGRAM";cloud.frustumCulled=false;cloud.renderOrder=8;root.add(cloud);
+  root.userData.__thursdayParticlePoints=cloud;particleBudgetRemaining=Math.max(0,particleBudgetRemaining-points.length/3);
+  root.traverse(node=>{
+   if(!node.isMesh||node.userData.__thursdayParticleOriginal!==undefined)return;
+   const original=node.material;node.userData.__thursdayParticleOriginal=original;
+   const soften=source=>{const copy=source.clone();copy.transparent=true;copy.opacity=Math.min(Number.isFinite(copy.opacity)?copy.opacity:1,.17);copy.depthWrite=false;if(copy.emissive)copy.emissive.set(0x073346);if("emissiveIntensity" in copy)copy.emissiveIntensity=.22;return copy;};
+   node.material=Array.isArray(original)?original.map(soften):soften(original);
+  });
+  cloud.visible=!root.userData.__thursdayExploded;
+ }else{
+  const cloud=root.userData.__thursdayParticlePoints;
+  if(cloud){root.remove(cloud);cloud.geometry?.dispose();cloud.material?.dispose();delete root.userData.__thursdayParticlePoints;}
+  root.traverse(node=>{if(!node.isMesh||node.userData.__thursdayParticleOriginal===undefined)return;const active=node.material;if(Array.isArray(active))active.forEach(material=>material?.dispose?.());else active?.dispose?.();node.material=node.userData.__thursdayParticleOriginal;delete node.userData.__thursdayParticleOriginal;});
+ }
+}
+function setParticleHologramMode(enabled){
+ particleHologramEnabled=Boolean(enabled);particleBudgetRemaining=26000;
+ if(space?.parts)space.parts.forEach(part=>{if(part.userData.kind!=="wire")setParticleHologramPart(part,particleHologramEnabled);});
+ const button=$("thursdayParticleHologram");
+ if(button){button.textContent="PARTICLE HOLOGRAM: "+(particleHologramEnabled?"ON":"OFF");button.setAttribute("aria-pressed",String(particleHologramEnabled));button.classList.toggle("active",particleHologramEnabled);}
+ setCreateStatus(particleHologramEnabled?"PARTICLE HOLOGRAM ACTIVE · GPU-FRIENDLY SURFACE POINTS":"STANDARD MATERIAL VIEW RESTORED");
+ return particleHologramEnabled;
+}
+function describeInspectedPart(part,node){
+ const name=String(node?.name||part?.userData?.label||part?.userData?.kind||"3D component").replace(/[-_]/g," "),type=String(part?.userData?.kind||"component").replace(/[-_]/g," "),geometry=node?.geometry?.type||node?.type||"3D assembly";
+ const bounds=new space.THREE.Box3().setFromObject(node||part),size=bounds.getSize(new space.THREE.Vector3()),materials=node?.material?(Array.isArray(node.material)?node.material:[node.material]):[];
+ const materialName=materials.map(material=>material?.name||material?.type||"visual material").filter(Boolean).join(", ")||"Composite assembly",lower=name.toLowerCase();
+ const facts=[["Model",type],["Selected element",name],["Geometry",geometry],["Material",materialName],["Scene dimensions",size.x.toFixed(2)+" × "+size.y.toFixed(2)+" × "+size.z.toFixed(2)+" units"]];
+ let description="This is an interactive educational visual. Select another element with a quick pinch to inspect it.";
+ if(lower.includes("piston"))description="A piston moves inside a cylinder. In a real engine, combustion pressure drives the piston and the connecting rod transfers that motion to the crankshaft.";
+ else if(lower.includes("crankshaft"))description="The crankshaft converts the pistons' reciprocating motion into rotary motion that can drive the transmission.";
+ else if(lower.includes("spark"))description="A spark plug provides the electrical spark that ignites the compressed air-fuel mixture in a spark-ignition engine.";
+ else if(lower.includes("cylinder bank"))description="A cylinder bank groups cylinders arranged along one side of the engine. This V8 study model shows four cylinders per bank.";
+ else if(lower.includes("cylinder")||lower.includes("liner"))description="The cylinder and liner form the guided surface in which a piston travels. This is a simplified visual representation.";
+ else if(lower.includes("intake")||lower.includes("throttle"))description="The intake system routes and controls air entering the engine. The plenum distributes airflow toward the cylinder banks.";
+ else if(lower.includes("exhaust"))description="The exhaust port provides a route for gases to leave the cylinder after the power cycle.";
+ else if(lower.includes("engine block"))description="The engine block is the main structural body that supports the cylinders and related engine components.";
+ else if(lower.includes("wheel")||lower.includes("tyre"))description="The wheel and tyre assembly supports the vehicle and provides the contact interface with the road.";
+ return {name,facts,description};
+}
+function closeComponentInspection(){
+ if(!inspectionPreview){if(inspectionPanel)inspectionPanel.hidden=true;return;}
+ if(inspectionPreview.raf)cancelAnimationFrame(inspectionPreview.raf);
+ if(inspectionPreview.resizeHandler)window.removeEventListener("resize",inspectionPreview.resizeHandler);
+ inspectionPreview.renderer.dispose();inspectionPreview=null;if(inspectionPanel)inspectionPanel.hidden=true;
+}
+function openComponentInspection(part,node){
+ if(!spaceReady||!space||!inspectionPanel)return;closeComponentInspection();
+ const selected=node||part;if(!selected)return;const T=space.THREE,summary=describeInspectedPart(part,selected);
+ $("thursdayInspectionTitle").textContent=summary.name.toUpperCase();
+ $("thursdayInspectionSubtitle").textContent=(part.userData.label||part.userData.kind||"3D MODEL")+" · COMPONENT VIEW";
+ $("thursdayInspectionDescription").textContent=summary.description;
+ const facts=$("thursdayInspectionFacts");facts.replaceChildren();
+ summary.facts.forEach(([label,value])=>{const row=document.createElement("div");row.className="thursday-inspection-fact";const key=document.createElement("span");key.textContent=label;const val=document.createElement("strong");val.textContent=value;row.append(key,val);facts.append(row);});
+ $("thursdayInspectionStatus").textContent="PREPARING INDEPENDENT 3D PREVIEW…";inspectionPanel.hidden=false;
+ try{
+  const canvas=$("thursdayInspectionCanvas"),renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:true});renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));renderer.setClearColor(0x030b16,1);
+  const scene=new T.Scene();scene.background=new T.Color(0x030b16);scene.fog=new T.FogExp2(0x030b16,.035);
+  scene.add(new T.AmbientLight(0x9ceeff,1.05));const key=new T.PointLight(0x4bdfff,24,22);key.position.set(3,4,4);scene.add(key);const rim=new T.PointLight(0x527dff,15,18);rim.position.set(-4,1,-3);scene.add(rim);
+  const grid=new T.GridHelper(6,24,0x17647a,0x102d40);grid.position.y=-1.35;scene.add(grid);
+  selected.updateWorldMatrix(true,true);
+  const model=selected.clone(true);model.matrixAutoUpdate=true;model.matrix.copy(selected.matrixWorld);model.matrix.decompose(model.position,model.quaternion,model.scale);
+  model.traverse(object=>{if(object.isMesh)object.material=Array.isArray(object.material)?object.material.map(material=>material.clone()):object.material.clone();});
+  scene.add(model);model.updateMatrixWorld(true);
+  const bounds=new T.Box3().setFromObject(model),center=bounds.getCenter(new T.Vector3()),size=bounds.getSize(new T.Vector3());model.position.sub(center);model.updateMatrixWorld(true);
+  const maxDimension=Math.max(size.x,size.y,size.z,.1);model.scale.multiplyScalar(2.35/maxDimension);
+  const camera=new T.PerspectiveCamera(38,1,.1,60);camera.position.set(3.6,2.6,4.3);camera.lookAt(0,0,0);
+  const resize=()=>{if(!inspectionPreview)return;const rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;renderer.setSize(rect.width,rect.height,false);camera.aspect=rect.width/rect.height;camera.updateProjectionMatrix();};
+  inspectionPreview={renderer,scene,camera,model,raf:0,resizeHandler:resize};window.addEventListener("resize",resize);resize();
+  const draw=()=>{if(!inspectionPreview)return;inspectionPreview.raf=requestAnimationFrame(draw);model.rotation.y+=.0032;renderer.render(scene,camera);};
+  inspectionPreview.raf=requestAnimationFrame(draw);$("thursdayInspectionStatus").textContent="LIVE PREVIEW · SELECT ANOTHER COMPONENT WITH A QUICK PINCH";
+ }catch(error){$("thursdayInspectionStatus").textContent="3D PREVIEW UNAVAILABLE · "+(error?.message||"TRY AGAIN");}
+}
 function serialiseProject(){return {kind:"thursday-create-space-v1",title:$("thursdayProjectTitle").value.trim()||"Untitled prototype",components:space.parts.map(p=>({type:p.userData.kind,id:p.userData.id,generatedSpec:p.userData.generatedSpec||null,imageUrl:p.userData.imageUrl||null,description:p.userData.description||null,sourceUrl:p.userData.sourceUrl||null,modelUrl:p.userData.modelUrl||null,label:p.userData.label||null,wireFromId:p.userData.wireFromId||null,wireToId:p.userData.wireToId||null,position:{x:p.position.x,y:p.position.y,z:p.position.z},rotation:{x:p.rotation.x,y:p.rotation.y,z:p.rotation.z},scale:{x:p.scale.x,y:p.scale.y,z:p.scale.z}})),updatedAt:new Date().toISOString()};}
 async function saveProject(){
  try{if(!spaceReady)await initSpace();const payload=serialiseProject(),key=PROJECT_PREFIX+slug(payload.title)+"-"+(payload.components.length?"active":"empty");
@@ -1592,7 +1787,7 @@ async function restoreProject(payload){
  for(const item of (payload.components||[])){if(item.type==="wire"){const from=space.parts.find(p=>p.userData.id===item.wireFromId),to=space.parts.find(p=>p.userData.id===item.wireToId);if(from&&to)connectComponents(from,to,{id:item.id});}}
  selectPart(null);refreshPartCount();setCreateStatus("PROJECT LOADED FROM SUPABASE");
 }
-function installHotkeys(){addEventListener("keydown",e=>{if(e.key==="Escape"&&!panel.hidden)closePanel();});}
+function installHotkeys(){addEventListener("keydown",e=>{if(e.key==="Escape"&&inspectionPreview){closeComponentInspection();return;}if(e.key==="Escape"&&!panel.hidden)closePanel();});}
 function showEngineeringPlan(plan){openPanel();showTab("creator");window.THURSDAY_ENGINEERING_STUDIO?.renderPlan?.(plan);}
 let creatorHologramEnabled=false;
 function setPartHologram(part,enabled){
@@ -1658,7 +1853,7 @@ function arrangeVehicleConcept(){
  if(creatorHologramEnabled)parts.forEach(part=>setPartHologram(part,true));
  return {ok:true,arranged,message:"Placed "+arranged+" selected visual models in a conceptual vehicle layout. This is not a measured physical-fit result."};
 }
-build();installHotkeys();window.THURSDAY_HANDS={handleVoiceCommand,appendAssistantReply,open:openPanel,close:closePanel,showTab,stopCamera,stopVoice,saveProject,syncVoiceUi,showVisualSearchResults,getStudyContext,showEngineeringPlan,toggleComponentDrawer,addEngineeringPlanToWorkbench,addPart,addGeneratedModel,toggleWebsiteFullscreen,getSceneInventory,setHologramMode,arrangeVehicleConcept};syncVoiceUi();
+build();installHotkeys();window.THURSDAY_HANDS={handleVoiceCommand,appendAssistantReply,open:openPanel,close:closePanel,showTab,stopCamera,stopVoice,saveProject,syncVoiceUi,showVisualSearchResults,getStudyContext,showEngineeringPlan,toggleComponentDrawer,addEngineeringPlanToWorkbench,addPart,addGeneratedModel,toggleWebsiteFullscreen,getSceneInventory,setHologramMode,setParticleHologramMode,toggleExplodedView,openComponentInspection,arrangeVehicleConcept};syncVoiceUi();
 // Try to start the microphone on page entry. Browsers that require a manual gesture keep a fallback button.
 // Voice starts only after the user activates the floating globe or microphone.
 window.addEventListener("thursday:unlocked",()=>loadWriting());
