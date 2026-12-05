@@ -1433,10 +1433,11 @@ if(SpeechRecognition){
     else if(!voiceSessionActive){$("micButton").classList.remove("session-active");$("micButton").setAttribute("aria-pressed","false");$("micButton").querySelector(".mic-label").textContent="START VOICE SESSION";if($("voiceState").textContent!=="SPEAKING")$("voiceState").textContent="VOICE STANDBY";if(document.body.dataset.state==="listening")setState("idle","READY");}
   };
 }else{$("micButton").disabled=true;$("micHint").textContent="VOICE INPUT REQUIRES A SUPPORTED BROWSER";}
+// Keep the holographic globe inside Overview. Moving it to the app root would
+// create an extra desktop grid row and let it overlap the sidebar in Conversation.
 const floatingCore = $("coreWrap");
 if (floatingCore) {
   floatingCore.setAttribute("aria-label", "THURSDAY voice core. Activate to start or stop listening.");
-  $("thursdayApp").appendChild(floatingCore);
 }
 const floatingTranscript = $("voiceTranscript");
 if (floatingTranscript) $("thursdayApp").appendChild(floatingTranscript);
