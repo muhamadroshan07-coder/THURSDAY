@@ -497,7 +497,7 @@ function detectCreatorModelRequest(text){
 }
 function detectComponentRequest(text){
  const t=normalizeCommand(text);
- if(!["add","place","put","insert","drop","create","make","form","build","generate","attach","bring","load"].some(word=>t.includes(word)))return null;
+ if(!["add","place","put","insert","drop","create","make","form","build","generate","attach","bring","load","show","display","render"].some(word=>t.includes(word)))return null;
  const aliases=[
   ["piezo buzzer","buzzer","PIEZO BUZZER"],
   ["arduino uno","arduino-uno","ARDUINO UNO"],["arduino nano","arduino-nano","ARDUINO NANO"],["arduino mega","arduino-mega","ARDUINO MEGA"],["raspberry pi pico","raspberry-pi-pico","RASPBERRY PI PICO"],["esp8266","esp8266","ESP8266"],["resistor","resistor","RESISTOR"],["potentiometer","potentiometer","POTENTIOMETER"],["capacitor","capacitor","CAPACITOR"],["inductor","inductor","INDUCTOR"],["diode","diode","DIODE"],["transistor","transistor","TRANSISTOR"],["mosfet","mosfet","MOSFET"],["relay","relay","RELAY"],["rgb led","rgb-led","RGB LED"],["lcd","lcd","LCD DISPLAY"],["seven segment","seven-segment","SEVEN-SEGMENT DISPLAY"],["dc motor","dc-motor","DC MOTOR"],["stepper motor","stepper-motor","STEPPER MOTOR"],["rotary encoder","encoder","ROTARY ENCODER"],["joystick","joystick","JOYSTICK"],["gps module","gps-module","GPS MODULE"],["bluetooth module","bluetooth-module","BLUETOOTH MODULE"],["wifi module","wifi-module","WI-FI MODULE"],["solar panel","solar-panel","SOLAR PANEL"],["switch","switch","SWITCH"],["buzzer module","buzzer","BUZZER MODULE"],["buzzer","buzzer","BUZZER"],
