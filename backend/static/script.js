@@ -1496,6 +1496,7 @@ function setPrimaryView(view){
   if(conversation)conversation.hidden=view!=="conversation";
   if(systems)systems.hidden=view!=="systems";
   document.body.dataset.primaryView=view;
+  if(["home","conversation","systems"].includes(view))window.THURSDAY_SET_DESKTOP_DOCK_VIEW?.(view);
 }
 document.querySelectorAll(".rail-link[data-view]").forEach(button=>button.addEventListener("click",()=>{
   document.querySelectorAll(".rail-link[data-view]").forEach(item=>item.classList.toggle("active",item===button));
