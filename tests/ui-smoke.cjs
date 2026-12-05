@@ -95,9 +95,17 @@ let browser;
       chatOpacity:styles?.opacity,chatTransform:styles?.transform,chatRect:chat?chat.getBoundingClientRect().toJSON():null,
       bodyClass:document.body.className,primaryView:document.body.dataset.primaryView,
       heroHidden:hero?.hidden,heroDisplay:hero?getComputedStyle(hero).display:null,
-      desktopStylesheet:[...document.styleSheets].map(x=>x.href).filter(x=>x?.includes("desktop-shell"))
+      desktopStylesheet:[...document.styleSheets].map(x=>x.href).filter(x=>x?.includes("desktop-shell")),
+      inlineStyle:chat?.getAttribute("style")||"",
+      displayRules:[...document.styleSheets].flatMap(sheet=>{
+        try{return [...sheet.cssRules].flatMap(rule=>{
+          if(rule.cssRules)return [...rule.cssRules].filter(inner=>inner.selectorText&&chat.matches(inner.selectorText)&&inner.style?.getPropertyValue("display")).map(inner=>({sheet:sheet.href,selector:inner.selectorText,display:inner.style.getPropertyValue("display"),important:inner.style.getPropertyPriority("display")}));
+          return rule.selectorText&&chat.matches(rule.selectorText)&&rule.style?.getPropertyValue("display")?[{sheet:sheet.href,selector:rule.selectorText,display:rule.style.getPropertyValue("display"),important:rule.style.getPropertyPriority("display")}]:[];
+        });}catch(_){return[];}
+      })
     };
   });
+  console.log("THURSDAY INITIAL UI STATE "+JSON.stringify(initialUiState));
   await page.screenshot({path:"thursday-desktop-initial-state.png",fullPage:true});
   assert.equal(initialUiState.chatExists,true,"Conversation markup should exist");
   assert.equal(initialUiState.chatHidden,false,"Conversation should not carry the hidden attribute");
