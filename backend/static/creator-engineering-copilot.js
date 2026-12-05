@@ -128,7 +128,7 @@ async function request(mode){
   if(!response.data?.ok||!response.data.reply)throw new Error(response.data?.error||"The selected AI provider returned no engineering review.");
   review=parseReply(response.data.reply);render(review);status.textContent=review.raw?"TEXT REVIEW · NO ADDABLE PLAN":"REVIEW READY · AWAITING YOUR APPROVAL";refreshInventory();
  }catch(error){status.textContent="REVIEW FAILED";results.replaceChildren(el("div","cc-empty",error.message||"The review could not be completed."));}
- finally{busy=false;setBusy(false);updateAddButton();}
+ finally{busy=false;setBusy(false);updateAdd();}
 }
 function setBusy(value){["ccAnalyzeIdea","ccAnalyzeAssembly","ccRefreshInventory","ccArrange","ccHologram","thursdayCreatorCopilotOpen"].forEach(id=>{const b=document.getElementById(id);if(b)b.disabled=Boolean(value);});}
 function section(title,items){
