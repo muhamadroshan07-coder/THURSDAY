@@ -723,7 +723,7 @@ async function loadProjects(){
   setCreateStatus("LOADED "+data.length+" SUPABASE PROJECT"+(data.length===1?"":"S"));
  }catch(e){list.hidden=false;list.textContent=e.message||"Could not load projects from Supabase.";}
 }
-function restoreProject(payload){
+async function restoreProject(payload){
  if(!spaceReady||payload?.kind!=="thursday-create-space-v1")return;
  space.parts.forEach(p=>space.scene.remove(p));space.parts=[];space.selected=null;
  $("thursdayProjectTitle").value=payload.title||"Untitled prototype";
