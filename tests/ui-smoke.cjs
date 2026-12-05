@@ -72,8 +72,8 @@ let browser;
   await page.route("**/cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0", route =>
     route.fulfill({status:200,contentType:"application/javascript",body:supabaseStub})
   );
-  await page.route("https://fonts.googleapis.com/**", route => route.abort());
-  await page.route("https://fonts.gstatic.com/**", route => route.abort());
+  await page.route("https://fonts.googleapis.com/**", route => route.fulfill({status:200,contentType:"text/css",body:"/* Fonts are disabled in the isolated UI test. */"}));
+  await page.route("https://fonts.gstatic.com/**", route => route.fulfill({status:204,body:""}));
 
   await page.goto("http://127.0.0.1:4173/", {waitUntil:"domcontentloaded"});
   await page.waitForSelector("#thursdayApp:not([hidden])", {timeout:20000});
