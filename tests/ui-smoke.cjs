@@ -32,13 +32,16 @@ function makeTriangleGlb() {
   return glb;
 }
 
+let browser;
 (async () => {
-  const browser = await chromium.launch({
+  browser = await chromium.launch({
     headless: true,
     args: ["--no-sandbox","--enable-webgl","--use-gl=swiftshader","--use-angle=swiftshader",
       "--ignore-gpu-blocklist","--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]
   });
   const page = await browser.newPage({ viewport: { width: 1512, height: 1000 } });
+  page.setDefaultTimeout(15000);
+  page.setDefaultNavigationTimeout(15000);
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
 
@@ -111,6 +114,6 @@ function makeTriangleGlb() {
 
   await page.screenshot({path:"thursday-desktop-smoke.png",fullPage:true});
   assert.deepEqual(errors,[],"page should not emit uncaught JavaScript errors");
-  await browser.close();
+  await browser.close(); browser = null;
   process.stdout.write("THURSDAY UI smoke tests passed: desktop shell, window controls, Calendar exit, Creator, real GLB import, image attachment.\n");
-})().catch(error => { console.error(error); process.exitCode=1; });
+})().catch(async error => { console.error(error); if (browser) await browser.close().catch(() => {}); process.exitCode=1; });
