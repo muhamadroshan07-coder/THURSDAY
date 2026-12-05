@@ -44,7 +44,7 @@
     const controls = [
       ["Origin checks", "Mutation requests from unapproved browser origins are rejected."],
       ["Request size", "API request bodies are limited to 1 MB."],
-      ["Rate limits", "Per-process limits apply to chat and status routes; they are not a distributed WAF."],
+      ["Rate limits", "Chat: 12/min; status: 30/min; other API routes: 120/min per process. This is not a distributed WAF."],
       ["Response headers", "CSP, frame protection, MIME sniffing protection, referrer policy and HSTS on HTTPS."],
       ["Cache policy", "API responses use no-store so private responses are not cached."]
     ];
