@@ -340,6 +340,8 @@ window.addEventListener("thursday:double-clap",()=>{if(!panel)return;if(panel.hi
 function setCreatorFullscreen(enabled){const on=Boolean(enabled)&&activeTab==="creator";document.body.classList.toggle("thursday-creator-fullscreen",on);const b=$("thursdayCreatorFullscreen");if(b){b.textContent=on?"EXIT FULL SCREEN":"FULL SCREEN";b.setAttribute("aria-pressed",String(on));}}
 function toggleCreatorFullscreen(){setCreatorFullscreen(!document.body.classList.contains("thursday-creator-fullscreen"));}
 function showTab(name){const next=["assistant","hands","write","creator","study","calendar","history","disk","cyber"].includes(name)?name:"assistant";
+if(next==="calendar"){closePanel();window.THURSDAY_CALENDAR?.openFullScreen?.();return;}if(panel?.hidden)openPanel();activeTab=next;panel.querySelectorAll("[data-hand-tab]").forEach(b=>{const yes=b.dataset.handTab===next;b.classList.toggle("active",yes);b.setAttribute("aria-pressed",String(yes));});panel.querySelectorAll("[data-hand-pane]").forEach(p=>p.hidden=p.dataset.handPane!==next);setCreatorFullscreen(next==="creator");if(next==="creator"){placeHandPreview("creator");initSpace().catch(e=>setCreateStatus("3D ENGINE UNAVAILABLE · "+(e.message||"TRY AGAIN")));}else if(next==="hands"){placeHandPreview("hands");}else{placeHandPreview("hands");if(cameraStream)stopCamera();}if(next==="write")drawSavedStrokes();if(next==="study")loadStudy();if(next==="history")loadHistory();}
+
 const thursdayCyberRules=[
  {id:"private-key",severity:"critical",title:"Private key material in source",pattern:/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/i,why:"Private key material should never be committed to application source.",fix:"Remove the key from the repository, revoke or rotate it, and keep replacement credentials in a protected secret store."},
  {id:"hardcoded-secret",severity:"critical",title:"Possible hard-coded credential",pattern:/\b(?:api[_-]?key|client[_-]?secret|access[_-]?token|auth[_-]?token|secret|password)\b\s*[:=]\s*(['"])(?!\s*(?:your[_ -]|replace[_ -]|change[_ -]|process\.env|os\.getenv|example|placeholder|<|\$\{))[A-Za-z0-9_./+=:-]{8,}\1/i,why:"A credential-like value appears to be assigned directly in source text.",fix:"Move the value to a server-side environment variable or secret manager. If it was real and committed, rotate it and review repository history."},
@@ -393,8 +395,6 @@ function setupThursdayCyber(){
  $("thursdayCyberExport")?.addEventListener("click",exportThursdayCyberFindings);
  updateThursdayCyberMetrics();
 }
-
-if(next==="calendar"){closePanel();window.THURSDAY_CALENDAR?.openFullScreen?.();return;}if(panel?.hidden)openPanel();activeTab=next;panel.querySelectorAll("[data-hand-tab]").forEach(b=>{const yes=b.dataset.handTab===next;b.classList.toggle("active",yes);b.setAttribute("aria-pressed",String(yes));});panel.querySelectorAll("[data-hand-pane]").forEach(p=>p.hidden=p.dataset.handPane!==next);setCreatorFullscreen(next==="creator");if(next==="creator"){placeHandPreview("creator");initSpace().catch(e=>setCreateStatus("3D ENGINE UNAVAILABLE · "+(e.message||"TRY AGAIN")));}else if(next==="hands"){placeHandPreview("hands");}else{placeHandPreview("hands");if(cameraStream)stopCamera();}if(next==="write")drawSavedStrokes();if(next==="study")loadStudy();if(next==="history")loadHistory();}
 let thursdayDiskRoot=null,thursdayDiskStack=[];
 async function chooseThursdayDiskFolder(){
  const status=$("thursdayDiskStatus");if(!window.showDirectoryPicker){if(status)status.textContent="THIS BROWSER DOES NOT SUPPORT FOLDER ACCESS";return;}
