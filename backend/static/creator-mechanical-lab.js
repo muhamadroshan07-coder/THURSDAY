@@ -98,6 +98,13 @@
           systems:"Cylinder · piston · connecting rod · crankshaft · valves",
           limits:"This is a conceptual explanation, not a repair or assembly guide. Real engines include many precision, lubrication and safety systems.",
           modelPart:"piston-engine", modelLabel:"ADD A PISTON ENGINE MODEL" },
+        { id:"v8-engine", label:"V8 engine", title:"V8 ENGINE ASSEMBLY", kind:"REAL ENGINEERING ANALOGUE", fiction:false, zone:"engine",
+          summary:"A V8 is a reciprocating internal-combustion engine with eight cylinders arranged in two banks of four around a shared crankshaft.",
+          film:"The Iron Man armour uses fictional compact power technology. A V8 is a real vehicle engine, but it is much larger, heavier and designed for a different job.",
+          real:"The two cylinder banks form a V shape. Pistons move in the cylinders, connecting rods transfer motion to the crankshaft, and the intake and exhaust systems manage gas flow. The model shows the main external groups and a simplified cutaway-style arrangement.",
+          systems:"Engine block · two cylinder banks · eight cylinders · cylinder heads · intake manifold · exhaust headers · crankshaft · pulley",
+          limits:"The Creator model is a visual educational assembly, not a dimensionally accurate engine, working simulation, repair guide or fabrication drawing. Real engines require specialist design, maintenance and safety controls.",
+          modelPart:"v8-engine", modelLabel:"ADD THE V8 ENGINE MODEL" },
         { id:"rocket", label:"Rocket propulsion", title:"ROCKET PROPULSION", kind:"AEROSPACE CONCEPT", fiction:false, zone:"engine",
           summary:"A rocket produces thrust by expelling mass and carries the materials it needs for that process.",
           film:"Movie flight systems often ignore the size, energy and thermal challenges involved in propulsion.",
@@ -110,6 +117,13 @@
     mechanisms: {
       label: "MECHANISMS",
       topics: [
+        { id:"differential", label:"Differential", title:"AUTOMOTIVE DIFFERENTIAL", kind:"REAL MECHANICAL SYSTEM", fiction:false, zone:"engine",
+          summary:"A differential lets two driven wheels rotate at different speeds while receiving drive from the same drivetrain.",
+          film:"The fictional suit has many hidden mechanisms. A vehicle differential is a real example of a compact gear assembly.",
+          real:"A housing supports the ring gear and smaller internal gears. The arrangement allows the left and right axle shafts to turn at different speeds during a turn.",
+          systems:"Housing · ring gear · pinion concept · axle shafts · differential gears",
+          limits:"This is a simplified 3D study model. It does not show exact tooth geometry, clearances, lubrication or load ratings.",
+          modelPart:"differential", modelLabel:"ADD DIFFERENTIAL MODEL" },
         { id:"gearbox", label:"Gearbox", title:"GEARS & GEARBOXES", kind:"MECHANICAL POWER TRANSFER", fiction:false, zone:"engine",
           summary:"Gears transfer rotary motion and can change the relationship between speed and torque.",
           film:"The suit's joints appear to deliver high force while remaining compact.",
@@ -184,7 +198,21 @@
           real:"The engine provides propulsion, wings generate lift, and control surfaces help manage direction. Instruments and computers support the pilot.",
           systems:"Airframe · propulsion · wings · flight controls · instruments",
           limits:"Aircraft are complex certified systems. This is a broad overview, not a flight or aircraft-building guide.",
-          modelPart:"jet-engine", modelLabel:"ADD A TURBOFAN STUDY MODEL" }
+          modelPart:"jet-engine", modelLabel:"ADD A TURBOFAN STUDY MODEL" },
+        { id:"bridge", label:"Bridge", title:"SUSPENSION BRIDGE STRUCTURE", kind:"CIVIL ENGINEERING", fiction:false, zone:"engine",
+          summary:"A suspension bridge transfers deck loads through hangers into main cables, towers and anchorages.",
+          film:"Fictional engineering scenes often show complex structures as a single object. A real bridge is a system of load paths and connected structural parts.",
+          real:"The deck carries traffic. Vertical hangers transfer load to main cables, while towers and anchorages carry forces into their foundations. The model is a simplified visual structure.",
+          systems:"Deck · towers · main cables · hangers · trusses · anchorages",
+          limits:"The model is not a real bridge design. Actual civil structures require site data, structural calculations, codes and qualified engineering review.",
+          modelPart:"bridge-model", modelLabel:"ADD BRIDGE MODEL" },
+        { id:"skyscraper", label:"Skyscraper", title:"HIGH-RISE BUILDING STRUCTURE", kind:"STRUCTURAL ENGINEERING", fiction:false, zone:"torso",
+          summary:"A high-rise building combines foundations, columns, floor plates, lateral stability systems and a façade.",
+          film:"Futuristic buildings in films often hide the structural system behind smooth exterior surfaces.",
+          real:"The foundation transfers building loads into the ground. Columns and core systems carry vertical loads, while bracing and shear systems resist lateral forces. Floors distribute loads between supports.",
+          systems:"Foundation · columns · floor plates · core · bracing · façade",
+          limits:"This is a conceptual massing model, not a structural plan or construction-ready building model.",
+          modelPart:"skyscraper-model", modelLabel:"ADD SKYSCRAPER MODEL" }
       ]
     }
   };
