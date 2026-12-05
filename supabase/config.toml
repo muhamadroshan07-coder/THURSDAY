@@ -2,3 +2,9 @@ project_id = "uvggaaxpqispqfcwukmr"
 
 [functions.thursday-ai]
 verify_jwt = true
+
+[functions.asset-search]
+verify_jwt = true
+
+[functions.asset-proxy]
+verify_jwt = true
