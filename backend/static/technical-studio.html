@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#050b10">
+  <meta name="theme-color" content="#200d19">
   <meta name="description" content="THURSDAY Technical Studio — machine learning, deep learning and authorised source-code analysis.">
   <title>THURSDAY — Technical Studio</title>
   <link rel="icon" type="image/svg+xml" href="thursday-icon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="technical-studio.css?v=1">
+  <link rel="stylesheet" href="technical-studio.css?v=2">
 </head>
 <body>
   <div class="studio-shell">
@@ -55,6 +55,15 @@
               <button class="secondary-button" id="mlSampleButton" type="button">LOAD SAMPLE</button>
             </div>
             <div class="dataset-meta" id="mlDatasetStatus" role="status">No dataset loaded yet.</div>
+            <div class="ai-action-strip">
+              <div><strong>OPENROUTER · FULL DATA INTELLIGENCE</strong><small>Profiles every row locally, then asks THURSDAY's OpenRouter model to interpret the complete statistical summary. Raw rows are not sent.</small></div>
+              <button class="primary-button" id="mlAiAnalyzeButton" type="button">ANALYSE FULL DATASET ↗</button>
+              <div class="status-line" id="mlAiStatus" role="status">Load a CSV to begin.</div>
+            </div>
+            <section class="ai-report-card" id="mlAiResults" hidden>
+              <div class="card-heading"><div><span class="card-index">AI</span><h3>OpenRouter data intelligence report</h3></div><span class="tiny-label">AGGREGATE PROFILE + AI INTERPRETATION</span></div>
+              <div class="ai-report-body" id="mlAiReport"></div>
+            </section>
             <div class="preview-wrap" id="mlPreviewWrap" hidden>
               <div class="preview-caption"><strong>DATA PREVIEW</strong><span id="mlPreviewCount">FIRST ROWS</span></div>
               <div class="table-scroll"><table class="data-table" id="mlPreviewTable"></table></div>
@@ -98,6 +107,27 @@
           <div><span class="eyebrow">02 / DEEP LEARNING</span><h2>Watch a neural network learn.</h2><p>Train a small multilayer perceptron, inspect its decision boundary, and follow the loss as backpropagation updates its weights.</p></div>
           <span class="module-status">NEURAL NETWORK SANDBOX</span>
         </div>
+        <section class="studio-card full-width scenario-builder">
+          <div class="card-heading"><div><span class="card-index">AI</span><h3>From a problem to possible outcomes</h3></div><span class="tiny-label">OPENROUTER · SCENARIO REASONING</span></div>
+          <p class="card-copy">Describe a topic, system or question from the beginning. THURSDAY will define the assumptions, split it into decisions and conditions, and draw a branching flowchart of the scenarios it can reasonably identify.</p>
+          <label class="field-label" for="dlScenarioPrompt">WHAT SHOULD THURSDAY EXPLORE?</label>
+          <textarea id="dlScenarioPrompt" class="scenario-input" maxlength="5000" placeholder="Example: Explain how a school can reduce electricity use. Start from the basics and map the possible strategies, conditions, trade-offs and outcomes."></textarea>
+          <div class="scenario-controls">
+            <label class="field-label" for="dlScenarioDepth">FLOWCHART DETAIL<select class="studio-select" id="dlScenarioDepth"><option value="basic">Basic · main branches</option><option value="detailed" selected>Detailed · decisions and sub-outcomes</option><option value="deep">Deep dive · expanded scenarios</option></select></label>
+            <label class="field-label" for="dlScenarioPerspective">ANALYSIS STYLE<select class="studio-select" id="dlScenarioPerspective"><option value="explain">Teach from zero</option><option value="engineering">Engineering / system design</option><option value="scientific">Scientific / research</option><option value="decision">Decision analysis / trade-offs</option></select></label>
+            <button class="primary-button scenario-generate" id="dlScenarioButton" type="button">BUILD OUTCOME FLOWCHART ↗</button>
+          </div>
+          <div class="status-line" id="dlScenarioStatus" role="status">Describe the problem to generate a scenario map.</div>
+          <section class="scenario-output" id="dlScenarioResults" hidden>
+            <div class="scenario-summary" id="dlScenarioSummary"></div>
+            <div class="flowchart-toolbar"><strong>POSSIBLE OUTCOME FLOWCHART</strong><span id="dlScenarioCoverage"></span></div>
+            <div class="flowchart-scroll"><svg id="dlScenarioFlowchart" role="img" aria-label="AI-generated branching outcome flowchart"></svg></div>
+            <div class="scenario-lists">
+              <section><h4>ASSUMPTIONS</h4><div id="dlScenarioAssumptions"></div></section>
+              <section><h4>UNCERTAINTIES & MISSING INFORMATION</h4><div id="dlScenarioUncertainties"></div></section>
+            </div>
+          </section>
+        </section>
         <div class="workspace-grid dl-grid">
           <section class="studio-card dl-controls">
             <div class="card-heading"><div><span class="card-index">A</span><h3>Experiment setup</h3></div><span class="tiny-label">SYNTHETIC DATA</span></div>
@@ -142,9 +172,15 @@
           <section class="studio-card reverse-input-card">
             <div class="card-heading"><div><span class="card-index">A</span><h3>Source input</h3></div><span class="tiny-label">TEXT SOURCE</span></div>
             <div class="button-row">
-              <label class="primary-button file-button" for="reverseFileInput">＋ OPEN SOURCE FILE</label>
-              <input id="reverseFileInput" type="file" accept=".js,.mjs,.cjs,.ts,.tsx,.jsx,.py,.html,.css,.json,.md,.txt,.java,.c,.h,.cpp,.hpp,.cs,.go,.rs,.php,.xml,.yaml,.yml,.sh,.sql" hidden>
+              <label class="primary-button file-button" for="reverseFileInput">＋ OPEN SOURCE FILES</label>
+              <input id="reverseFileInput" type="file" multiple accept=".js,.mjs,.cjs,.ts,.tsx,.jsx,.py,.html,.css,.json,.md,.txt,.java,.c,.h,.cpp,.hpp,.cs,.go,.rs,.php,.xml,.yaml,.yml,.sh,.sql" hidden>
               <button class="secondary-button" id="reverseSampleButton" type="button">LOAD SAMPLE</button>
+            </div>
+            <div class="repo-load-row">
+              <label class="field-label" for="reverseRepoUrl">PUBLIC GITHUB REPOSITORY</label>
+              <input class="repo-url-input" id="reverseRepoUrl" type="url" placeholder="https://github.com/owner/repository">
+              <button class="secondary-button" id="reverseRepoLoadButton" type="button">LOAD PUBLIC SOURCE ↗</button>
+              <small>Public source files only · private repositories require explicit authentication and are not fetched here.</small>
             </div>
             <textarea id="reverseCodeInput" class="source-editor" spellcheck="false" maxlength="80000" placeholder="Paste source code here, or open a text source file from your device."></textarea>
             <div class="source-footer"><span id="reverseFileName">NO FILE SELECTED</span><span id="reverseCharCount">0 / 80,000</span></div>
@@ -166,6 +202,10 @@
             <div class="concept-note"><strong>IMPORTANT LIMIT</strong><p>This is a source-code structure analyser. It is not a binary decompiler, debugger, sandbox, penetration tester or guarantee of security.</p></div>
           </section>
 
+          <section class="studio-card full-width reverse-ai-results" id="reverseAiResults" hidden>
+            <div class="card-heading"><div><span class="card-index">AI</span><h3>OpenRouter architecture and behaviour review</h3></div><span class="tiny-label">READ-ONLY CODE UNDERSTANDING</span></div>
+            <div class="ai-report-body" id="reverseAiReport"></div>
+          </section>
           <section class="studio-card full-width reverse-results" id="reverseResults" hidden>
             <div class="card-heading"><div><span class="card-index">C</span><h3>Source analysis report</h3></div><span class="tiny-label">NO EXECUTION PERFORMED</span></div>
             <div class="metric-grid" id="reverseMetrics"></div>
@@ -183,6 +223,9 @@
 
     <footer class="studio-footer"><span>THURSDAY / TECHNICAL STUDIO</span><span>LOCAL-FIRST LEARNING TOOLS · MADE FOR EXPLORATION</span><a href="../">RETURN TO PERSONAL WORKSPACE ↗</a></footer>
   </div>
-  <script src="technical-studio.js?v=1"></script>
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script>
+  <script src="technical-studio.js?v=2"></script>
+  <script src="technical-studio-ai.js?v=1"></script>
 </body>
 </html>
