@@ -426,25 +426,39 @@ html body.jarvis-hud-active #thursdayStandby #thursdayCentreOrb .jarvis-orbit-ar
   filter: drop-shadow(0 0 3px rgba(114, 177, 238, .58)) !important;
 }
 html body.jarvis-hud-active #thursdayStandby #thursdayCentreOrb .jarvis-orbit-arc.arc-a {
-  stroke-dasharray: 150 510 !important;
-  animation: jarvisArcLeft 36s linear infinite !important;
+  stroke: rgba(100, 174, 232, .82) !important;
+  stroke-width: 1.55 !important;
+  stroke-dasharray: 102 413 !important;
+  opacity: .78 !important;
+  animation: jarvisArcLeft 39s linear infinite !important;
 }
 html body.jarvis-hud-active #thursdayStandby #thursdayCentreOrb .jarvis-orbit-arc.arc-b {
-  stroke-dasharray: 80 510 !important;
-  animation: jarvisArcLower 41s linear infinite !important;
+  stroke: rgba(246, 250, 255, .96) !important;
+  stroke-width: 2.15 !important;
+  stroke-dasharray: 70 300 !important;
+  opacity: .98 !important;
+  filter: drop-shadow(0 0 4px rgba(203, 230, 255, .56)) !important;
+  animation: jarvisArcTop 44s linear infinite !important;
 }
 html body.jarvis-hud-active #thursdayStandby #thursdayCentreOrb .jarvis-orbit-arc.arc-c {
-  stroke-dasharray: 28 695 !important;
-  opacity: .70 !important;
-  animation: jarvisArcLeft 48s linear infinite !important;
+  stroke: rgba(246, 250, 255, .94) !important;
+  stroke-width: 2.1 !important;
+  stroke-dasharray: 62 372 !important;
+  opacity: .95 !important;
+  filter: drop-shadow(0 0 4px rgba(203, 230, 255, .48)) !important;
+  animation: jarvisArcBottom 47s linear infinite !important;
 }
 @keyframes jarvisArcLeft {
   from { transform: rotate(180deg); }
   to { transform: rotate(540deg); }
 }
-@keyframes jarvisArcLower {
-  from { transform: rotate(92deg); }
-  to { transform: rotate(-268deg); }
+@keyframes jarvisArcTop {
+  from { transform: rotate(250deg); }
+  to { transform: rotate(610deg); }
+}
+@keyframes jarvisArcBottom {
+  from { transform: rotate(72deg); }
+  to { transform: rotate(432deg); }
 }
 html body.jarvis-hud-active #thursdayStarfield {
   opacity: .22 !important;
