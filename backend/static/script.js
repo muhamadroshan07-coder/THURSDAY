@@ -681,6 +681,16 @@ function renderCodeBlocks(bubble,text){
   if(last<text.length){const prose=document.createElement("div");prose.className="code-response-prose message-markdown";appendMarkdownBlocks(prose,text.slice(last));bubble.append(prose);}
   return true;
 }
+function renderEngineeringPlanMarker(raw){
+ const source=String(raw||""),marker="THURSDAY_ENGINEERING_PLAN:";const at=source.indexOf(marker);
+ if(at<0)return {text:source,rendered:false};
+ const start=source.indexOf("{",at);if(start<0)return {text:source,rendered:false};
+ let depth=0,inString=false,escaped=false,end=-1;
+ for(let i=start;i<source.length;i++){const ch=source[i];if(inString){if(escaped)escaped=false;else if(ch==="\\\\")escaped=true;else if(ch==='"')inString=false;continue;}if(ch==='"'){inString=true;continue;}if(ch==="{")depth++;else if(ch==="}"){depth--;if(depth===0){end=i+1;break;}}}
+ if(end<0)return {text:source,rendered:false};
+ try{const plan=JSON.parse(source.slice(start,end));if(!plan||plan.schemaVersion!==1||!Array.isArray(plan.components)||!Array.isArray(plan.connections))return {text:source,rendered:false};return {text:(source.slice(0,at)+source.slice(end)).trim(),plan,rendered:true};}catch(_){return {text:source,rendered:false};}
+}
+
 function findThursdayChartMarker(raw){
  const source=String(raw||"");
  const candidates=[{marker:"THURSDAY_DATA_CHART:",kind:"dataset"},{marker:"THURSDAY_CHART:",kind:"research"}]
