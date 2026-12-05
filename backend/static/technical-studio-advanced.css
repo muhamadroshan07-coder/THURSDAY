@@ -1,0 +1,34 @@
+/* Advanced research workbenches for THURSDAY Technical Studio. */
+.research-lab{margin-top:18px;border-color:rgba(223,111,164,.32);background:linear-gradient(145deg,rgba(43,19,37,.94),rgba(11,18,29,.98))}
+.research-lab>.card-heading .card-index{color:#ffc0dd;border-color:rgba(238,139,186,.4);background:rgba(207,87,145,.14)}
+.research-lab>.card-heading h3{font:600 17px "Space Grotesk",sans-serif;letter-spacing:-.25px}
+.research-lab>.card-heading .tiny-label{color:#f3a7c8;border-color:rgba(239,137,181,.26)}
+.research-controls{display:grid;grid-template-columns:repeat(2,minmax(150px,1fr)) minmax(190px,auto);gap:12px;align-items:end;margin:15px 0}
+.research-controls .field-label{display:flex;flex-direction:column;gap:8px}
+.research-controls .studio-select{width:100%}
+.dl-research-controls{grid-template-columns:repeat(4,minmax(150px,1fr))}
+.dl-research-controls .primary-button{min-height:42px}
+.research-output{display:grid;gap:14px;margin-top:14px}
+.research-metrics{grid-template-columns:repeat(4,minmax(0,1fr));margin:10px 0}
+.research-subcard{min-width:0;border:1px solid rgba(198,123,164,.22);border-radius:12px;padding:15px;background:rgba(8,15,25,.72)}
+.research-subcard h4{margin:0 0 11px;color:#f5b9d4;font:700 10px "Space Grotesk";letter-spacing:1.15px}
+.research-subcard p{margin:7px 0;color:#b8c6d2;font-size:12px;line-height:1.65}
+.research-table{width:100%;border-collapse:collapse;color:#dce7ef;font-size:12px}
+.research-table td,.research-table th{padding:9px 11px;text-align:left;border-bottom:1px solid rgba(147,169,190,.15)}
+.research-table th{color:#f0b1d0;font-size:9px;letter-spacing:.8px}
+.research-dual-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.research-chart,.research-boundary{display:block;width:100%;height:auto;min-height:190px;border:1px solid rgba(145,170,194,.16);border-radius:8px;background:#07111c}
+.research-rank{padding:6px 0;border-bottom:1px solid rgba(145,170,194,.11);font-size:11px!important}
+.reverse-audit-file{padding:10px 0;border-bottom:1px solid rgba(145,169,190,.16)}
+.reverse-audit-file>strong,.reverse-audit-file>small{display:block}
+.reverse-audit-file>strong{color:#d9edf5;font-size:12px;overflow-wrap:anywhere}
+.reverse-audit-file>small{margin-top:4px;color:#8ea5b8;font-size:10px}
+.reverse-audit-file p{margin-left:12px}
+.reverse-audit-finding{padding:10px 12px;margin:8px 0;border-left:3px solid #e1b06e;background:rgba(225,176,110,.06);border-radius:7px}
+.reverse-audit-finding.critical{border-color:#e87e91;background:rgba(232,126,145,.07)}
+.reverse-audit-finding.high{border-color:#e6a16c}
+.reverse-audit-finding.medium{border-color:#e1c17a}
+.reverse-audit-finding strong{font-size:11px;color:#f5d1a1}
+.reverse-audit-finding.critical strong{color:#f3aab7}
+@media(max-width:900px){.dl-research-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.research-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.research-controls,.dl-research-controls,.research-dual-grid{grid-template-columns:minmax(0,1fr)}.research-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.research-lab{padding:14px}.research-table{font-size:10px}}
