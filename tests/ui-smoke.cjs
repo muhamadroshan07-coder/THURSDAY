@@ -138,6 +138,7 @@ let browser;
       orbPosition:orbStyle?.position,orbLeft:orbStyle?.left,orbTop:orbStyle?.top,heroHidden:hero?.hidden,heroDisplay:heroStyle?.display,
       appRows:appStyle?.gridTemplateRows,appColumns:appStyle?.gridTemplateColumns,parentChain,
       composerVisible:!!composer&&composer.height>0,
+      brandLogo:rect("#conversationView .conversation-brand>img"),
       dockActive:document.querySelector('#desktopDock [data-desktop-view="conversation"]')?.getAttribute("aria-pressed")
     };
   });
@@ -145,6 +146,7 @@ let browser;
   assert.equal(initialLayout.orbInsideOverview,true,"The holographic globe must remain inside the Overview section");
   assert.equal(initialLayout.orbHidden,true,"The Overview hologram must not leak into Conversation");
   assert.equal(initialLayout.composerVisible,true,"The chat composer must be visible at startup");
+  assert.ok(initialLayout.brandLogo&&initialLayout.brandLogo.width<=32&&initialLayout.brandLogo.height<=32,"Conversation logo must remain a compact header icon");
   assert.ok(initialLayout.chat.width>initialLayout.main.width*0.88,"Conversation should use nearly the full central workspace width");
   assert.ok(initialLayout.chat.height>initialLayout.main.height*0.65,"Conversation should fill the available central workspace height");
   assert.equal(initialLayout.dockActive,"true","Assistant should be the selected dock destination");
