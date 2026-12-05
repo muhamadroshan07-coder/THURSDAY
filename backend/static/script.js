@@ -779,6 +779,7 @@ function stopSpeech(){
   speechSequence++;
   assistantSpeechActive=false;
   activeSpeechText="";
+  recentSpeechUntil=0;
   if("speechSynthesis" in window)window.speechSynthesis.cancel();
   if($("stopSpeakingBtn"))$("stopSpeakingBtn").disabled=true;
   setState(voiceSessionActive?"listening":"idle",voiceSessionActive?"LISTENING":"READY");
@@ -1547,7 +1548,7 @@ if(SpeechRecognition){
   };
   recognition.onend=()=>{
     listening=false;recognitionStarting=false;notifyThursdayVoiceState();$("micButton").classList.remove("listening");$("voiceWave").classList.remove("active");
-    if(voiceSessionActive&&window.speechSynthesis?.speaking){$("micButton").classList.add("session-active");$("micButton").querySelector(".mic-label").textContent="END VOICE SESSION";window.setTimeout(()=>resumeVoice(true),300);}
+    if(voiceSessionActive&&(assistantSpeechActive||window.speechSynthesis?.speaking)){$("micButton").classList.add("session-active");$("micButton").querySelector(".mic-label").textContent="END VOICE SESSION";window.setTimeout(()=>resumeVoice(true),300);}
     else if(voiceSessionActive&&!busy){$("micButton").classList.add("session-active");$("micButton").querySelector(".mic-label").textContent="END VOICE SESSION";$("voiceState").textContent="VOICE SESSION ACTIVE";window.setTimeout(()=>resumeVoice(),350);}
     else if(!voiceSessionActive){$("micButton").classList.remove("session-active");$("micButton").setAttribute("aria-pressed","false");$("micButton").querySelector(".mic-label").textContent="START VOICE SESSION";if($("voiceState").textContent!=="SPEAKING")$("voiceState").textContent="VOICE STANDBY";if(document.body.dataset.state==="listening")setState("idle","READY");}
   };
