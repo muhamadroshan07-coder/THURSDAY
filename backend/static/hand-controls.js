@@ -248,16 +248,39 @@ window.addEventListener("thursday:double-clap",()=>{if(!panel)return;if(panel.hi
 function setCreatorFullscreen(enabled){const on=Boolean(enabled)&&activeTab==="creator";document.body.classList.toggle("thursday-creator-fullscreen",on);const b=$("thursdayCreatorFullscreen");if(b){b.textContent=on?"EXIT FULL SCREEN":"FULL SCREEN";b.setAttribute("aria-pressed",String(on));}}
 function toggleCreatorFullscreen(){setCreatorFullscreen(!document.body.classList.contains("thursday-creator-fullscreen"));}
 function showTab(name){const next=["assistant","hands","write","creator","study","calendar","history","disk"].includes(name)?name:"assistant";if(next==="calendar"){closePanel();window.THURSDAY_CALENDAR?.openFullScreen?.();return;}activeTab=next;panel.querySelectorAll("[data-hand-tab]").forEach(b=>{const yes=b.dataset.handTab===next;b.classList.toggle("active",yes);b.setAttribute("aria-pressed",String(yes));});panel.querySelectorAll("[data-hand-pane]").forEach(p=>p.hidden=p.dataset.handPane!==next);setCreatorFullscreen(next==="creator");if(next==="creator"){placeHandPreview("creator");initSpace().catch(e=>setCreateStatus("3D ENGINE UNAVAILABLE · "+(e.message||"TRY AGAIN")));if(!cameraStream)startCamera();}else if(next==="hands"){placeHandPreview("hands");}else{placeHandPreview("hands");if(cameraStream)stopCamera();}if(next==="write")drawSavedStrokes();if(next==="study")loadStudy();if(next==="history")loadHistory();}
-let thursdayDiskRoot=null;
+let thursdayDiskRoot=null,thursdayDiskStack=[];
 async function chooseThursdayDiskFolder(){
  const status=$("thursdayDiskStatus");if(!window.showDirectoryPicker){if(status)status.textContent="THIS BROWSER DOES NOT SUPPORT FOLDER ACCESS";return;}
- try{const handle=await window.showDirectoryPicker({id:"thursday-disk-workspace",mode:"read"});thursdayDiskRoot=handle;if(status)status.textContent="CONNECTED · "+handle.name;if($("thursdayDiskBreadcrumb"))$("thursdayDiskBreadcrumb").textContent=handle.name;if($("thursdayDiskRefresh"))$("thursdayDiskRefresh").disabled=false;await refreshThursdayDisk();}
+ try{const handle=await window.showDirectoryPicker({id:"thursday-disk-workspace",mode:"read"});thursdayDiskRoot=handle;thursdayDiskStack=[handle];if(status)status.textContent="CONNECTED · "+handle.name;if($("thursdayDiskRefresh"))$("thursdayDiskRefresh").disabled=false;await refreshThursdayDisk();}
  catch(error){if(error?.name!=="AbortError"&&status)status.textContent="FOLDER ACCESS FAILED · "+(error.message||"TRY AGAIN");}
 }
 async function refreshThursdayDisk(){
- const root=thursdayDiskRoot,list=$("thursdayDiskList");if(!root||!list)return;list.replaceChildren();
- try{const entries=[];for await(const entry of root.values())entries.push(entry);entries.sort((a,b)=>a.kind===b.kind?(a.name||"").localeCompare(b.name||""):a.kind==="directory"?-1:1);if(!entries.length){list.textContent="This folder is empty.";return;}
- for(const entry of entries){const button=document.createElement("button");button.type="button";button.className="thursday-disk-entry";button.textContent=(entry.kind==="directory"?"▸ ":"▤ ")+entry.name;button.addEventListener("click",async()=>{const preview=$("thursdayDiskPreview");if(!preview)return;preview.replaceChildren();if(entry.kind==="directory"){preview.textContent="To browse inside a subfolder, choose that folder separately.";return;}try{const file=await entry.getFile(),meta=document.createElement("p");meta.textContent=file.name+" · "+file.size.toLocaleString()+" bytes";preview.append(meta);if(file.size>1000000){const note=document.createElement("p");note.textContent="Preview is limited to files under 1 MB.";preview.append(note);return;}if(/^(text\/|application\/(json|xml|javascript|sql))/.test(file.type)||/\.(txt|md|json|csv|js|ts|py|html|css|sql|xml)$/i.test(file.name)){const pre=document.createElement("pre");pre.style.whiteSpace="pre-wrap";pre.style.overflowWrap="anywhere";pre.textContent=await file.text();preview.append(pre);}else{const note=document.createElement("p");note.textContent="This file type is not previewed as text. It remains on your device.";preview.append(note);}}catch(error){preview.textContent="Could not preview this file: "+(error.message||"Unknown error");}});list.append(button);}
+ const current=thursdayDiskStack[thursdayDiskStack.length-1],list=$("thursdayDiskList"),preview=$("thursdayDiskPreview");
+ if(!current||!list)return;
+ list.replaceChildren();
+ if($("thursdayDiskBreadcrumb"))$("thursdayDiskBreadcrumb").textContent=thursdayDiskStack.map(x=>x.name).join(" / ");
+ const up=document.createElement("button");up.type="button";up.className="thursday-disk-entry";up.textContent="↑ UP ONE FOLDER";up.disabled=thursdayDiskStack.length<2;
+ up.addEventListener("click",()=>{if(thursdayDiskStack.length>1){thursdayDiskStack.pop();refreshThursdayDisk();}});list.append(up);
+ try{
+  const entries=[];for await(const entry of current.values())entries.push(entry);
+  entries.sort((a,b)=>a.kind===b.kind?(a.name||"").localeCompare(b.name||""):a.kind==="directory"?-1:1);
+  if(!entries.length){const empty=document.createElement("p");empty.textContent="This folder is empty.";list.append(empty);return;}
+  for(const entry of entries){
+   const button=document.createElement("button");button.type="button";button.className="thursday-disk-entry";
+   button.textContent=(entry.kind==="directory"?"▸ ":"▤ ")+entry.name;
+   button.addEventListener("click",async()=>{
+    if(entry.kind==="directory"){try{thursdayDiskStack.push(await current.getDirectoryHandle(entry.name));await refreshThursdayDisk();}catch(error){if(preview)preview.textContent="Could not open folder: "+(error.message||"Unknown error");}return;}
+    if(!preview)return;preview.replaceChildren();
+    try{
+     const file=await entry.getFile(),meta=document.createElement("p");meta.textContent=file.name+" · "+file.size.toLocaleString()+" bytes";preview.append(meta);
+     if(file.size>1000000){const note=document.createElement("p");note.textContent="Preview is limited to files under 1 MB.";preview.append(note);return;}
+     if(/^(text\/|application\/(json|xml|javascript|sql))/.test(file.type)||/\.(txt|md|json|csv|js|ts|py|html|css|sql|xml)$/i.test(file.name)){
+      const pre=document.createElement("pre");pre.style.whiteSpace="pre-wrap";pre.style.overflowWrap="anywhere";pre.textContent=await file.text();preview.append(pre);
+     }else{const note=document.createElement("p");note.textContent="This file type is not previewed as text. It remains on your device.";preview.append(note);}
+    }catch(error){preview.textContent="Could not preview this file: "+(error.message||"Unknown error");}
+   });
+   list.append(button);
+  }
  }catch(error){list.textContent="Could not read this folder: "+(error.message||"Unknown error");}
 }
 function setCreateStatus(value){if($("thursdayCreateStatus"))$("thursdayCreateStatus").textContent=value;if($("thursdayProjectStatus"))$("thursdayProjectStatus").textContent=value;}
