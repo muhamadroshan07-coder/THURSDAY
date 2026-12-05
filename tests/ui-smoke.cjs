@@ -97,12 +97,20 @@ let browser;
       heroHidden:hero?.hidden,heroDisplay:hero?getComputedStyle(hero).display:null,
       desktopStylesheet:[...document.styleSheets].map(x=>x.href).filter(x=>x?.includes("desktop-shell")),
       inlineStyle:chat?.getAttribute("style")||"",
-      displayRules:[...document.styleSheets].flatMap(sheet=>{
-        try{return [...sheet.cssRules].flatMap(rule=>{
-          if(rule.cssRules)return [...rule.cssRules].filter(inner=>inner.selectorText&&chat.matches(inner.selectorText)&&inner.style?.getPropertyValue("display")).map(inner=>({sheet:sheet.href,selector:inner.selectorText,display:inner.style.getPropertyValue("display"),important:inner.style.getPropertyPriority("display")}));
-          return rule.selectorText&&chat.matches(rule.selectorText)&&rule.style?.getPropertyValue("display")?[{sheet:sheet.href,selector:rule.selectorText,display:rule.style.getPropertyValue("display"),important:rule.style.getPropertyPriority("display")}]:[];
-        });}catch(_){return[];}
-      })
+      stylesheets:[...document.styleSheets].map(sheet=>{try{return {href:sheet.href,disabled:sheet.disabled,ruleCount:sheet.cssRules.length};}catch(error){return {href:sheet.href,error:String(error)};}}),
+      displayRules:(()=>{
+        const matches=[];
+        const visit=(sheet,rules)=>{
+          for(const rule of rules){
+            if(rule.cssRules){visit(sheet,rule.cssRules);continue;}
+            if(!rule.selectorText||!rule.style?.getPropertyValue("display"))continue;
+            let applies=false;try{applies=chat.matches(rule.selectorText);}catch(_){}
+            if(applies)matches.push({sheet,selector:rule.selectorText,display:rule.style.getPropertyValue("display"),important:rule.style.getPropertyPriority("display")});
+          }
+        };
+        for(const sheet of document.styleSheets){try{visit(sheet.href||"inline",sheet.cssRules);}catch(error){matches.push({sheet:sheet.href||"unknown",error:String(error)});}}
+        return matches;
+      })()
     };
   });
   console.log("THURSDAY INITIAL UI STATE "+JSON.stringify(initialUiState));
