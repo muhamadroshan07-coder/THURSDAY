@@ -25,11 +25,11 @@ let strokes=[],currentStroke=null;
 const PROJECT_PREFIX="create-space:";
 const HANDWRITING_KEY="handwriting:board";
 function appendChat(kind,text){
- const box=$("thursdaySideChat");if(!box||!text)return;
+ const box=$("thursdaySideChat");if(!box||!text)return null;
  const row=document.createElement("div");row.className="thursday-side-message "+kind;
  const label=document.createElement("span");label.className="thursday-side-message-label";label.textContent=kind==="user"?"YOU":"THURSDAY";
  const body=document.createElement("p");body.textContent=String(text);
- row.append(label,body);box.append(row);box.scrollTop=box.scrollHeight;
+ row.append(label,body);box.append(row);box.scrollTop=box.scrollHeight;return row;
 }
 function build(){
  standby=document.createElement("section");standby.id="thursdayStandby";standby.className="thursday-standby";
@@ -66,11 +66,18 @@ function build(){
  });
 
  $("thursdayEnableVoice").addEventListener("click",startVoice);
- $("thursdayCentreOrb").addEventListener("click",()=>{
-  if(!voiceActive) startVoice();
-  else if(panel.hidden) openPanel();
-  else closePanel();
- });
+  $("thursdayCentreOrb").addEventListener("click",()=>{
+   // Always reveal a usable assistant first. Microphone permission must never
+   // be a prerequisite for opening the chat or using its text composer.
+   if(panel.hidden){
+    openPanel();
+    showTab("assistant");
+    window.requestAnimationFrame(()=> $("thursdaySideInput")?.focus({preventScroll:true}));
+    if(!voiceActive) startVoice();
+    return;
+   }
+   closePanel();
+  });
  $("thursdayVoiceToggle").addEventListener("click",async()=>{if(window.THURSDAY_VOICE?.toggle)await window.THURSDAY_VOICE.toggle();else await startVoice();syncVoiceUi();});
  $("thursdayHandClose").addEventListener("click",closePanel);
  $("thursdayStudyProfileForm").addEventListener("submit",event=>{event.preventDefault();saveStudyProfile();});
@@ -452,6 +459,12 @@ function syncVoiceUi(){
  syncCentreOrb();
 }
 window.addEventListener("thursday:voice-state",syncVoiceUi);
+window.addEventListener("thursday:voice-error",event=>{
+ const message=String(event.detail?.message||"").trim();
+ if(!message)return;
+ if(panel&&!panel.hidden&&activeTab==="assistant")appendChat("assistant",message);
+ else showVoiceCaption(message);
+});
 function setHandStatus(message,state){const s=state||"idle";if($("thursdayHandState"))$("thursdayHandState").textContent=message;if($("thursdayHandDot"))$("thursdayHandDot").dataset.state=s;if($("thursdayCreatorCameraStatus"))$("thursdayCreatorCameraStatus").textContent=String(message||"").toUpperCase();if($("thursdayCreatorCameraStart"))$("thursdayCreatorCameraStart").hidden=s==="live"||s==="loading";if($("thursdayCreatorCameraStop"))$("thursdayCreatorCameraStop").hidden=!(s==="live"||s==="loading");}
 async function loadVision(){if(!visionPromise)visionPromise=import(VISION_URL).then(async m=>({m,vision:await m.FilesetResolver.forVisionTasks(WASM_URL)})).catch(e=>{visionPromise=null;throw e;});return visionPromise;}
 function placeHandPreview(where){const preview=$("thursdayHandPreview");if(!preview||!panel)return;if(where==="creator"){const stage=panel.querySelector(".thursday-create-stage");if(stage&&preview.parentElement!==stage)stage.appendChild(preview);preview.classList.add("in-creator");}else{const handsPane=panel.querySelector("[data-hand-pane=hands]");const status=handsPane?.querySelector(".thursday-hand-status");if(handsPane&&preview.parentElement!==handsPane){if(status)status.after(preview);else handsPane.prepend(preview);}preview.classList.remove("in-creator");}}
