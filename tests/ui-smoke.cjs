@@ -70,7 +70,7 @@ function makeTriangleGlb() {
     columns:getComputedStyle(el).gridTemplateColumns.split(" ").length,
     backdrop:getComputedStyle(document.body).backgroundImage
   }));
-  assert.equal(shell.columns,3,"desktop shell should show sidebar, workspace and context rail");
+  assert.equal(shell.columns,2,"reference desktop should show a left sidebar and central workspace, without a right dashboard rail");
   assert.match(shell.backdrop,/gradient/i,"desktop backdrop should load");
 
   await page.locator("#desktopWindowMinimize").click();
