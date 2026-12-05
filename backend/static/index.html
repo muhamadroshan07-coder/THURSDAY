@@ -41,6 +41,17 @@
     <div class="desktop-window-title"><img src="static/thursday-icon.svg" alt=""><span>THURSDAY</span><small>PERSONAL WORKSPACE</small></div>
     <div class="desktop-window-tools"><span class="desktop-window-live"><i></i> LOCAL WORKSPACE</span><span class="desktop-window-separator"></span><span id="desktopWindowClock">--:--</span></div>
   </div>
+  <div class="desktop-browser-chrome" id="desktopBrowserChrome">
+    <div class="desktop-browser-tabs">
+      <div class="desktop-browser-tab active"><span class="desktop-tab-icon">T</span><span>THURSDAY — Personal workspace</span><span class="desktop-tab-close">×</span></div>
+      <button class="desktop-tab-new" type="button" aria-label="New tab" tabindex="-1">+</button>
+    </div>
+    <div class="desktop-browser-address-row">
+      <div class="desktop-browser-nav"><span>‹</span><span>›</span><span>↻</span></div>
+      <div class="desktop-browser-address"><span class="desktop-address-lock">◈</span><span>THURSDAY</span><span class="desktop-address-path">/ workspace</span></div>
+      <div class="desktop-browser-actions"><span>☆</span><span>⋮</span></div>
+    </div>
+  </div>
   <aside class="rail">
     <a class="brand-lockup" href="#" aria-label="THURSDAY home"><span class="monogram"><img src="static/thursday-icon.svg" alt="THURSDAY emblem"></span><span class="brand-copy"><strong>THURSDAY</strong><small>PERSONAL INTELLIGENCE</small></span></a>
     <div class="rail-section"><span class="rail-section-title">YOUR SPACE <i>01</i></span>
@@ -91,7 +102,7 @@
       </select></label><button class="quiet-button" id="worldClockAddButton" type="button">＋ ADD CLOCK</button><small id="worldClockSyncStatus">Using device time · check automatic date/time if incorrect</small></div>
       <div class="world-clock-grid" id="worldClockGrid" aria-live="polite"></div>
     </section>
-    <section class="hero" id="heroView">
+    <section class="hero" id="heroView" hidden>
       <div class="hero-copy"><span class="overline"><span class="tiny-pulse"></span> PERSONAL INTELLIGENCE / ONLINE</span><h1 id="greetingText">Good evening.</h1><p id="greetingSub">I'm here. What would you like to work on?</p></div>
       <div class="core-wrap" id="coreWrap" role="button" tabindex="0" title="Start or end a voice session" aria-label="Start or end a voice session">
         <div class="field-heading"><span>THURSDAY / SIGNAL ENVIRONMENT</span><span class="field-heading-right"><i></i> INTERACTIVE FIELD</span></div>
@@ -150,7 +161,7 @@
         <span id="voiceWave" hidden aria-hidden="true"></span><div class="composer-foot"><span id="micHint">VOICE STANDBY · CLICK VOICE TO START</span><span id="messageCounter">0</span></div>
       </div>
     </section>
-    <section class="systems-view" id="systemsView" aria-labelledby="systemsTitle">
+    <section class="systems-view" id="systemsView" hidden aria-labelledby="systemsTitle">
       <div class="systems-heading"><div><span class="overline">THURSDAY / CONNECTION STATUS</span><h2 id="systemsTitle">System connections</h2><p>Connection checks show service status only. Private keys are never displayed here.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="testProviderButton" class="quiet-button" type="button">TEST SELECTED PROVIDER</button><button id="refreshSystems" class="quiet-button" type="button">REFRESH STATUS</button></div></div>
       <div class="system-grid">
         <article class="system-card"><small>PYTHON AI BACKEND</small><strong id="apiStatus">CHECKING</strong><p id="apiDetail">Looking for a configured THURSDAY API endpoint.</p></article>
@@ -273,8 +284,8 @@
   </section>
 </div>
 <nav class="desktop-dock" id="desktopDock" aria-label="THURSDAY desktop dock">
-  <button type="button" data-desktop-view="home" class="desktop-dock-item active" title="Overview"><span class="dock-glyph">⌂</span><small>Home</small></button>
-  <button type="button" data-desktop-view="conversation" class="desktop-dock-item" title="Assistant"><span class="dock-glyph">◉</span><small>Assistant</small></button>
+  <button type="button" data-desktop-view="home" class="desktop-dock-item" title="Overview"><span class="dock-glyph">⌂</span><small>Home</small></button>
+  <button type="button" data-desktop-view="conversation" class="desktop-dock-item active" title="Assistant"><span class="dock-glyph">◉</span><small>Assistant</small></button>
   <button type="button" data-desktop-view="study" class="desktop-dock-item" title="Study"><span class="dock-glyph">▤</span><small>Study</small></button>
   <button type="button" data-desktop-view="creator" class="desktop-dock-item" title="3D Creator"><span class="dock-glyph">◇</span><small>Creator</small></button>
   <button type="button" data-desktop-view="disk" class="desktop-dock-item" title="Disk Explorer"><span class="dock-glyph">▱</span><small>Disk</small></button>
