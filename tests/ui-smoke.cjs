@@ -52,10 +52,10 @@ assert.match(handsSource, /function rebuildHologramNetwork/, "All added models s
 assert.match(handsSource, /function updateHologramNetwork/, "Hologram links should follow moved models");
 assert.match(handsSource, /AUTOMATIC HOLOGRAM CONNECTION NETWORK/, "Creator should maintain one shared visual connection network");
 assert.match(handsSource, /BLUEPRINT PROJECTION FRAME/, "Creator should use one restrained blueprint projection frame");
-assert.doesNotMatch(handsSource, /FLOATING HOLOGRAM FIELD RINGS|THURSDAY HOLOGRAM DISPLAY VOLUME|new THREE\\.BoxGeometry\\(10,6\\.2,8\\)/, "The hologram should not add orbital rings or a 3D cage");
-assert.match(handsSource, /makePart\\("v8-engine"\\)/, "A fresh Creator scene should include a V8 engine starter model");
-assert.match(handsSource, /makePart\\("breadboard"\\)/, "A fresh Creator scene should include a breadboard starter model");
-assert.match(handsSource, /makePart\\("esp32"\\)/, "A fresh Creator scene should include a controller starter model");
+assert.doesNotMatch(handsSource, /FLOATING HOLOGRAM FIELD RINGS|THURSDAY HOLOGRAM DISPLAY VOLUME|new THREE\.BoxGeometry\(10,6\.2,8\)/, "The hologram should not add orbital rings or a 3D cage");
+assert.match(handsSource, /makePart\("v8-engine"\)/, "A fresh Creator scene should include a V8 engine starter model");
+assert.match(handsSource, /makePart\("breadboard"\)/, "A fresh Creator scene should include a breadboard starter model");
+assert.match(handsSource, /makePart\("esp32"\)/, "A fresh Creator scene should include a controller starter model");
 assert.match(handsSource, /let creatorHologramEnabled=true/, "New components should use the clean cyan hologram treatment by default");
 assert.ok(!handsSource.includes("new THREE.GridHelper(14,42"), "The display must not render a tabletop grid");
 assert.ok(!handsSource.includes("new THREE.BoxGeometry(6.6,.18,3.8)"), "The display must not create a tabletop platform");

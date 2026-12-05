@@ -1068,86 +1068,59 @@ function createLabel(THREE,text){
  const sprite=new THREE.Sprite(material);sprite.scale.set(1.7,.42,1);return sprite;
 }
 async function initSpace(){
- if(spaceReady)return;if(spaceLoadPromise)return spaceLoadPromise;
- spaceLoadPromise=(async()=>{
-  setCreateStatus("INITIALISING CLEAN BLUEPRINT HOLOGRAM…");
-  const THREE=await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
-  const canvas=$("thursdayCreateCanvas");
-  const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:"high-performance"});
-  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.35));
-  renderer.setClearColor(0x071a32,0);
-  const scene=new THREE.Scene();scene.background=null;
-  const camera=new THREE.PerspectiveCamera(34,1,.1,100);
-  const target=new THREE.Vector3(0,1.15,0);
-  camera.position.set(0,3.35,12.6);camera.lookAt(target);
-  scene.add(new THREE.AmbientLight(0xc8edff,1.25));
-  const key=new THREE.DirectionalLight(0x9ceaff,1.15);key.position.set(-4,7,8);scene.add(key);
-  const fill=new THREE.DirectionalLight(0x3e9bc9,.42);fill.position.set(5,2,-4);scene.add(fill);
-
-  // One thin blueprint panel behind the projected parts. No table, pedestal, cage, stars or orbit rings.
-  const blueprint=new THREE.Group();blueprint.name="BLUEPRINT PROJECTION FRAME";
-  const framePositions=[];
-  const addSegment=(x1,y1,x2,y2,z=-2.65)=>framePositions.push(x1,y1,z,x2,y2,z);
-  const left=-6.15,right=6.15,bottom=-.35,top=4.65,tick=.28;
-  addSegment(left,bottom,right,bottom);addSegment(right,bottom,right,top);
-  addSegment(right,top,left,top);addSegment(left,top,left,bottom);
-  [[left,bottom,1,1],[right,bottom,-1,1],[right,top,-1,-1],[left,top,1,-1]].forEach(([x,y,dx,dy])=>{
-   addSegment(x,y,x+dx*tick,y);addSegment(x,y,x,y+dy*tick);
-  });
-  const frameGeometry=new THREE.BufferGeometry();
-  frameGeometry.setAttribute("position",new THREE.Float32BufferAttribute(framePositions,3));
-  blueprint.add(new THREE.LineSegments(frameGeometry,new THREE.LineBasicMaterial({color:0x8adfff,transparent:true,opacity:.25,depthWrite:false})));
-  const gridPositions=[];
-  for(let x=-5.7;x<=5.701;x+=.72)gridPositions.push(x,-.15,-2.68,x,4.45,-2.68);
-  for(let y=.15;y<=4.451;y+=.72)gridPositions.push(-5.72,y,-2.68,5.72,y,-2.68);
-  const gridGeometry=new THREE.BufferGeometry();
-  gridGeometry.setAttribute("position",new THREE.Float32BufferAttribute(gridPositions,3));
-  blueprint.add(new THREE.LineSegments(gridGeometry,new THREE.LineBasicMaterial({color:0x69bde0,transparent:true,opacity:.075,depthWrite:false})));
-  scene.add(blueprint);
-
-  const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
-  const plane=new THREE.Plane(new THREE.Vector3(0,1,0),-.3),intersection=new THREE.Vector3();
-  space={THREE,renderer,scene,camera,raycaster,pointer,plane,intersection,target,parts:[],selected:null,raf:0,blueprint,holoNetwork:null};
-  function resize(){
-   const rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;
-   renderer.setSize(rect.width,rect.height,false);
-   camera.aspect=rect.width/rect.height;camera.updateProjectionMatrix();
-  }
-  const resizeObserver=new ResizeObserver(resize);resizeObserver.observe(canvas);resize();
-  canvas.addEventListener("pointerdown",e=>{
-   if(e.button===1||e.button===2||e.shiftKey){
-    spaceOrbit={pointerId:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture?.(e.pointerId);e.preventDefault();return;
+  if(spaceReady)return;if(spaceLoadPromise)return spaceLoadPromise;
+  spaceLoadPromise=(async()=>{
+   setCreateStatus("INITIALISING UNIFIED HOLOGRAM DISPLAY…");
+   const THREE=await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
+   const canvas=$("thursdayCreateCanvas"),renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:"high-performance"});
+   renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setClearColor(0x020712,0);
+   const scene=new THREE.Scene();scene.background=null;
+   const camera=new THREE.PerspectiveCamera(38,1,.1,120);camera.position.set(0,4.6,11.8);camera.lookAt(0,1.35,0);
+   scene.add(new THREE.AmbientLight(0x9ceaff,.9));
+   const key=new THREE.PointLight(0x2cecff,19,28);key.position.set(2,4.5,4);scene.add(key);
+   const fill=new THREE.PointLight(0x3e7cff,12,24);fill.position.set(-4,2.5,-3);scene.add(fill);
+   const rimLight=new THREE.PointLight(0x5feeff,8,18);rimLight.position.set(0,1,-5);scene.add(rimLight);
+   const hologramVolume=new THREE.Group();hologramVolume.name="THURSDAY HOLOGRAM DISPLAY VOLUME";scene.add(hologramVolume);
+   const cageGeometry=new THREE.EdgesGeometry(new THREE.BoxGeometry(10,6.2,8));
+   const cageMaterial=new THREE.LineBasicMaterial({color:0x40dff8,transparent:true,opacity:.14,depthWrite:false});
+   const cage=new THREE.LineSegments(cageGeometry,cageMaterial);cage.position.set(0,1.35,0);hologramVolume.add(cage);
+   const rings=new THREE.Group();rings.name="FLOATING HOLOGRAM FIELD RINGS";rings.position.set(0,1.35,0);scene.add(rings);
+   for(let i=0;i<3;i++){
+    const geometry=new THREE.TorusGeometry(3.05+i*.34,.009,4,180);
+    const material=new THREE.MeshBasicMaterial({color:i===1?0x9a8dff:0x35e8ff,transparent:true,opacity:.17-i*.025,depthWrite:false});
+    const ring=new THREE.Mesh(geometry,material);ring.rotation.set(i*.22,(Math.PI/3)*i,i*.38);rings.add(ring);
    }
-   spacePointerDown(e.clientX,e.clientY);canvas.setPointerCapture?.(e.pointerId);
-  });
-  canvas.addEventListener("pointermove",e=>{
-   if(spaceOrbit&&spaceOrbit.pointerId===e.pointerId){
-    const dx=e.clientX-spaceOrbit.x,dy=e.clientY-spaceOrbit.y;
-    spaceOrbit.x=e.clientX;spaceOrbit.y=e.clientY;orbitSpace(dx,dy);return;
-   }
-   spacePointerMove(e.clientX,e.clientY);
-  });
-  ["pointerup","pointercancel","lostpointercapture"].forEach(name=>canvas.addEventListener(name,()=>{
-   spaceOrbit=null;spacePointerUp();
-  }));
-  canvas.addEventListener("wheel",e=>{e.preventDefault();zoomSpace(e.deltaY>0?1.08:.93);},{passive:false});
-  canvas.addEventListener("contextmenu",e=>e.preventDefault());
-  let lastRenderAt=0;
-  const render=(now=0)=>{
-   if(!space)return;
-   if(activeTab!=="creator"||panel?.hidden){space.raf=0;return;}
-   space.raf=requestAnimationFrame(render);if(now-lastRenderAt<33)return;lastRenderAt=now;
-   space.parts.forEach(part=>{
-    const cloud=part.userData.__thursdayParticlePoints;
-    if(cloud?.material)cloud.material.opacity=.78+.08*Math.sin(now*.0018);
+   const starGeo=new THREE.BufferGeometry(),starPos=[];
+   for(let i=0;i<520;i++)starPos.push((Math.random()-.5)*28,Math.random()*11-3,(Math.random()-.5)*24);
+   starGeo.setAttribute("position",new THREE.Float32BufferAttribute(starPos,3));
+   scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0x9aeaff,size:.016,transparent:true,opacity:.54,depthWrite:false})));
+   const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),-.3),intersection=new THREE.Vector3(),target=new THREE.Vector3(0,1.35,0);
+   space={THREE,renderer,scene,camera,raycaster,pointer,plane,intersection,target,parts:[],selected:null,raf:0,rings,hologramVolume,holoNetwork:null};
+   function resize(){const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();}
+   const ro=new ResizeObserver(resize);ro.observe(canvas);resize();
+   canvas.addEventListener("pointerdown",e=>{
+    if(e.button===1||e.button===2||e.shiftKey){spaceOrbit={pointerId:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture?.(e.pointerId);e.preventDefault();return;}
+    spacePointerDown(e.clientX,e.clientY);canvas.setPointerCapture?.(e.pointerId);
    });
-   updateHologramNetwork();renderer.render(scene,camera);
-  };
-  space.render=render;render();spaceReady=true;
-  setCreateStatus("BLUEPRINT HOLOGRAM READY · ONE SHARED DISPLAY");
-  await loadProjects();
- })().catch(error=>{spaceLoadPromise=null;throw error;});
- return spaceLoadPromise;
+   canvas.addEventListener("pointermove",e=>{
+    if(spaceOrbit&&spaceOrbit.pointerId===e.pointerId){const dx=e.clientX-spaceOrbit.x,dy=e.clientY-spaceOrbit.y;spaceOrbit.x=e.clientX;spaceOrbit.y=e.clientY;orbitSpace(dx,dy);return;}
+    spacePointerMove(e.clientX,e.clientY);
+   });
+   ["pointerup","pointercancel","lostpointercapture"].forEach(n=>canvas.addEventListener(n,()=>{spaceOrbit=null;spacePointerUp();}));
+   canvas.addEventListener("wheel",e=>{e.preventDefault();zoomSpace(e.deltaY>0?1.09:.92);},{passive:false});
+   canvas.addEventListener("contextmenu",e=>e.preventDefault());
+   let lastRenderAt=0;
+   const render=(now=0)=>{
+    if(!space)return;if(activeTab!=="creator"||panel?.hidden){space.raf=0;return;}
+    space.raf=requestAnimationFrame(render);if(now-lastRenderAt<33)return;lastRenderAt=now;
+    rings.rotation.y+=.00042;rings.rotation.z+=.00012;
+    space.parts.forEach(part=>{const cloud=part.userData.__thursdayParticlePoints;if(cloud?.material)cloud.material.opacity=.76+.14*Math.sin(now*.0024);});
+    updateHologramNetwork(now);renderer.render(scene,camera);
+   };
+   space.render=render;render();spaceReady=true;setCreateStatus("HOLOGRAM DISPLAY READY · ALL MODELS SHARE ONE 3D SPACE");
+   await loadProjects();
+  })().catch(e=>{spaceLoadPromise=null;throw e;});
+  return spaceLoadPromise;
 }
 function partMaterials(THREE,type){
  const colors={"v8-engine":0xffb36b,"car-chassis":0x91cde7,transmission:0xc6d8e4,differential:0xd3b887,driveshaft:0x9fbac9,"cooling-system":0x5bd8ed,"fuel-system":0xd7b56e,"exhaust-system":0xa4b3c5,"intake-system":0x68c9e4,"engine-mounts":0x9caab4,ecu:0x6dddbd,suspension:0xa4c4d4,"brake-system":0xd9a6a2,alternator:0x8ed6c7,"starter-motor":0x9cb6d3,esp32:0x42f5d7,mcu:0x58bdff,sensor:0xe2bc79,led:0x7efca8,oled:0x83d7ff,servo:0xd69cff,battery:0xffd27d,distance:0x83d7ff,temperature:0xff9f70,humidity:0x79d9c8,motion:0xc59cff,light:0xffdf83,buzzer:0xffb86b,button:0x9be2ff,breadboard:0x7ed0a0,cube:0x70eaff,sphere:0xa3baff,cylinder:0x7de6cb,torus:0xd1a3ff,"jet-engine":0x8cdcff,"piston-engine":0xffb36b,"electric-motor":0x62e6d7,"gearbox":0xd6c18a,"hydraulic-actuator":0x84c9e8,"gyroscope":0xb8a6ff,"radiator":0x8ed8e8,"armor-panel":0x90b6c8,"thruster-concept":0x77dfff,"robot-arm":0x86d5c2,"wind-turbine":0xb3e6ee,"sensor-array":0x7deaff};
@@ -1157,8 +1130,10 @@ function partMaterials(THREE,type){
 function placePartInHologram(part,index=0){
  if(!part||!space)return;
  const safeIndex=Math.max(0,Number(index)||0);
- const column=safeIndex%3,row=Math.floor(safeIndex/3);
- part.position.set((column-1)*3.15,.28+row*2.0,(column%2)*.16);
+ if(safeIndex===0){part.position.set(0,.24,0);return;}
+ const ring=Math.floor((safeIndex-1)/8),slot=(safeIndex-1)%8,angle=slot*Math.PI/4;
+ const radius=3.12+ring*.9,height=.72+Math.sin(slot*Math.PI/2)*.42;
+ part.position.set(Math.cos(angle)*radius,height,Math.sin(angle)*radius*.78);
 }
 function makePart(type){
  const T=space.THREE,m=partMaterials(T,type),g=new T.Group();
@@ -1657,32 +1632,35 @@ function rebuildHologramNetwork(){
  if(!spaceReady||!space)return;
  if(space.holoNetwork){
   space.scene.remove(space.holoNetwork);
-  space.holoNetwork.traverse(node=>{
-   node.geometry?.dispose?.();
-   if(node.material){const materials=Array.isArray(node.material)?node.material:[node.material];materials.forEach(material=>material?.dispose?.());}
-  });
+  space.holoNetwork.traverse(node=>{node.geometry?.dispose?.();if(node.material){const materials=Array.isArray(node.material)?node.material:[node.material];materials.forEach(material=>material?.dispose?.());}});
  }
  const models=space.parts.filter(part=>part.userData.kind&&part.userData.kind!=="wire");
  const network=new space.THREE.Group();network.name="AUTOMATIC HOLOGRAM CONNECTION NETWORK";
  for(let i=0;i<models.length-1;i++){
-  const geometry=new space.THREE.BufferGeometry();
-  geometry.setAttribute("position",new space.THREE.BufferAttribute(new Float32Array(6),3));
-  const material=new space.THREE.LineBasicMaterial({color:0x9ceeff,transparent:true,opacity:.34,depthWrite:false});
-  const line=new space.THREE.Line(geometry,material);
-  line.frustumCulled=false;line.userData.fromPart=models[i];line.userData.toPart=models[i+1];network.add(line);
+  const geometry=new space.THREE.BufferGeometry(),attribute=new space.THREE.BufferAttribute(new Float32Array(19*3),3);
+  attribute.setUsage(space.THREE.DynamicDrawUsage);geometry.setAttribute("position",attribute);
+  const material=new space.THREE.LineBasicMaterial({color:0x53eaff,transparent:true,opacity:.62,depthWrite:false});
+  const line=new space.THREE.Line(geometry,material);line.frustumCulled=false;
+  line.userData.fromPart=models[i];line.userData.toPart=models[i+1];line.userData.linkIndex=i;network.add(line);
  }
- space.scene.add(network);space.holoNetwork=network;updateHologramNetwork();
- if(!wireMode)setWireStatus(models.length>1?("HOLOGRAM LINKED · "+models.length+" MODELS · VISUAL LINKS ONLY"):"ADD ANOTHER MODEL TO FORM THE HOLOGRAM LINK");
+ space.scene.add(network);space.holoNetwork=network;updateHologramNetwork(performance.now());
+ if(!wireMode)setWireStatus(models.length>1?("HOLOGRAM LINKED · "+models.length+" MODELS · VISUAL CONNECTIONS ONLY"):"ADD ANOTHER MODEL TO FORM THE HOLOGRAM NETWORK");
 }
-function updateHologramNetwork(){
+function updateHologramNetwork(now=0){
  if(!space?.holoNetwork)return;
  space.holoNetwork.children.forEach(line=>{
-  const from=line.userData.fromPart,to=line.userData.toPart;
-  if(!from?.parent||!to?.parent)return;
+  const from=line.userData.fromPart,to=line.userData.toPart;if(!from?.parent||!to?.parent)return;
   const a=componentAnchor(from),b=componentAnchor(to);if(!a||!b)return;
-  const attribute=line.geometry.attributes.position;
-  attribute.setXYZ(0,a.x,a.y,a.z);attribute.setXYZ(1,b.x,b.y,b.z);
+  const control=a.clone().lerp(b,.5);control.y+=Math.max(.5,Math.min(1.55,a.distanceTo(b)*.13));
+  const attribute=line.geometry.attributes.position,array=attribute.array,segments=18;
+  for(let i=0;i<=segments;i++){
+   const t=i/segments,u=1-t;
+   array[i*3]=u*u*a.x+2*u*t*control.x+t*t*b.x;
+   array[i*3+1]=u*u*a.y+2*u*t*control.y+t*t*b.y;
+   array[i*3+2]=u*u*a.z+2*u*t*control.z+t*t*b.z;
+  }
   attribute.needsUpdate=true;line.geometry.computeBoundingSphere();
+  line.material.opacity=.48+.16*Math.sin(now*.002+line.userData.linkIndex*.5);
  });
 }
 function refreshWire(wire){const from=space.parts.find(p=>p.userData.id===wire.userData.wireFromId),to=space.parts.find(p=>p.userData.id===wire.userData.wireToId);if(!from||!to)return;const a=componentAnchor(from),b=componentAnchor(to),middle=a.clone().add(b).multiplyScalar(.5);middle.y+=.12;const geometry=new space.THREE.TubeGeometry(new space.THREE.CatmullRomCurve3([a,middle,b]),24,.022,8,false);wire.geometry?.dispose();wire.geometry=geometry;}
@@ -1706,7 +1684,7 @@ function zoomSpace(factor){
  const offset=space.camera.position.clone().sub(space.target),next=clamp(offset.length()*factor,3.2,26);offset.setLength(next);space.camera.position.copy(space.target.clone().add(offset));space.camera.lookAt(space.target);
 }
 function panSpace(dx,dy){if(!spaceReady||!space)return;const T=space.THREE,forward=new T.Vector3();space.camera.getWorldDirection(forward);const right=new T.Vector3().crossVectors(forward,new T.Vector3(0,1,0)).normalize(),flatForward=new T.Vector3(forward.x,0,forward.z).normalize(),scale=space.camera.position.distanceTo(space.target)*2.5,delta=right.multiplyScalar(-dx*scale).add(flatForward.multiplyScalar(dy*scale));space.target.add(delta);space.camera.position.add(delta);space.camera.lookAt(space.target);}
-function resetSpaceView(){if(!spaceReady||!space)return;space.target.set(0,1.15,0);space.camera.position.set(0,3.35,12.6);space.camera.lookAt(space.target);twoHandGesture=null;}
+function resetSpaceView(){if(!spaceReady||!space)return;space.target.set(0,1.35,0);space.camera.position.set(0,4.6,11.8);space.camera.lookAt(space.target);twoHandGesture=null;}
 function orbitSpace(dx,dy){
  if(!spaceReady||!space)return;
  const T=space.THREE,offset=space.camera.position.clone().sub(space.target),spherical=new T.Spherical().setFromVector3(offset);
@@ -1872,32 +1850,12 @@ async function loadProjects(){
  const list=$("thursdayProjectList");if(!list)return;
  const drawer=$("thursdayComponentDrawer");if(drawer&&!drawer.hidden)toggleComponentDrawer(false);
  const filesPanel=list.closest(".ms-saved-projects");if(filesPanel)filesPanel.hidden=false;
- try{
-  const {client}=await cloudClient();
-  const {data,error}=await client.from("thursday_workspace").select("record_key,payload,updated_at").eq("record_type","note").like("record_key","create-space:%").order("updated_at",{ascending:false}).limit(30);
-  if(error)throw error;
-  list.replaceChildren();
-  if(!data?.length){
-   // Seed a fresh scene once so Creator opens with the requested engineering models.
-   const engine=makePart("v8-engine"),board=makePart("breadboard"),controller=makePart("esp32");
-   engine.position.set(-3.15,.24,0);engine.scale.setScalar(.76);
-   board.position.set(0,.3,.08);board.scale.setScalar(.96);
-   controller.position.set(3.05,.3,-.08);controller.scale.setScalar(.7);
-   [engine,board,controller].forEach(part=>setPartHologram(part,true));
-   rebuildHologramNetwork();refreshPartCount();list.hidden=true;
-   setCreateStatus("STARTER DISPLAY READY · V8 ENGINE · BREADBOARD · ESP32");
-   return;
-  }
-  list.hidden=false;
-  data.forEach(row=>{
-   const button=document.createElement("button");button.type="button";button.className="thursday-saved-project";
-   button.textContent=(row.payload?.title||row.record_key)+" · "+((row.payload?.components||[]).length)+" parts";
-   button.addEventListener("click",()=>restoreProject(row.payload));list.append(button);
-  });
+ try{const {client}=await cloudClient();const {data,error}=await client.from("thursday_workspace").select("record_key,payload,updated_at").eq("record_type","note").like("record_key","create-space:%").order("updated_at",{ascending:false}).limit(30);
+  if(error)throw error;list.replaceChildren();list.hidden=false;
+  if(!data?.length){list.textContent="No saved prototypes yet.";return;}
+  data.forEach(row=>{const b=document.createElement("button");b.type="button";b.className="thursday-saved-project";b.textContent=(row.payload?.title||row.record_key)+" · "+((row.payload?.components||[]).length)+" parts";b.addEventListener("click",()=>restoreProject(row.payload));list.append(b);});
   setCreateStatus("LOADED "+data.length+" SUPABASE PROJECT"+(data.length===1?"":"S"));
- }catch(error){
-  list.hidden=false;list.textContent=error.message||"Could not load projects from Supabase.";
- }
+ }catch(e){list.hidden=false;list.textContent=e.message||"Could not load projects from Supabase.";}
 }
 async function restoreProject(payload){
  if(!spaceReady||payload?.kind!=="thursday-create-space-v1")return;
@@ -1909,7 +1867,7 @@ async function restoreProject(payload){
 }
 function installHotkeys(){addEventListener("keydown",e=>{if(e.key==="Escape"&&inspectionPreview){closeComponentInspection();return;}if(e.key==="Escape"&&!panel.hidden)closePanel();});}
 function showEngineeringPlan(plan){openPanel();showTab("creator");window.THURSDAY_ENGINEERING_STUDIO?.renderPlan?.(plan);}
-let creatorHologramEnabled=true;
+let creatorHologramEnabled=false;
 function setPartHologram(part,enabled){
  if(!part?.traverse)return;
  part.traverse(node=>{
