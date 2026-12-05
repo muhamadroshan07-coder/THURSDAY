@@ -44,7 +44,7 @@
   function installMl() {
     const lab = createLab(
       "mlResearchLab", "Research validation workbench",
-      "Compare a regularised model with a baseline using k-fold validation. Inspect fold-level performance, bootstrap uncertainty, missingness, duplicates and possible leakage signals. Your CSV stays in this browser.",
+      "Compare random forests, gradient-boosted trees and regularised linear or logistic models using k-fold validation. Inspect fold scores, bootstrap uncertainty, duplicates and possible leakage signals. Your CSV stays in this browser.",
       "R", "K-FOLD · BASELINES · UNCERTAINTY", "#machine-learning .ml-grid"
     );
     const controls = append(lab.panel, "div", "research-controls");
