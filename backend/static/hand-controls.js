@@ -170,6 +170,13 @@ function build(){
  const updateDesktopClock=()=>{const el=$("desktopWindowClock");if(el)el.textContent=new Intl.DateTimeFormat("en-GB",{hour:"2-digit",minute:"2-digit"}).format(new Date());};
  updateDesktopClock();window.setInterval(updateDesktopClock,30000);
  installPanelPointerDrag();installWritingPointer();
+  panel.addEventListener("pointermove",event=>{
+   if(!document.body.classList.contains("thursday-workspace-fullscreen"))return;
+   const rect=panel.getBoundingClientRect(),x=Math.max(0,Math.min(100,(event.clientX-rect.left)/Math.max(1,rect.width)*100)),y=Math.max(0,Math.min(100,(event.clientY-rect.top)/Math.max(1,rect.height)*100));
+   panel.style.setProperty("--thursday-pointer-x",x.toFixed(2)+"%");
+   panel.style.setProperty("--thursday-pointer-y",y.toFixed(2)+"%");
+  });
+  panel.addEventListener("pointerleave",()=>{panel.style.setProperty("--thursday-pointer-x","50%");panel.style.setProperty("--thursday-pointer-y","45%");});
 }
 const COMPONENT_CATALOG=[
  ["arduino-uno","Arduino Uno","Boards"],["arduino-nano","Arduino Nano","Boards"],["arduino-mega","Arduino Mega","Boards"],["esp32","ESP32 DevKit","Boards"],["esp8266","ESP8266 NodeMCU","Boards"],["raspberry-pi-pico","Raspberry Pi Pico","Boards"],["stm32-board","STM32 development board","Boards"],["microcontroller","Microcontroller IC","Boards"],
