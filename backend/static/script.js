@@ -702,7 +702,7 @@ function renderThursdayChart(target,raw){
  const title=document.createElement("figcaption");title.textContent=String(chart.title||"Data chart").slice(0,140);card.append(title);
  const width=720,height=300,left=62,right=24,top=24,bottom=58,plotW=width-left-right,plotH=height-top-bottom;
  const vals=points.map(p=>p.value),min=Math.min(0,...vals),max=Math.max(0,...vals),span=max-min||1;
- const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox",\`0 0 \${width} \${height}\`);svg.setAttribute("role","img");svg.setAttribute("aria-label",title.textContent);
+ const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox","0 0 "+width+" "+height);svg.setAttribute("role","img");svg.setAttribute("aria-label",title.textContent);
  const node=(name,attrs,text)=>{const el=document.createElementNS("http://www.w3.org/2000/svg",name);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,String(v)));if(text!==undefined)el.textContent=String(text);svg.append(el);};
  for(let i=0;i<=4;i++){const v=min+span*i/4,y=top+plotH*(1-i/4);node("line",{x1:left,y1:y,x2:width-right,y2:y,stroke:"rgba(190,205,210,.18)","stroke-width":1});node("text",{x:left-10,y:y+4,fill:"#a8bac1","font-size":11,"text-anchor":"end"},Number(v.toPrecision(4)));}
  const coords=points.map((p,i)=>({x:left+(points.length===1?plotW/2:i*plotW/(points.length-1)),y:top+(max-p.value)/span*plotH}));
