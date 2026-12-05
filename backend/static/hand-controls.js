@@ -112,7 +112,14 @@ function build(){
  $("thursdayDiskImageSearchButton")?.addEventListener("click",searchDiskImages);
  $("thursdayDiskImageSearch")?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();searchDiskImages();}});
  $("thursdayDiskAddToCreator")?.addEventListener("click",()=>{if(activeDiskImage)showVisualSearchResults([activeDiskImage],"NO IMAGE SELECTED");});
- $("thursdayMechanicalGuideToggle")?.addEventListener("click",()=>{const pane=$('[data-hand-pane="creator"]'),open=pane?.classList.toggle("mechanical-guide-open"),button=$("thursdayMechanicalGuideToggle");if(button){button.textContent=open?"CLOSE GUIDE":"MECHANICAL GUIDE";button.setAttribute("aria-pressed",String(Boolean(open)));}});
+ $("thursdayMechanicalGuideToggle")?.addEventListener("click",()=>{
+  const pane=$('[data-hand-pane="creator"]');
+  const open=pane?.classList.toggle("mechanical-guide-open");
+  const guide=pane?.querySelector("#thursdayMechanicalLab");
+  if(guide)guide.style.setProperty("display",open?"flex":"none","important");
+  const button=$("thursdayMechanicalGuideToggle");
+  if(button){button.textContent=open?"CLOSE GUIDE":"MECHANICAL GUIDE";button.setAttribute("aria-pressed",String(Boolean(open)));}
+ });
  panel.querySelector(".thursday-create-stage")?.addEventListener("dblclick",toggleWebsiteFullscreen);
  $("thursdayDiskHologram")?.addEventListener("dblclick",toggleWebsiteFullscreen);
  document.addEventListener("fullscreenchange",syncWorkspaceFullscreenButtons);
