@@ -923,3 +923,24 @@ body.thursday-native-fullscreen #thursdayHandPanel.thursday-fullscreen-workspace
   left:5px!important;right:5px!important;bottom:5px!important;flex-direction:column!important;align-items:flex-start!important
  }
 }
+
+
+/* Readable assistant Markdown: safe DOM rendering is handled in script.js. */
+.message-bubble.message-markdown{line-height:1.62;overflow-wrap:anywhere;word-break:normal}
+.message-bubble.message-markdown .md-paragraph{margin:0 0 10px;white-space:normal}
+.message-bubble.message-markdown .md-heading{color:#e4f8f4;font-family:inherit;font-weight:700;line-height:1.25;margin:18px 0 8px}
+.message-bubble.message-markdown h3.md-heading{font-size:1.12em}
+.message-bubble.message-markdown h4.md-heading{font-size:1.04em}
+.message-bubble.message-markdown h5.md-heading,.message-bubble.message-markdown h6.md-heading{font-size:.98em}
+.message-bubble.message-markdown .md-list{margin:6px 0 12px;padding-left:24px}
+.message-bubble.message-markdown .md-list li{margin:4px 0;padding-left:2px}
+.message-bubble.message-markdown .md-quote{margin:10px 0;padding:7px 12px;border-left:3px solid rgba(117,228,206,.65);color:#b9d3ce;background:rgba(117,228,206,.055);border-radius:0 8px 8px 0}
+.message-bubble.message-markdown .md-table-wrap{max-width:100%;overflow-x:auto;margin:12px 0;border:1px solid rgba(117,228,206,.2);border-radius:9px}
+.message-bubble.message-markdown .md-table{width:100%;border-collapse:collapse;min-width:max-content;font-size:.9em}
+.message-bubble.message-markdown .md-table th,.message-bubble.message-markdown .md-table td{padding:8px 11px;text-align:left;border-bottom:1px solid rgba(117,228,206,.13);vertical-align:top}
+.message-bubble.message-markdown .md-table th{color:#a9e9dc;background:rgba(117,228,206,.07);font-weight:700}
+.message-bubble.message-markdown .md-table td{color:#d6e8e4}
+.message-bubble.message-markdown hr{border:0;border-top:1px solid rgba(117,228,206,.2);margin:14px 0}
+.message-bubble.message-markdown a{color:#83ddce;text-decoration:underline;text-underline-offset:2px}
+.message-bubble.message-markdown code{padding:2px 5px;border-radius:5px;background:rgba(0,0,0,.24);color:#b8eee1;font-family:'DM Mono',monospace;font-size:.9em}
+.code-response-prose.message-markdown{margin:8px 0}
