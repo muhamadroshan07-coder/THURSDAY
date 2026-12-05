@@ -5,7 +5,7 @@ from backend.security import MAX_API_BODY_BYTES, ROUTE_LIMITS, _SlidingWindow
 
 class SlidingWindowFirewallTests(unittest.TestCase):
     def test_chat_route_has_tighter_limit_than_general_api(self):
-        self.assertEqual(ROUTE_LIMITS["/api/chat"], (8, 60))
+        self.assertEqual(ROUTE_LIMITS["/api/chat"], (12, 60))
         self.assertLess(ROUTE_LIMITS["/api/chat"][0], 120)
 
     def test_request_body_cap_is_one_megabyte(self):
