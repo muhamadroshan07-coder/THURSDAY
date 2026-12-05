@@ -51,9 +51,9 @@
     panel.id = PANEL_ID;
     panel.setAttribute("aria-live", "polite");
     panel.innerHTML = '<div class="eng-head"><div><span class="eng-kicker">THURSDAY LAB / ENGINEERING CO-PILOT</span><h3>ENGINEERING DESIGN REVIEW</h3><p>Describe a device in the main assistant. THURSDAY will turn the request into a component plan, connection map and enclosure brief.</p></div><span class="eng-status">AWAITING DESIGN</span></div><p class="eng-muted">No engineering plan has been generated in this session.</p>';
-    const creatorHead = creator.querySelector(".thursday-create-head");
-    if (creatorHead?.nextSibling) creator.insertBefore(panel, creatorHead.nextSibling);
-    else creator.prepend(panel);
+    const creatorToolbar = creator.querySelector(".thursday-create-toolbar");
+    if (creatorToolbar?.nextSibling) creator.insertBefore(panel, creatorToolbar.nextSibling);
+    else creator.append(panel);
     return panel;
   }
 
