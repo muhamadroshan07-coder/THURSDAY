@@ -1,0 +1,113 @@
+/* THURSDAY desktop workspace — red desktop, floating dark glass window, bottom dock. */
+html,body{min-height:100%;background:#170c14!important}
+body{
+ min-height:100vh!important;overflow-x:hidden!important;
+ background:
+  radial-gradient(ellipse at 18% 12%,rgba(255,118,124,.52),transparent 28%),
+  radial-gradient(ellipse at 82% 76%,rgba(91,30,52,.45),transparent 34%),
+  linear-gradient(132deg,#8e3545 0%,#552436 32%,#271b2c 68%,#151c2d 100%)!important;
+ background-attachment:fixed!important;
+}
+body:before{
+ content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.22;
+ background-image:radial-gradient(rgba(255,255,255,.18) .7px,transparent .7px);
+ background-size:4px 4px;mask-image:linear-gradient(135deg,#000,transparent 70%);
+}
+#thursdayApp.app-shell{
+ position:relative;z-index:1;width:min(1540px,calc(100vw - 92px));
+ min-height:calc(100vh - 174px);margin:48px auto 112px;
+ display:grid;grid-template-columns:248px minmax(0,1fr) 286px;
+ grid-template-rows:48px minmax(680px,1fr);align-items:stretch;
+ overflow:clip;border:1px solid rgba(255,255,255,.2);border-radius:21px;
+ background:rgba(8,12,23,.78)!important;
+ box-shadow:0 35px 100px rgba(0,0,0,.48),0 4px 18px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.13);
+ backdrop-filter:blur(28px) saturate(145%);
+}
+#desktopWindowBar{
+ grid-column:1/-1;grid-row:1;display:flex;align-items:center;justify-content:space-between;
+ gap:16px;padding:0 16px;background:linear-gradient(180deg,rgba(27,31,46,.94),rgba(14,19,32,.92));
+ border-bottom:1px solid rgba(196,211,239,.13);user-select:none;
+}
+.desktop-window-lights{display:flex;align-items:center;gap:8px;min-width:100px}
+.desktop-window-light{width:12px;height:12px;border:0;border-radius:50%;padding:0;cursor:pointer;box-shadow:inset 0 1px rgba(255,255,255,.35),0 0 0 1px rgba(0,0,0,.18)}
+.desktop-window-light.red{background:#ff625c}.desktop-window-light.yellow{background:#f5bd4f}.desktop-window-light.green{background:#36c96a}
+.desktop-window-light:hover{filter:brightness(1.18);transform:scale(1.08)}
+.desktop-window-title{display:flex;align-items:center;gap:9px;color:#dce6f7;font:600 10px "Space Grotesk",sans-serif;letter-spacing:1.5px}
+.desktop-window-title img{width:20px;height:20px;border-radius:50%;object-fit:cover}
+.desktop-window-title small{margin-left:4px;color:#71819a;font:500 8px "DM Sans",sans-serif;letter-spacing:1px}
+.desktop-window-tools{display:flex;align-items:center;justify-content:flex-end;gap:12px;min-width:100px;color:#94a2b8;font-size:9px;letter-spacing:.8px}
+.desktop-window-live{display:flex;align-items:center;gap:6px}.desktop-window-live i{width:6px;height:6px;border-radius:50%;background:#69d8b1;box-shadow:0 0 9px #69d8b1}
+.desktop-window-separator{height:15px;width:1px;background:rgba(255,255,255,.13)}
+#thursdayApp>.rail{grid-column:1;grid-row:2;width:auto;height:auto;min-height:0;position:relative;top:auto;z-index:2;overflow-y:auto;border-right:1px solid rgba(166,189,220,.13);background:rgba(8,13,25,.78)!important;backdrop-filter:blur(18px)}
+#thursdayApp>.main-view{grid-column:2;grid-row:2;min-width:0;max-width:none;padding:0 clamp(20px,2.2vw,38px) 30px;background:rgba(7,12,23,.58);overflow:hidden}
+#thursdayApp>.context-rail{grid-column:3;grid-row:2;min-width:0;position:relative;top:auto;height:auto;max-height:none;overflow:auto;border-left:1px solid rgba(166,189,220,.11);background:rgba(9,15,28,.68)}
+#thursdayApp .topbar{min-width:0;gap:10px}
+#thursdayApp .topbar-center{gap:8px}
+#thursdayApp .provider-route-field label{font-size:7px}
+#thursdayApp .hero{min-height:330px}
+#thursdayApp .hero-copy{margin-top:10px}
+#thursdayApp .core-wrap{height:245px}
+#thursdayApp .chat-window{height:clamp(180px,24vh,280px)}
+#thursdayApp .conversation{margin-top:10px}
+#thursdayApp .thursday-hand-panel{z-index:100250}
+#thursdayApp .calendar-view.is-fullscreen{position:fixed!important;z-index:100400!important}
+.desktop-dock{
+ position:fixed;z-index:100500;left:50%;bottom:20px;transform:translateX(-50%);
+ display:flex;align-items:flex-end;gap:7px;padding:9px 12px 8px;
+ border:1px solid rgba(235,226,246,.24);border-radius:19px;
+ background:linear-gradient(145deg,rgba(35,29,48,.82),rgba(11,15,27,.84));
+ box-shadow:0 18px 48px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.14);
+ backdrop-filter:blur(26px) saturate(150%);
+}
+.desktop-dock-item{
+ position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+ min-width:52px;min-height:52px;padding:5px 7px;border:1px solid transparent;border-radius:12px;
+ background:transparent;color:#c4c8d7;cursor:pointer;transition:transform .16s ease,background .16s ease,border-color .16s ease;
+}
+.desktop-dock-item:hover{transform:translateY(-5px);background:rgba(190,203,235,.13);border-color:rgba(220,230,255,.15)}
+.desktop-dock-item.active{background:rgba(125,178,226,.15);border-color:rgba(151,201,242,.28);color:#f0f5ff}
+.dock-glyph{font:500 25px/1 "Space Grotesk",sans-serif;text-shadow:0 0 15px rgba(144,205,255,.25)}
+.desktop-dock-item small{font:500 7px "DM Sans",sans-serif;letter-spacing:.35px;color:#aab5c9}
+.desktop-dock-restore[hidden]{display:none!important}
+.desktop-bottom-status{
+ position:fixed;z-index:1;left:28px;right:28px;bottom:17px;display:flex;justify-content:space-between;
+ color:rgba(255,238,245,.58);font:500 8px "DM Sans",sans-serif;letter-spacing:1.6px;pointer-events:none;
+}
+body.desktop-window-minimized #thursdayApp{min-height:0;height:0;margin:0 auto;border:0;box-shadow:none;background:transparent!important;overflow:visible}
+body.desktop-window-minimized #desktopWindowBar,
+body.desktop-window-minimized #thursdayApp>.rail,
+body.desktop-window-minimized #thursdayApp>.main-view,
+body.desktop-window-minimized #thursdayApp>.context-rail{display:none!important}
+body.desktop-window-expanded #thursdayApp{width:calc(100vw - 28px);margin:14px auto 104px;min-height:calc(100vh - 130px);grid-template-columns:248px minmax(0,1fr) 286px}
+body.thursday-calendar-open #thursdayApp>.rail{opacity:.2;pointer-events:none}
+body.thursday-calendar-open .desktop-dock{opacity:.65}
+#thursdayApp .rail-link{border-radius:10px}
+#thursdayApp .rail-link.active{background:linear-gradient(100deg,rgba(111,153,211,.17),rgba(107,131,180,.08));border-color:rgba(149,183,234,.17)}
+#thursdayApp .main-view{scrollbar-color:rgba(137,162,199,.35) transparent}
+#thursdayApp .main-view::-webkit-scrollbar{width:7px}
+#thursdayApp .main-view::-webkit-scrollbar-thumb{background:rgba(137,162,199,.28);border-radius:8px}
+@media(max-width:1250px){
+ #thursdayApp.app-shell{width:calc(100vw - 36px);grid-template-columns:218px minmax(0,1fr);grid-template-rows:46px minmax(640px,1fr)}
+ #thursdayApp>.rail{width:auto;padding-inline:12px}
+ #thursdayApp>.context-rail{display:none}
+}
+@media(max-width:760px){
+ #thursdayApp.app-shell{display:block;width:calc(100vw - 16px);min-height:calc(100vh - 150px);margin:8px auto 118px;border-radius:15px;overflow:visible}
+ #desktopWindowBar{height:43px;border-radius:15px 15px 0 0}
+ .desktop-window-lights{min-width:60px}
+ .desktop-window-title small,.desktop-window-live,.desktop-window-separator{display:none}
+ .desktop-window-tools{min-width:48px}
+ #thursdayApp>.rail{height:auto;min-height:52px;width:100%;position:relative;display:flex;flex-direction:row;align-items:center;padding:8px 10px;border-right:0;border-bottom:1px solid rgba(166,189,220,.13)}
+ #thursdayApp .brand-lockup{margin:0}
+ #thursdayApp .rail-section,#thursdayApp .rail-spacer,#thursdayApp .rail-footer{display:none}
+ #thursdayApp>.main-view{padding:0 12px 20px;overflow:visible}
+ #thursdayApp .topbar{height:auto;min-height:62px;flex-wrap:wrap;padding:8px 0}
+ #thursdayApp .topbar-center{display:none}
+ #thursdayApp .topbar-provider-control{max-width:100%}
+ .desktop-dock{bottom:9px;gap:2px;padding:6px;border-radius:15px;max-width:calc(100vw - 16px);overflow-x:auto}
+ .desktop-dock-item{min-width:43px;min-height:46px;padding:4px}
+ .dock-glyph{font-size:22px}
+ .desktop-bottom-status{display:none}
+ body.desktop-window-expanded #thursdayApp{width:calc(100vw - 8px);margin:4px auto 110px;display:block}
+}
+@media(prefers-reduced-motion:reduce){.desktop-dock-item,.desktop-window-light{transition:none!important}}
