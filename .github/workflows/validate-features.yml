@@ -1,7 +1,7 @@
 name: Validate THURSDAY feature branches
 on:
   push:
-    branches: [fix/thursday-voice-vision-components, feature/engineering-copilot, fix/thursday-video-reference-match]
+    branches: [fix/thursday-voice-vision-components, feature/engineering-copilot, fix/thursday-video-reference-match, feature/advanced-research-cyber-defence]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -37,6 +37,7 @@ jobs:
           node --check backend/static/technical-studio-reverse.js
           node --check backend/static/technical-studio-advanced.js
           node --check backend/static/cyber-operations.js
+          node --check tests/technical-studio-smoke.cjs
           node --check browser-extension/thursday-helper.js
       - name: Set up Deno
         uses: denoland/setup-deno@v2
@@ -87,6 +88,7 @@ jobs:
         run: |
           python3 -m http.server 4173 --directory _site > /tmp/thursday-preview.log 2>&1 &
           node tests/ui-smoke.cjs
+          node tests/technical-studio-smoke.cjs
       - name: Upload desktop screenshot
         if: always()
         uses: actions/upload-artifact@v6
