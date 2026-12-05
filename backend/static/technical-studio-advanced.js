@@ -48,6 +48,11 @@
       "R", "K-FOLD · BASELINES · UNCERTAINTY", "#machine-learning .ml-grid"
     );
     const controls = append(lab.panel, "div", "research-controls");
+    const modelWrap = append(controls, "label", "field-label", "MODEL FAMILY");
+    const modelSelect = append(modelWrap, "select", "studio-select"); modelSelect.id = "mlResearchModel";
+    option(modelSelect, "forest", "Random forest · bagged trees", true);
+    option(modelSelect, "boost", "Gradient boosting · residual trees");
+    option(modelSelect, "linear", "Regularised linear / logistic");
     const foldWrap = append(controls, "label", "field-label", "CROSS-VALIDATION FOLDS");
     const folds = append(foldWrap, "select", "studio-select"); folds.id = "mlResearchFolds";
     option(folds, "3", "3 folds"); option(folds, "5", "5 folds", true); option(folds, "10", "10 folds");
@@ -59,13 +64,13 @@
     status.id = "mlResearchStatus"; status.setAttribute("role", "status");
     run.addEventListener("click", () => {
       run.disabled = true; status.textContent = "Running fold-by-fold evaluation locally…"; lab.output.replaceChildren();
-      try { renderMl(lab.output, evaluateMl(Number(folds.value), Number(lambda.value))); status.textContent = "Validation completed. Read the limitations before interpreting the score."; status.dataset.state = "success"; }
+      try { renderMl(lab.output, evaluateMl(Number(folds.value), Number(lambda.value), modelSelect.value)); status.textContent = "Validation completed. Read the limitations before interpreting the score."; status.dataset.state = "success"; }
       catch (error) { status.textContent = error.message || "Validation failed."; status.dataset.state = "error"; }
       finally { run.disabled = false; }
     });
   }
 
-  function evaluateMl(k, lambda) {
+  function evaluateMl(k, lambda, modelType) {
     const data = window.THURSDAY_STUDIO_GET_DATASET && window.THURSDAY_STUDIO_GET_DATASET();
     const target = $("mlTarget") && $("mlTarget").value;
     const features = Array.from(document.querySelectorAll("#mlFeatures input:checked")).map(x => x.value);
@@ -97,13 +102,11 @@
     for (let fold = 0; fold < k; fold++) {
       const test = buckets[fold], train = buckets.filter((_, i) => i !== fold).flat();
       if (task === "classification" && new Set(train.map(r => r.y)).size !== 2) throw new Error("One training fold contains only one class. Reduce folds or add examples.");
-      const model = fit(train, features.length, task, lambda);
+      const model = fitModel(train, features.length, task, lambda, modelType, 7100 + fold);
       const baseline = task === "regression" ? mean(train.map(r => r.y)) : (mean(train.map(r => r.y)) >= 0.5 ? 1 : 0);
       const actual = [], predicted = [], basePred = [];
       test.forEach(row => {
-        const x = row.x.map((v, i) => (v - model.mx[i]) / model.sx[i]);
-        const z = model.b + x.reduce((s, v, i) => s + v * model.w[i], 0);
-        const p = task === "regression" ? z * model.sy + model.my : 1 / (1 + Math.exp(-Math.max(-35, Math.min(35, z))));
+        const p = predictModel(model, row.x, task);
         const yhat = task === "regression" ? p : (p >= 0.5 ? 1 : 0);
         outOfFold.set(row.index, { actual: row.y, predicted: yhat, baseline });
         actual.push(row.y); predicted.push(yhat); basePred.push(baseline);
@@ -129,9 +132,9 @@
       const r = pearson(rows.map(x => x.x[i]), rows.map(x => x.x[j]));
       if (Math.abs(r) > 0.98) collinear.push(features[i] + " ↔ " + features[j] + " (r=" + r.toFixed(3) + ")");
     }
-    return { k, task, target, features, labels, rows, foldScores, modelMetrics, baselineMetrics, boot, duplicateCount, correlated, identifierLike, collinear, completePct: 100 * rows.length / data.records.length };
+    return { k, task, target, features, labels, rows, foldScores, modelMetrics, baselineMetrics, boot, duplicateCount, correlated, identifierLike, collinear, modelType, completePct: 100 * rows.length / data.records.length };
   }
-  function fit(rows, count, task, lambda) {
+  function fitLinear(rows, count, task, lambda) {
     const mx = Array.from({ length: count }, (_, j) => mean(rows.map(r => r.x[j])));
     const sx = Array.from({ length: count }, (_, j) => sd(rows.map(r => r.x[j])));
     const my = task === "regression" ? mean(rows.map(r => r.y)) : 0;
@@ -152,6 +155,96 @@
     }
     return { mx, sx, my, sy, w, b };
   }
+  function fitModel(rows, count, task, lambda, type, seed) {
+    if (type === "forest") {
+      const random = rng(seed), trees = [];
+      const featureSubset = Math.max(1, Math.floor(Math.sqrt(count)));
+      for (let i = 0; i < 17; i++) {
+        const sample = Array.from({ length: rows.length }, () => rows[Math.floor(random() * rows.length)]);
+        trees.push(buildTree(sample, 0, 4, count, task, random, featureSubset));
+      }
+      return { type, task, trees };
+    }
+    if (type === "boost") {
+      const random = rng(seed), rate = 0.12, trees = [];
+      const initial = task === "regression" ? mean(rows.map(r => r.y)) : Math.log(Math.max(0.001, mean(rows.map(r => r.y))) / Math.max(0.001, 1 - mean(rows.map(r => r.y))));
+      const scores = new Array(rows.length).fill(initial);
+      for (let stage = 0; stage < 22; stage++) {
+        const residuals = rows.map((row, i) => ({
+          x: row.x,
+          y: row.y - (task === "regression" ? scores[i] : 1 / (1 + Math.exp(-Math.max(-30, Math.min(30, scores[i])))))
+        }));
+        const tree = buildTree(residuals, 0, 2, count, "regression", random, count);
+        trees.push(tree);
+        rows.forEach((row, i) => { scores[i] += rate * treePrediction(tree, row.x); });
+      }
+      return { type, task, trees, initial, rate };
+    }
+    return { type: "linear", task, linear: fitLinear(rows, count, task, lambda) };
+  }
+
+  function predictModel(model, x, task) {
+    if (model.type === "linear") {
+      const m = model.linear, z = m.b + x.map((v, i) => (v - m.mx[i]) / m.sx[i]).reduce((s, v, i) => s + v * m.w[i], 0);
+      return task === "regression" ? z * m.sy + m.my : 1 / (1 + Math.exp(-Math.max(-35, Math.min(35, z))));
+    }
+    if (model.type === "forest") {
+      const value = mean(model.trees.map(tree => treePrediction(tree, x)));
+      return task === "classification" ? Math.max(0, Math.min(1, value)) : value;
+    }
+    let score = model.initial;
+    model.trees.forEach(tree => { score += model.rate * treePrediction(tree, x); });
+    return task === "regression" ? score : 1 / (1 + Math.exp(-Math.max(-35, Math.min(35, score))));
+  }
+
+  function nodeImpurity(rows, task) {
+    if (!rows.length) return 0;
+    const centre = mean(rows.map(r => r.y));
+    if (task === "classification") return rows.length * centre * (1 - centre);
+    return rows.reduce((sum, row) => sum + Math.pow(row.y - centre, 2), 0);
+  }
+
+  function buildTree(rows, depth, maxDepth, featureCount, task, random, maxFeatures) {
+    const value = mean(rows.map(r => r.y));
+    if (depth >= maxDepth || rows.length < 8 || nodeImpurity(rows, task) < 1e-8) return { value };
+    const featureIds = shuffle(Array.from({ length: featureCount }, (_, i) => i), random).slice(0, Math.min(featureCount, maxFeatures));
+    const parentLoss = nodeImpurity(rows, task);
+    let best = null;
+    for (const feature of featureIds) {
+      const sorted = Array.from(new Set(rows.map(r => r.x[feature]))).sort((a, b) => a - b);
+      if (sorted.length < 2) continue;
+      const candidateIndexes = [];
+      const candidateCount = Math.min(8, sorted.length - 1);
+      for (let i = 1; i <= candidateCount; i++) {
+        const index = Math.max(1, Math.min(sorted.length - 1, Math.floor(i * sorted.length / (candidateCount + 1))));
+        candidateIndexes.push(index);
+      }
+      for (const index of new Set(candidateIndexes)) {
+        const threshold = (sorted[index - 1] + sorted[index]) / 2;
+        const left = [], right = [];
+        rows.forEach(row => (row.x[feature] <= threshold ? left : right).push(row));
+        if (left.length < 4 || right.length < 4) continue;
+        const loss = nodeImpurity(left, task) + nodeImpurity(right, task);
+        if (!best || loss < best.loss) best = { feature, threshold, left, right, loss };
+      }
+    }
+    if (!best || parentLoss - best.loss < 1e-7) return { value };
+    return {
+      feature: best.feature,
+      threshold: best.threshold,
+      left: buildTree(best.left, depth + 1, maxDepth, featureCount, task, random, maxFeatures),
+      right: buildTree(best.right, depth + 1, maxDepth, featureCount, task, random, maxFeatures)
+    };
+  }
+
+  function treePrediction(tree, features) {
+    let current = tree;
+    while (current && current.left && current.right) {
+      current = features[current.feature] <= current.threshold ? current.left : current.right;
+    }
+    return current ? current.value : 0;
+  }
+
   function pearson(a, b) {
     const pairs = a.map((v, i) => [v, b[i]]).filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
     if (pairs.length < 3) return 0;
@@ -195,7 +288,8 @@
     ];
     values.forEach(v => { const c = node("article", "metric-card"); append(c, "span", "", v[0]); append(c, "strong", "", v[1]); append(c, "small", "", v[2]); cards.append(c); });
     const baseline = append(parent, "section", "research-subcard");
-    append(baseline, "h4", "", "REGULARISED MODEL VS BASELINE");
+    append(baseline, "h4", "", "MODEL FAMILY VS SIMPLE BASELINE");
+    append(baseline, "p", "research-rank", "Selected model: " + ({ forest: "Random forest", boost: "Gradient boosting", linear: "Regularised linear / logistic" }[r.modelType] || r.modelType) + ".");
     const better = r.task === "regression" ? r.modelMetrics.main < r.baselineMetrics.main : r.modelMetrics.main > r.baselineMetrics.main;
     append(baseline, "p", "", "The selected model " + (better ? "outperformed" : "did not outperform") + " the fold-matched baseline on pooled out-of-fold predictions. This is evidence about this dataset and split strategy, not a future-performance guarantee.");
     append(baseline, "p", "research-rank", "Baseline score: " + (r.task === "regression" ? "RMSE " + r.baselineMetrics.rmse.toFixed(4) : "accuracy " + (r.baselineMetrics.accuracy * 100).toFixed(1) + "%"));
