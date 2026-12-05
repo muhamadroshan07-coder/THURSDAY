@@ -115,10 +115,15 @@ function build(){
   document.body.classList.remove("desktop-window-minimized");
   const restore=$("desktopDockRestore");if(restore)restore.hidden=true;
   if(view==="calendar"){closePanel();window.THURSDAY_CALENDAR?.openFullScreen?.();return;}
-  if(view==="home"){document.body.classList.remove("desktop-window-expanded");window.THURSDAY_CALENDAR?.exitFullScreen?.();closePanel();document.querySelector('[data-view="home"]')?.click();return;}
+  if(view==="home"||view==="conversation"||view==="systems"){
+   document.body.classList.remove("desktop-window-expanded");
+   window.THURSDAY_CALENDAR?.exitFullScreen?.();
+   closePanel();
+   document.querySelector('[data-view="'+view+'"]')?.click();
+   return;
+  }
   openPanel();
-  const tab=view==="conversation"?"assistant":view;
-  showTab(["assistant","study","creator","disk","hands","write","history"].includes(tab)?tab:"assistant");
+  showTab(["study","creator","disk","hands","write","history"].includes(view)?view:"assistant");
  };
  panel.querySelectorAll("[data-desktop-view]").forEach(button=>button.addEventListener("click",()=>activateDesktopView(button.dataset.desktopView)));
  $("desktopDock")?.querySelectorAll("[data-desktop-view]").forEach(button=>button.addEventListener("click",()=>{
