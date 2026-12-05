@@ -111,3 +111,19 @@ body.thursday-calendar-open .desktop-dock{opacity:.65}
  body.desktop-window-expanded #thursdayApp{width:calc(100vw - 8px);margin:4px auto 110px;display:block}
 }
 @media(prefers-reduced-motion:reduce){.desktop-dock-item,.desktop-window-light{transition:none!important}}
+
+/* Creator web asset search and import controls */
+.thursday-asset-import{display:grid;gap:8px;margin:12px 0;padding:12px;border:1px solid rgba(118,202,235,.18);border-radius:12px;background:linear-gradient(140deg,rgba(12,35,56,.64),rgba(5,17,31,.68))}
+.thursday-asset-import>label{font-size:8px;letter-spacing:1.2px;color:#a8dff5;font-weight:700}
+.thursday-asset-search-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}
+.thursday-asset-search-row input,.thursday-local-model-label+input{min-width:0;border:1px solid rgba(141,197,226,.22);border-radius:8px;padding:9px 10px;background:rgba(2,12,24,.72);color:#e5f5ff;font-size:10px}
+.thursday-asset-search-row button,.thursday-asset-result button{border:1px solid rgba(111,211,241,.35);border-radius:8px;padding:8px 11px;background:rgba(27,105,140,.3);color:#d8f5ff;font-size:8px;letter-spacing:.6px;cursor:pointer}
+.thursday-asset-search-row button:disabled,.thursday-asset-result button:disabled{opacity:.5;cursor:wait}
+.thursday-asset-results{display:grid;gap:8px;max-height:260px;overflow:auto;color:#9eb6c9;font-size:9px;line-height:1.5}
+.thursday-asset-result{display:grid;gap:6px;padding:10px;border:1px solid rgba(136,179,210,.14);border-radius:9px;background:rgba(8,20,35,.58)}
+.thursday-asset-result strong{color:#dceeff;font-size:10px}
+.thursday-asset-result p{margin:0;color:#91a9bd}
+.thursday-asset-result a{color:#8ddff3;font-size:8px;text-decoration:none;letter-spacing:.6px}
+.thursday-asset-result button{justify-self:start}
+.thursday-local-model-label{margin-top:4px}
+.thursday-asset-import>small{font-size:8px;color:#7893aa}
