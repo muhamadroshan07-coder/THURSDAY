@@ -340,12 +340,17 @@ function setStandby(message){
 function toggleComponentDrawer(force){
  const drawer=$("thursdayComponentDrawer"),button=$("thursdayOpenComponents");if(!drawer)return false;
  const open=typeof force==="boolean"?force:drawer.hidden;
+ const files=$("thursdayProjectList"),filesPanel=files?.closest(".ms-saved-projects");
  if(open){
-  const files=$("thursdayProjectList"),filesPanel=files?.closest(".ms-saved-projects");
+  drawer.dataset.projectListWasVisible=String(Boolean(filesPanel&&!filesPanel.hidden&&!files?.hidden));
   if(files)files.hidden=true;
   if(filesPanel)filesPanel.hidden=true;
+ }else if(drawer.dataset.projectListWasVisible==="true"){
+  if(filesPanel)filesPanel.hidden=false;
+  if(files)files.hidden=false;
  }
  drawer.hidden=!open;
+ if(!open)drawer.dataset.projectListWasVisible="false";
  if(button){button.setAttribute("aria-expanded",String(open));button.textContent=open?"CLOSE COMPONENTS":"＋ COMPONENTS";}
  return open;
 }
