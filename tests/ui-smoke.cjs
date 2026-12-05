@@ -60,7 +60,7 @@ let browser;
     "window.supabase = { createClient: () => ({",
     "auth: { getSession: async () => ({data:{session:{access_token:'test',user:{id:'test-user'}}},error:null}),",
     "signInAnonymously: async () => ({data:{session:{access_token:'test',user:{id:'test-user'}}},error:null}),",
-    "onAuthStateChange: () => ({data:{subscription:{unsubscribe(){}}})} },",
+    "onAuthStateChange: () => ({data:{subscription:{unsubscribe(){}}}}),",
     "functions: { invoke: async () => ({data:{ok:true,sessions:[],messages:[]},error:null}) },",
     "from: () => { const result={data:[],error:null}; let chain;",
     "chain=new Proxy({}, {get(_t,p){if(p==='then')return (resolve,reject)=>Promise.resolve(result).then(resolve,reject);",
