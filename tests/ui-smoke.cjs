@@ -60,7 +60,6 @@ let browser;
  assert.equal(cyberReview.exportDisabled,false,"Findings report should become exportable: "+JSON.stringify(cyberReview));
  assert.ok(cyberReview.source.includes("demo-secret-change-me"),"Safe demo should load locally");
  await page.evaluate(()=>window.THURSDAY_HANDS.showTab("assistant"));await page.waitForSelector('[data-hand-pane="assistant"]:not([hidden])',{timeout:15000});
- await page.evaluate(()=>window.THURSDAY_HANDS.showTab("assistant"));await page.waitForSelector('[data-hand-pane="assistant"]:not([hidden])',{timeout:15000});
  const runtime=await page.evaluate(()=>window.__thursdayRuntimeErrors||[]);assert.deepEqual([...errors,...runtime],[],"No uncaught runtime errors: "+JSON.stringify([...errors,...runtime]));
  await page.screenshot({path:"thursday-workspace-smoke.png",fullPage:true});await browser.close();browser=null;
  process.stdout.write("THURSDAY smoke tests passed: minimal orbital opening, no fake desktop shell, full-page Creator, on-demand component drawer, GLB import, Study, Disk and local Cyber Defence review.\n");
