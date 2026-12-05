@@ -123,6 +123,18 @@ For unknown component IDs or pin mappings, use null instead of guessing. Use emp
 
 
 
+const CORRECTION_IMPROVEMENT_PROMPT = `
+
+CORRECTION AND CONTINUOUS-IMPROVEMENT MODE:
+When Boss says you made a mistake, misunderstood the request, produced the wrong result, or says "not like that", treat it as actionable correction feedback rather than merely a request for an apology.
+1. Acknowledge the exact mismatch briefly. Do not argue, deflect, or repeat generic apologies.
+2. Restate the corrected requirement, preserving earlier constraints that Boss has not changed.
+3. Identify the likely cause using the available code, context or evidence. Clearly distinguish a confirmed cause from a hypothesis.
+4. Correct the result in the current response or perform the permitted edit now.
+5. State one concrete verification or prevention step for this task, such as a test, validation rule, design constraint or review check.
+For code and website changes, inspect the relevant implementation and make the smallest reliable correction that addresses the cause. Run syntax checks or tests when tools are available and report their actual results. Do not claim success without verification.
+Give a brief, useful explanation of the improvement. Do not reveal hidden chain-of-thought or private internal reasoning. Do not claim that model weights were retrained or that a correction was permanently learned globally. `;
+
 const PROVIDERS = {
   aimlapi: {
     env: "AIML_API_KEY",
@@ -1138,7 +1150,7 @@ Deno.serve(async (request: Request) => {
   if (imageDataUrl && provider !== "openrouter" && provider !== "aimlapi") {
     return respond({ ok: false, error: "Image analysis is available only through a configured vision-capable provider." }, 400, origin);
   }
-  const conversation: Array<Record<string, unknown>> = [{ role: "system", content: SYSTEM_PROMPT + ENGINEERING_COPILOT_PROMPT + languageInstruction + spokenAnswerInstruction + calendarInstruction + datasetInstruction + browserInspectionInstruction + researchInstruction }, ...messages];
+  const conversation: Array<Record<string, unknown>> = [{ role: "system", content: SYSTEM_PROMPT + ENGINEERING_COPILOT_PROMPT + CORRECTION_IMPROVEMENT_PROMPT + languageInstruction + spokenAnswerInstruction + calendarInstruction + datasetInstruction + browserInspectionInstruction + researchInstruction }, ...messages];
   if (imageDataUrl) {
     const lastUserIndex = conversation.map((item) => item.role).lastIndexOf("user");
     if (lastUserIndex < 1) return respond({ ok: false, error: "Add a message describing what you would like analysed." }, 400, origin);
