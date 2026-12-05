@@ -375,6 +375,10 @@
       $("conversationView").hidden = true;
       $("systemsView").hidden = true;
       document.body.dataset.primaryView="calendar";
+      if(document.body.dataset.desktopDockView!=="calendar"){
+        window.THURSDAY_PREVIOUS_DOCK_VIEW=document.body.dataset.desktopDockView||previousPrimaryView;
+        window.THURSDAY_SET_DESKTOP_DOCK_VIEW?.("calendar");
+      }
       document.querySelector(".context-rail")?.setAttribute("hidden","");
       document.querySelector(".main-view")?.classList.add("calendar-main-view");
       document.body.classList.add("thursday-calendar-open");
@@ -387,6 +391,7 @@
       $("conversationView").hidden = restored!=="conversation";
       $("systemsView").hidden = restored!=="systems";
       document.body.dataset.primaryView=restored;
+      window.THURSDAY_SET_DESKTOP_DOCK_VIEW?.(window.THURSDAY_PREVIOUS_DOCK_VIEW||restored);
       document.querySelector(".context-rail")?.removeAttribute("hidden","");
       document.querySelector(".main-view")?.classList.remove("calendar-main-view");
       document.body.classList.remove("thursday-calendar-open");
