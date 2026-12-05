@@ -1,9 +1,7 @@
-from collections import defaultdict, deque
 from pathlib import Path
 import os
-import time
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from fastapi.responses import HTMLResponse
@@ -50,31 +48,10 @@ app.add_middleware(
 
 client = ProviderClient()
 
-# A small in-memory safety limit. This resets when the local API restarts;
-# it is not a substitute for user authentication.
-RATE_LIMIT = 12
-RATE_WINDOW_SECONDS = 60
-request_times = defaultdict(deque)
-
-
 class ChatRequest(BaseModel):
     provider: str = Field(default="groq")
     messages: list[dict] = Field(min_length=1, max_length=60)
     model: str | None = None
-
-
-def enforce_rate_limit(request: Request) -> None:
-    ip = request.client.host if request.client else "unknown"
-    now = time.monotonic()
-    recent = request_times[ip]
-    while recent and now - recent[0] >= RATE_WINDOW_SECONDS:
-        recent.popleft()
-    if len(recent) >= RATE_LIMIT:
-        raise HTTPException(
-            status_code=429,
-            detail="Too many requests. Please wait one minute and try again.",
-        )
-    recent.append(now)
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -101,8 +78,7 @@ async def status():
 
 
 @app.post("/api/chat")
-async def chat(request: ChatRequest, http_request: Request):
-    enforce_rate_limit(http_request)
+async def chat(request: ChatRequest):
 
     if request.provider not in PROVIDERS:
         raise HTTPException(status_code=400, detail="Unsupported provider.")
