@@ -950,6 +950,8 @@ function shouldSearchImageReferences(command){
   || /\b(?:image|photo|picture)\s+(?:references?|results?)\b/i.test(text)
   || /\b(?:images?|photos?|pictures?)\s+(?:of|for)\b/i.test(text);
 }
+
+window.THURSDAY_REQUEST_ROUTING=Object.freeze({shouldAttachCalendarContext,shouldSearchImageReferences});
 async function getCalendarContext(){
   const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone||"Asia/Kolkata";
   let rawEvents=[];
