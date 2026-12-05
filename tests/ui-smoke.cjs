@@ -99,6 +99,11 @@ let browser;
   await page.waitForFunction(() => document.querySelector("#calendarView").hidden);
   assert.equal(await page.locator("#heroView").isVisible(),true,"Home should return after Calendar closes");
 
+  await page.locator('[data-desktop-view="study"]').click();
+  await page.waitForSelector('[data-hand-pane="study"]:not([hidden])',{timeout:15000});
+  await page.locator('[data-desktop-view="disk"]').click();
+  await page.waitForSelector('[data-hand-pane="disk"]:not([hidden])',{timeout:15000});
+
   await page.locator('[data-desktop-view="creator"]').click();
   await page.waitForSelector('[data-hand-pane="creator"]:not([hidden])',{timeout:15000});
   await page.waitForSelector("#thursdayAssetSearchButton",{state:"visible"});
