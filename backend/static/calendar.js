@@ -640,7 +640,12 @@
   window.THURSDAY_CALENDAR = {
     open:() => window.THURSDAY_CALENDAR?.openFullScreen?.(),
     openFullScreen:async() => {const ok=await showCalendar(true);if(ok){$("calendarView").classList.add("is-fullscreen");const exit=$("calendarExitFullscreen");if(exit)exit.hidden=false;}return !!ok;},
-    exitFullScreen:async() => { $("calendarView").classList.remove("is-fullscreen"); const exit=$("calendarExitFullscreen");if(exit)exit.hidden=true;await showCalendar(false);return true; },
+    exitFullScreen:async() => {
+      const view=$("calendarView"),exit=$("calendarExitFullscreen");
+      if(!view||view.hidden){view?.classList.remove("is-fullscreen");if(exit)exit.hidden=true;return true;}
+      view.classList.remove("is-fullscreen");if(exit)exit.hidden=true;
+      await showCalendar(false);return true;
+    },
     refresh:async() => {state.events=await CalendarStore.list();render();return state.events;},
     getEvents:() => sortedEvents(state.events).map(event=>({...event})),
     focusDate:(value) => {
