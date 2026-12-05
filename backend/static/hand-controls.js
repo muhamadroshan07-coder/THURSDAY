@@ -1309,6 +1309,55 @@ else if(type==="cube"||type==="sphere"||type==="cylinder"||type==="torus"||type=
  space.scene.add(g);space.parts.push(g);spaceParts=space.parts;if(creatorHologramEnabled)setPartHologram(g,true);selectPart(g);refreshPartCount();return g;
 }
 function addPart(type){if(!spaceReady){return initSpace().then(()=>makePart(type)).catch(e=>{setCreateStatus(e.message);return null;});}return makePart(type);}
+async function addGeneratedModel(spec){
+ if(!spaceReady)await initSpace();
+ if(!spec||typeof spec!=="object")throw new Error("The approved concept model is invalid.");
+ const primitives=Array.isArray(spec.primitives)?spec.primitives.slice(0,64):[];
+ if(!primitives.length)throw new Error("The approved concept model contains no visual parts.");
+ const T=space.THREE,g=new T.Group(),normalise=(value,fallback,min,max)=>{
+  const number=Number(value);return Number.isFinite(number)?Math.max(min,Math.min(max,number)):fallback;
+ };
+ const vector=(value,fallback,min,max)=>[0,1,2].map(i=>normalise(Array.isArray(value)?value[i]:undefined,fallback[i],min,max));
+ let highestY=.5,accepted=0;
+ primitives.forEach((item,index)=>{
+  if(!item||typeof item!=="object")return;
+  const shape=String(item.shape||"box").toLowerCase();
+  if(!["box","cylinder","sphere","torus","cone"].includes(shape))return;
+  const size=vector(item.size,[.5,.5,.5],.04,3.5);
+  const position=vector(item.position,[0,.5,0],-3,3);
+  const rotation=vector(item.rotation,[0,0,0],-6.28,6.28);
+  const colorText=String(item.color||"70dff5").replace(/^#/,"");
+  const color=/^[0-9a-f]{6}$/i.test(colorText)?Number.parseInt(colorText,16):0x70dff5;
+  const material=new T.MeshStandardMaterial({color,metalness:.64,roughness:.3,emissive:color,emissiveIntensity:.14});
+  let geometry;
+  if(shape==="box")geometry=new T.BoxGeometry(size[0],size[1],size[2]);
+  else if(shape==="cylinder")geometry=new T.CylinderGeometry(size[0],size[1],size[2],24);
+  else if(shape==="sphere")geometry=new T.SphereGeometry(size[0],24,16);
+  else if(shape==="torus")geometry=new T.TorusGeometry(size[0],Math.min(size[1],size[0]*.4),12,32);
+  else geometry=new T.ConeGeometry(size[0],size[1],24);
+  const mesh=new T.Mesh(geometry,material);
+  mesh.position.set(position[0],position[1],position[2]);
+  mesh.rotation.set(rotation[0],rotation[1],rotation[2]);
+  mesh.name=String(item.name||shape+" "+(index+1)).slice(0,70);
+  g.add(mesh);highestY=Math.max(highestY,position[1]+size[1]);accepted++;
+ });
+ if(!accepted)throw new Error("No supported geometric primitives were found in that concept model.");
+ const title=String(spec.name||"USER-DIRECTED CONCEPT MODEL").slice(0,80);
+ const label=createLabel(T,title);label.position.set(0,highestY+.36,0);label.scale.set(2.8,.48,1);g.add(label);
+ g.userData.kind="generated-assembly";g.userData.label=title;
+ g.userData.description=String(spec.description||"AI-proposed educational visual approximation; user-approved before insertion.").slice(0,400);
+ g.userData.generatedSpec={name:title,description:g.userData.description,primitives:primitives.slice(0,64).map(item=>({
+  shape:String(item.shape||"box"),name:String(item.name||"").slice(0,70),size:Array.isArray(item.size)?item.size.slice(0,3):[.5,.5,.5],
+  position:Array.isArray(item.position)?item.position.slice(0,3):[0,.5,0],rotation:Array.isArray(item.rotation)?item.rotation.slice(0,3):[0,0,0],
+  color:String(item.color||"70dff5").slice(0,12)
+ }))};
+ g.userData.id="part-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
+ g.position.set((space.parts.length%3-1)*1.8,.04,Math.floor(space.parts.length/3)%2===0?-.75:.8);
+ space.scene.add(g);space.parts.push(g);spaceParts=space.parts;
+ if(creatorHologramEnabled)setPartHologram(g,true);
+ selectPart(g);refreshPartCount();return g;
+}
+
 async function addPartAt(type,x,y){const part=await addPart(type);if(!part||!spaceReady)return;const p=pointerToBoard(x,y);if(p){part.position.x=clamp(p.x,-3,3);part.position.z=clamp(p.z,-1.55,1.55);selectPart(part);}setCreateStatus("PLACED "+String(type).toUpperCase()+" ON THE WORKBENCH");}
 
 
@@ -1517,7 +1566,7 @@ function spacePointerUp(){spaceDrag=false;spacePointer=null;}
 function spaceHandDown(x,y){spacePointerDown(x,y);}
 function spaceHandMove(x,y){spacePointerMove(x,y);}
 function spaceHandUp(){spacePointerUp();}
-function serialiseProject(){return {kind:"thursday-create-space-v1",title:$("thursdayProjectTitle").value.trim()||"Untitled prototype",components:space.parts.map(p=>({type:p.userData.kind,id:p.userData.id,imageUrl:p.userData.imageUrl||null,description:p.userData.description||null,sourceUrl:p.userData.sourceUrl||null,modelUrl:p.userData.modelUrl||null,label:p.userData.label||null,wireFromId:p.userData.wireFromId||null,wireToId:p.userData.wireToId||null,position:{x:p.position.x,y:p.position.y,z:p.position.z},rotation:{x:p.rotation.x,y:p.rotation.y,z:p.rotation.z},scale:{x:p.scale.x,y:p.scale.y,z:p.scale.z}})),updatedAt:new Date().toISOString()};}
+function serialiseProject(){return {kind:"thursday-create-space-v1",title:$("thursdayProjectTitle").value.trim()||"Untitled prototype",components:space.parts.map(p=>({type:p.userData.kind,id:p.userData.id,generatedSpec:p.userData.generatedSpec||null,imageUrl:p.userData.imageUrl||null,description:p.userData.description||null,sourceUrl:p.userData.sourceUrl||null,modelUrl:p.userData.modelUrl||null,label:p.userData.label||null,wireFromId:p.userData.wireFromId||null,wireToId:p.userData.wireToId||null,position:{x:p.position.x,y:p.position.y,z:p.position.z},rotation:{x:p.rotation.x,y:p.rotation.y,z:p.rotation.z},scale:{x:p.scale.x,y:p.scale.y,z:p.scale.z}})),updatedAt:new Date().toISOString()};}
 async function saveProject(){
  try{if(!spaceReady)await initSpace();const payload=serialiseProject(),key=PROJECT_PREFIX+slug(payload.title)+"-"+(payload.components.length?"active":"empty");
   await saveWorkspaceRecord(key,payload);setCreateStatus("SAVED TO SUPABASE · "+payload.components.length+" COMPONENTS");
@@ -1539,7 +1588,7 @@ async function restoreProject(payload){
  if(!spaceReady||payload?.kind!=="thursday-create-space-v1")return;
  space.parts.forEach(p=>space.scene.remove(p));space.parts=[];space.selected=null;
  $("thursdayProjectTitle").value=payload.title||"Untitled prototype";
- for(const item of (payload.components||[])){if(item.type==="wire")continue;let p=null;if(item.type==="image-reference"&&item.imageUrl)p=await addVisualReference({url:item.imageUrl,description:item.description,sourceUrl:item.sourceUrl},space.parts.length);else if(item.type==="imported-glb"&&item.modelUrl){try{p=await importRemoteGlb(item.modelUrl,item.label||item.description||"Imported GLB",item.sourceUrl);}catch(error){setCreateStatus("COULD NOT RESTORE "+(item.label||"3D MODEL")+" · "+(error.message||"CHECK SOURCE"));}}else if(item.type!=="imported-glb")p=makePart(item.type);if(!p)continue;p.userData.id=item.id||p.userData.id;if(item.position)p.position.set(item.position.x,item.position.y,item.position.z);if(item.rotation)p.rotation.set(item.rotation.x,item.rotation.y,item.rotation.z);if(item.scale)p.scale.set(item.scale.x,item.scale.y,item.scale.z);}
+ for(const item of (payload.components||[])){if(item.type==="wire")continue;let p=null;if(item.type==="image-reference"&&item.imageUrl)p=await addVisualReference({url:item.imageUrl,description:item.description,sourceUrl:item.sourceUrl},space.parts.length);else if(item.type==="imported-glb"&&item.modelUrl){try{p=await importRemoteGlb(item.modelUrl,item.label||item.description||"Imported GLB",item.sourceUrl);}catch(error){setCreateStatus("COULD NOT RESTORE "+(item.label||"3D MODEL")+" · "+(error.message||"CHECK SOURCE"));}}else if(item.type==="generated-assembly"&&item.generatedSpec){try{p=await addGeneratedModel(item.generatedSpec);}catch(error){setCreateStatus("COULD NOT RESTORE "+(item.label||"CONCEPT MODEL")+" · "+(error.message||"CHECK MODEL"));}}else if(item.type!=="imported-glb")p=makePart(item.type);if(!p)continue;p.userData.id=item.id||p.userData.id;if(item.position)p.position.set(item.position.x,item.position.y,item.position.z);if(item.rotation)p.rotation.set(item.rotation.x,item.rotation.y,item.rotation.z);if(item.scale)p.scale.set(item.scale.x,item.scale.y,item.scale.z);}
  for(const item of (payload.components||[])){if(item.type==="wire"){const from=space.parts.find(p=>p.userData.id===item.wireFromId),to=space.parts.find(p=>p.userData.id===item.wireToId);if(from&&to)connectComponents(from,to,{id:item.id});}}
  selectPart(null);refreshPartCount();setCreateStatus("PROJECT LOADED FROM SUPABASE");
 }
@@ -1609,7 +1658,7 @@ function arrangeVehicleConcept(){
  if(creatorHologramEnabled)parts.forEach(part=>setPartHologram(part,true));
  return {ok:true,arranged,message:"Placed "+arranged+" selected visual models in a conceptual vehicle layout. This is not a measured physical-fit result."};
 }
-build();installHotkeys();window.THURSDAY_HANDS={handleVoiceCommand,appendAssistantReply,open:openPanel,close:closePanel,showTab,stopCamera,stopVoice,saveProject,syncVoiceUi,showVisualSearchResults,getStudyContext,showEngineeringPlan,toggleComponentDrawer,addEngineeringPlanToWorkbench,addPart,toggleWebsiteFullscreen,getSceneInventory,setHologramMode,arrangeVehicleConcept};syncVoiceUi();
+build();installHotkeys();window.THURSDAY_HANDS={handleVoiceCommand,appendAssistantReply,open:openPanel,close:closePanel,showTab,stopCamera,stopVoice,saveProject,syncVoiceUi,showVisualSearchResults,getStudyContext,showEngineeringPlan,toggleComponentDrawer,addEngineeringPlanToWorkbench,addPart,addGeneratedModel,toggleWebsiteFullscreen,getSceneInventory,setHologramMode,arrangeVehicleConcept};syncVoiceUi();
 // Try to start the microphone on page entry. Browsers that require a manual gesture keep a fallback button.
 // Voice starts only after the user activates the floating globe or microphone.
 window.addEventListener("thursday:unlocked",()=>loadWriting());
