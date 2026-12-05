@@ -111,14 +111,19 @@ function build(){
  desktopMin?.addEventListener("click",()=>{document.body.classList.add("desktop-window-minimized");$("desktopDockRestore")?.removeAttribute("hidden");});
  desktopMax?.addEventListener("click",()=>document.body.classList.toggle("desktop-window-expanded"));
  $("desktopDockRestore")?.addEventListener("click",()=>{document.body.classList.remove("desktop-window-minimized");$("desktopDockRestore").hidden=true;});
- panel.querySelectorAll("[data-desktop-view]").forEach(button=>button.addEventListener("click",()=>{
-  document.body.classList.remove("desktop-window-minimized");const view=button.dataset.desktopView;
-  if(view==="calendar"){window.THURSDAY_CALENDAR?.openFullScreen?.();return;}
-  if(view==="home"){window.THURSDAY_CALENDAR?.exitFullScreen?.();closePanel();document.querySelector('[data-view="home"]')?.click();return;}
-  openPanel();showTab(view==="conversation"?"assistant":view);
- }));
+ const activateDesktopView=view=>{
+  document.body.classList.remove("desktop-window-minimized");
+  const restore=$("desktopDockRestore");if(restore)restore.hidden=true;
+  if(view==="calendar"){closePanel();window.THURSDAY_CALENDAR?.openFullScreen?.();return;}
+  if(view==="home"){document.body.classList.remove("desktop-window-expanded");window.THURSDAY_CALENDAR?.exitFullScreen?.();closePanel();document.querySelector('[data-view="home"]')?.click();return;}
+  openPanel();
+  const tab=view==="conversation"?"assistant":view;
+  showTab(["assistant","study","creator","disk","hands","write","history"].includes(tab)?tab:"assistant");
+ };
+ panel.querySelectorAll("[data-desktop-view]").forEach(button=>button.addEventListener("click",()=>activateDesktopView(button.dataset.desktopView)));
  $("desktopDock")?.querySelectorAll("[data-desktop-view]").forEach(button=>button.addEventListener("click",()=>{
   $("desktopDock").querySelectorAll("[data-desktop-view]").forEach(item=>item.classList.toggle("active",item===button));
+  activateDesktopView(button.dataset.desktopView);
  }));
  const updateDesktopClock=()=>{const el=$("desktopWindowClock");if(el)el.textContent=new Intl.DateTimeFormat("en-GB",{hour:"2-digit",minute:"2-digit"}).format(new Date());};
  updateDesktopClock();window.setInterval(updateDesktopClock,30000);
