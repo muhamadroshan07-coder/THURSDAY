@@ -118,7 +118,7 @@ function build(){
  $("thursdayOpenComponents").addEventListener("click",()=>toggleComponentDrawer());
  $("thursdayComponentDrawerClose").addEventListener("click",()=>toggleComponentDrawer(false));
  $("thursdayDeletePart").addEventListener("click",removeSelectedPart);
- $("thursdayWireMode").addEventListener("click",toggleWireMode);
+ $("thursdayWireMode")?.addEventListener("click",toggleWireMode);
  $("thursdayCreatorFullscreen").addEventListener("click",toggleCreatorFullscreen);
  $("thursdayDiskFullscreen")?.addEventListener("click",toggleWebsiteFullscreen);
  $("thursdayDiskImageSearchButton")?.addEventListener("click",searchDiskImages);
