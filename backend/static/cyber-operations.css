@@ -1,0 +1,38 @@
+/* Network and firewall centre. */
+.thursday-network-centre{display:flex;flex-direction:column;gap:16px;padding:clamp(16px,2vw,26px);border:1px solid rgba(217,117,165,.29);border-radius:16px;background:linear-gradient(150deg,rgba(44,20,39,.78),rgba(7,17,28,.96));}
+.thursday-network-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
+.thursday-network-heading h3{margin:7px 0;color:#f1c4d9;font:600 clamp(18px,2vw,24px) "Space Grotesk",sans-serif;letter-spacing:-.5px}
+.thursday-network-heading p{max-width:760px;margin:0;color:#a8bac8;font-size:12px;line-height:1.7}
+.thursday-network-badge{flex:0 0 auto;padding:7px 10px;border:1px solid rgba(223,147,183,.32);border-radius:20px;color:#f1b6d1;font-size:9px;letter-spacing:1px}
+.thursday-network-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.thursday-network-card{min-width:0;padding:13px;border:1px solid rgba(145,166,190,.19);border-radius:11px;background:rgba(7,15,25,.78)}
+.thursday-network-card small,.thursday-network-card strong,.thursday-network-card span{display:block}
+.thursday-network-card small{color:#8fa4b7;font-size:9px;letter-spacing:1px}
+.thursday-network-card strong{margin:8px 0 5px;color:#e4edf4;font:600 15px "Space Grotesk";overflow-wrap:anywhere}
+.thursday-network-card strong[data-state="ok"]{color:#9ae5c8}
+.thursday-network-card strong[data-state="warn"]{color:#e7c18a}
+.thursday-network-card span{color:#879db0;font-size:10px;line-height:1.5}
+.thursday-network-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.thursday-network-primary{min-height:39px;padding:10px 15px;border:1px solid rgba(236,155,190,.44);border-radius:8px;background:rgba(185,76,131,.18);color:#ffd1e4;font-size:10px;font-weight:700;letter-spacing:.8px}
+.thursday-network-primary:hover{background:rgba(185,76,131,.3)}
+.thursday-network-status{color:#9fb4c4;font-size:11px;line-height:1.5}
+.thursday-network-status[data-state="ok"]{color:#9ae5c8}
+.thursday-network-subcard{padding:15px;border:1px solid rgba(145,166,190,.2);border-radius:12px;background:rgba(7,15,25,.72)}
+.thursday-network-subcard h4{margin:0 0 9px;color:#f1b9d3;font:700 10px "Space Grotesk";letter-spacing:1.1px}
+.thursday-network-subcard>p{margin:6px 0 12px;color:#a5b6c4;font-size:11px;line-height:1.65}
+.thursday-network-origin-list{display:flex;gap:7px;flex-wrap:wrap}
+.thursday-network-origin{max-width:100%;padding:6px 8px;border:1px solid rgba(112,171,188,.22);border-radius:7px;background:rgba(25,63,78,.15);color:#b4dce6;font:10px ui-monospace,monospace;overflow-wrap:anywhere}
+.thursday-network-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.thursday-network-check{display:flex;flex-direction:column;gap:5px;padding:10px;border:1px solid rgba(145,166,190,.13);border-radius:8px;background:rgba(13,27,39,.55)}
+.thursday-network-check strong{color:#e3c3d4;font-size:11px}
+.thursday-network-check span{color:#a3b3c1;font-size:10px;line-height:1.55}
+.thursday-wifi-recovery{border-color:rgba(230,174,115,.32)}
+.thursday-wifi-steps{display:grid;gap:9px;padding-left:21px;color:#d2dce5;font-size:11px;line-height:1.65}
+.thursday-wifi-steps li::marker{color:#e8b9d0;font-weight:700}
+.thursday-network-note{padding:10px;border-radius:8px;background:rgba(219,170,104,.08);color:#e5c69b!important}
+.thursday-router-checklist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.thursday-router-item{display:flex;align-items:flex-start;gap:9px;padding:10px;border:1px solid rgba(145,166,190,.14);border-radius:8px;color:#b9c7d3;font-size:10px;line-height:1.55;cursor:pointer}
+.thursday-router-item input{flex:0 0 auto;width:15px;height:15px;margin:1px 0 0;accent-color:#d986ae}
+.thursday-network-disclaimer{margin:0;color:#e3bd96;font-size:10px;line-height:1.65}
+@media(max-width:880px){.thursday-network-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.thursday-network-centre{padding:13px}.thursday-network-heading{flex-direction:column}.thursday-network-checks,.thursday-router-checklist{grid-template-columns:minmax(0,1fr)}.thursday-network-card strong{font-size:13px}}
