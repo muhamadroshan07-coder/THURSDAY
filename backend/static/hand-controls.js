@@ -94,6 +94,7 @@ function build(){
  $("thursdaySideForm").addEventListener("submit",submitSideMessage);
  panel.querySelectorAll("[data-hand-tab]").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.handTab)));
  panel.querySelector(".thursday-create-palette")?.addEventListener("click",event=>{const button=event.target.closest("[data-add-part]");if(button)addPart(button.dataset.addPart);});
+ panel.querySelector("#thursdayComponentResults")?.addEventListener("click",event=>{const button=event.target.closest("[data-add-part]");if(button)addPart(button.dataset.addPart);});
  const componentSearch=$("thursdayComponentSearch");if(componentSearch)componentSearch.addEventListener("input",()=>renderComponentCatalog(componentSearch.value));renderComponentCatalog("");
  installPanelPointerDrag();installWritingPointer();startStarfield();startOrbRenderer();
 }
@@ -282,6 +283,7 @@ async function handleVoiceCommand(value){
  if(/^(?:clear|erase)\s+(?:the\s+)?(?:handwriting|whiteboard|canvas|drawing)$/.test(clean)){clearWriting();return "The handwriting canvas is clear.";}
  if(/^(?:save)\s+(?:the\s+)?(?:handwriting|whiteboard|canvas|drawing)$/.test(clean)){saveWriting();return "Saving your handwriting to Supabase.";}
  if(/^save\s+(?:this\s+)?(?:project|design)$/.test(clean)){saveProject();return "Saving your Create Space project to Supabase.";}
+ if(/^(?:bring|show|open|load|display|list|browse|search)\\s+(?:me\\s+)?(?:all\\s+)?(?:the\\s+)?(?:electronic|electronics|electrical)?\\s*(?:components|parts|component library|electronics library|arduino parts)$/i.test(clean)||/^(?:bring|show|open)\\s+(?:the\\s+)?electronics lab$/i.test(clean)){openPanel();showTab("creator");renderComponentCatalog("");setCreateStatus("COMPONENT LIBRARY READY · SEARCH OR SELECT A PART");return "Opening the electronics component library. You can search boards, sensors, resistors, capacitors, displays, motors, power modules and more.";}
  const component=detectComponentRequest(clean);if(component){openPanel();showTab("creator");try{const part=await addPart(component.type);if(!part)return "I could not add "+component.label+" because the 3D workbench did not finish loading.";setCreateStatus("ADDED "+component.label+" · "+space.parts.length+" COMPONENTS");return "Added "+component.label+" to your Creator workbench.";}catch(error){setCreateStatus("ADD FAILED · "+(error.message||"TRY AGAIN"));return "I could not add "+component.label+". "+(error.message||"The workbench needs to be retried.");}}
  if(/^(?:open|show)\s+(?:the\s+)?study(?:\s+mode)?$/.test(clean)){openPanel();showTab("study");return "Opening Study Mode and your lesson tracker.";}
  if(/^(?:(?:open|show|view|go to)\s+)?(?:the\s+)?(?:calendar|my calendar|full calendar)$/.test(clean)){closePanel();await window.THURSDAY_CALENDAR?.openFullScreen?.();return "Opening your full calendar.";}
@@ -773,7 +775,7 @@ function makePart(type){
  const label=createLabel(T,"CAR MODEL · CHASSIS / BODY / CABIN / WHEELS");label.position.set(0,2.02,0);label.scale.set(2.7,.42,1);g.add(label);g.userData.subparts=["Chassis","Body shell","Cabin","Windscreen","Rear window","Side windows","Tyres / wheels","Wheel hubs","Headlights","Bumpers"];
 }else if(type==="cube"||type==="sphere"||type==="cylinder"||type==="torus"||type==="cone"){let geo;if(type==="cube")geo=new T.BoxGeometry(.9,.9,.9);else if(type==="sphere")geo=new T.SphereGeometry(.52,32,24);else if(type==="cylinder")geo=new T.CylinderGeometry(.45,.45,.9,32);else if(type==="cone")geo=new T.ConeGeometry(.58,1.35,48,1,false);else geo=new T.TorusGeometry(.42,.13,16,48);const shape=new T.Mesh(geo,m.glow);shape.position.y=type==="cone"?.91:.72;g.add(shape);}
  else {box(1.2,.12,1,m.board,0,.27,0);box(.5,.2,.5,m.chip,0,.42,0);}
- const label=createLabel(T,type==="mcu"?"MICROCONTROLLER":type==="oled"?"OLED DISPLAY":type,g);label.position.set(0,1.25,0);g.add(label);
+ const catalogEntry=COMPONENT_CATALOG.find(item=>item[0]===type);const partLabel=catalogEntry?.[1]||(type==="mcu"?"MICROCONTROLLER":type==="oled"?"OLED DISPLAY":String(type).replace(/-/g," ").toUpperCase());const label=createLabel(T,partLabel,g);label.position.set(0,1.25,0);g.add(label);
  g.userData.kind=type;g.userData.id="part-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
  g.position.set((space.parts.length%3-1)*1.8,.04,Math.floor(space.parts.length/3)%2===0?-.75:.8);
  space.scene.add(g);space.parts.push(g);spaceParts=space.parts;selectPart(g);refreshPartCount();return g;
