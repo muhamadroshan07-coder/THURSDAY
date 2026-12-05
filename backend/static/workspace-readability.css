@@ -276,3 +276,32 @@ body.jarvis-hud-active .thursday-disk-preview{padding:17px!important;line-height
 @media(prefers-reduced-motion:reduce){
   .thursday-hand-pane,.calendar-view{scroll-behavior:auto!important;animation:none!important}
 }
+
+/* Match the panel-owned fullscreen state introduced by the newer Disk workspace. */
+.thursday-hand-panel.thursday-fullscreen-workspace .thursday-hand-pane:not([hidden]){
+  display:flex!important;
+  flex:1 1 auto!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  gap:20px!important;
+  min-width:0!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:auto!important;
+  padding:clamp(20px,2.4vw,38px)!important;
+}
+.thursday-hand-panel.thursday-fullscreen-workspace .thursday-hand-pane:not([hidden])>*{
+  min-width:0!important;
+  max-width:100%!important;
+}
+.thursday-hand-panel.thursday-fullscreen-workspace .thursday-disk-pane,
+.thursday-hand-panel.thursday-fullscreen-workspace .thursday-create-pane{
+  overflow:hidden!important;
+}
+.thursday-hand-panel.thursday-fullscreen-workspace .thursday-create-pane{gap:16px!important}
+.thursday-hand-panel.thursday-fullscreen-workspace .thursday-disk-pane{gap:12px!important}
+.thursday-hand-panel.thursday-fullscreen-workspace .thursday-hand-tabs{gap:8px!important}
+.thursday-hand-panel.thursday-fullscreen-workspace .thursday-hand-tabs button{
+  min-height:39px!important;padding:10px 14px!important;font-size:9px!important;letter-spacing:.45px!important;
+}
