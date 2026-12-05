@@ -63,5 +63,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: thursday-desktop-smoke-preview
-          path: thursday-desktop-smoke.png
+          path: |
+            thursday-desktop-smoke.png
+            thursday-desktop-initial-state.png
           if-no-files-found: ignore
