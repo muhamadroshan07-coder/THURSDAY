@@ -426,6 +426,8 @@ function initChatImageAttachment(){const input=$("chatImageInput"),clear=$("clea
 
 function setState(state,label){
   document.body.dataset.state=state;
+  // The central orb follows the same live state as the conversation engine.
+  window.dispatchEvent(new CustomEvent("thursday:assistant-state",{detail:{state,label:label||state.toUpperCase()}}));
   if($("coreState"))$("coreState").textContent=label||state.toUpperCase();
   if($("orbStateLabel"))$("orbStateLabel").textContent=(label||state).toUpperCase();
 }
@@ -1389,9 +1391,12 @@ if(SpeechRecognition){
     recognitionStarting=false;notifyThursdayVoiceState();
     listening=true;$("micButton").classList.add("listening","session-active");
     updateVoiceTranscript("","LISTENING");
-    $("micButton").setAttribute("aria-pressed","true");$("voiceState").textContent="LISTENING";
-    $("micHint").textContent="LISTENING · SPEAK NATURALLY · THURSDAY WILL REPLY";
-    $("voiceWave").classList.add("active");setState("listening","LISTENING");
+    $("micButton").setAttribute("aria-pressed","true");
+    const assistantIsSpeaking=Boolean(window.speechSynthesis?.speaking);
+    $("voiceState").textContent=assistantIsSpeaking?"SPEAKING":"LISTENING";
+    $("micHint").textContent=assistantIsSpeaking?"THURSDAY IS SPEAKING · YOU CAN INTERRUPT":"LISTENING · SPEAK NATURALLY · THURSDAY WILL REPLY";
+    $("voiceWave").classList.add("active");
+    setState(assistantIsSpeaking?"speaking":"listening",assistantIsSpeaking?"SPEAKING":"LISTENING");
   };
   recognition.onresult=event=>{
     let finalText="",interim="";
