@@ -56,9 +56,11 @@
     const foldWrap = append(controls, "label", "field-label", "CROSS-VALIDATION FOLDS");
     const folds = append(foldWrap, "select", "studio-select"); folds.id = "mlResearchFolds";
     option(folds, "3", "3 folds"); option(folds, "5", "5 folds", true); option(folds, "10", "10 folds");
-    const regWrap = append(controls, "label", "field-label", "L2 REGULARISATION");
+    const regWrap = append(controls, "label", "field-label", "LINEAR-MODEL L2 ONLY");
     const lambda = append(regWrap, "select", "studio-select"); lambda.id = "mlResearchLambda";
     option(lambda, "0", "None"); option(lambda, "0.01", "0.01 · light"); option(lambda, "0.1", "0.1 · balanced", true); option(lambda, "1", "1.0 · strong");
+    lambda.disabled = true;
+    modelSelect.addEventListener("change", () => { lambda.disabled = modelSelect.value !== "linear"; });
     const run = append(controls, "button", "primary-button", "RUN RESEARCH VALIDATION ↗"); run.id = "mlResearchRun";
     const status = append(lab.panel, "p", "status-line", "Load a CSV, select the target and features, then run the protocol.");
     status.id = "mlResearchStatus"; status.setAttribute("role", "status");
