@@ -73,7 +73,7 @@ function buildMarkup(){
  '<div class="cc-results" id="ccResults"><div class="cc-empty"><div><strong>READY WHEN YOU ARE</strong>Describe your idea or add components to Creator, then request an analysis. THURSDAY separates known facts, assumptions, unknowns and engineering dependencies.</div></div></div>' +
  '<footer class="cc-footer"><p class="cc-help">Educational concept review only · No roadworthiness, physical-fit or safety certification.</p><button type="button" class="cc-primary" id="ccAddApproved" disabled>ADD CHECKED ITEMS TO 3D SCENE</button></footer></section>' +
  '</div></div></section>');
- panel=document.getElementById(ROOT);wireEvents();refreshInventory();
+ panel=document.getElementById(ROOT);wire();refreshInventory();
  window.THURSDAY_CREATOR_COPILOT={open:show,close,analyseIdea:()=>run("ANALYSE_MY_IDEA"),analyseAssembly:()=>run("CHECK_CURRENT_ASSEMBLY"),refreshInventory};
 }
 function api(){if(!window.THURSDAY_HANDS)throw new Error("Creator's 3D workbench is not ready. Reopen Creator and try again.");return window.THURSDAY_HANDS;}
