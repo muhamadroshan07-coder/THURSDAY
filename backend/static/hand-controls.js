@@ -990,9 +990,18 @@ async function addVisualReference(item,index=0){
  const T=space.THREE,g=new T.Group();
  const frameMat=new T.MeshBasicMaterial({color:0x4bdfff,transparent:true,opacity:.9});
  const glowMat=new T.MeshBasicMaterial({color:0x42cfff,transparent:true,opacity:.14,side:T.DoubleSide,depthWrite:false});
- const loader=new T.TextureLoader();loader.setCrossOrigin("anonymous");
- let texture=null;
- try{texture=await new Promise((resolve,reject)=>loader.load(item.url,resolve,undefined,reject));}catch(_){texture=null;}
+ const loader=new T.TextureLoader();
+ let texture=null,textureObjectUrl="";
+ try{
+  const {url:base,key}=getSupabaseFunctionAuth(),client=window.THURSDAY_SUPABASE_CLIENT;
+  const {data,error}=await client.auth.getSession();if(error)throw error;
+  const token=data.session?.access_token;if(!token)throw new Error("Unlock your THURSDAY session to import web images.");
+  const response=await fetch(base.replace(/\/$/,"")+"/functions/v1/asset-proxy",{method:"POST",headers:{"Content-Type":"application/json","apikey":key,"Authorization":"Bearer "+token},body:JSON.stringify({url:item.url,kind:"image"})});
+  if(!response.ok){const payload=await response.json().catch(()=>({}));throw new Error(payload.error||"Image proxy rejected this host.");}
+  textureObjectUrl=URL.createObjectURL(await response.blob());
+  texture=await new Promise((resolve,reject)=>loader.load(textureObjectUrl,resolve,undefined,reject));
+  URL.revokeObjectURL(textureObjectUrl);textureObjectUrl="";
+ }catch(_){if(textureObjectUrl)URL.revokeObjectURL(textureObjectUrl);texture=null;}
  const fallbackCanvas=document.createElement("canvas");fallbackCanvas.width=512;fallbackCanvas.height=320;
  const ctx=fallbackCanvas.getContext("2d");
  const gradient=ctx.createLinearGradient(0,0,512,320);gradient.addColorStop(0,"#0b5270");gradient.addColorStop(.55,"#071c35");gradient.addColorStop(1,"#03101d");
