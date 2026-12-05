@@ -305,3 +305,13 @@ body.jarvis-hud-active .thursday-disk-preview{padding:17px!important;line-height
 .thursday-hand-panel.thursday-fullscreen-workspace .thursday-hand-tabs button{
   min-height:39px!important;padding:10px 14px!important;font-size:9px!important;letter-spacing:.45px!important;
 }
+
+/* Disk is a dense two-pane tool: preserve its compact controls so the browser fills the viewport. */
+.thursday-hand-panel.thursday-fullscreen-workspace .thursday-disk-pane{
+  gap:8px!important;
+  padding:10px!important;
+}
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-disk-pane{
+  gap:8px!important;
+  padding:10px!important;
+}
