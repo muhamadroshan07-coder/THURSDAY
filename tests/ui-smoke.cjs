@@ -111,7 +111,7 @@ let browser;
  await page.evaluate(()=>window.THURSDAY_HANDS.showTab("creator"));
  await page.waitForSelector('[data-hand-pane="creator"]:not([hidden])',{timeout:15000});
  await page.waitForFunction(()=>window.THURSDAY_HANDS&&document.querySelector("#thursdayCreateStatus"));
- await page.waitForSelector("#thursdayMechanicalLab",{timeout:15000});
+ await page.waitForSelector("#thursdayMechanicalLab",{state:"attached",timeout:15000});
  const creatorFullscreen=await page.evaluate(()=>{const p=document.querySelector("#thursdayHandPanel"),r=p.getBoundingClientRect(),pane=document.querySelector('[data-hand-pane="creator"]'),pr=pane.getBoundingClientRect(),stage=document.querySelector(".thursday-create-stage").getBoundingClientRect(),lab=document.querySelector("#thursdayMechanicalLab").getBoundingClientRect();return {panel:{left:r.left,top:r.top,width:r.width,height:r.height,position:getComputedStyle(p).position},pane:{width:pr.width,height:pr.height,display:getComputedStyle(pane).display},stage:{width:stage.width,height:stage.height},lab:{width:lab.width,height:lab.height},panelClass:p.classList.contains("thursday-fullscreen-workspace"),categoryTabs:document.querySelectorAll("[data-mech-category]").length};});
  console.log("THURSDAY Creator full-screen diagnostics "+JSON.stringify(creatorFullscreen));
  assert.equal(creatorFullscreen.panel.position,"fixed","Creator panel should be viewport-fixed");
