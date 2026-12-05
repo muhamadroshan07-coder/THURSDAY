@@ -29,6 +29,7 @@ jobs:
           node --check backend/static/hand-controls.js
           node --check backend/static/jarvis-interface.js
           node --check backend/static/engineering-studio.js
+          node --check backend/static/creator-mechanical-lab.js
           node --check backend/static/technical-studio.js
           node --check backend/static/sonar-interface.js
           python -m compileall -q backend
