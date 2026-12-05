@@ -50,6 +50,7 @@ function build(){
  const voiceCaption=document.createElement("div");voiceCaption.id="thursdayVoiceCaption";voiceCaption.className="thursday-voice-caption";voiceCaption.hidden=true;voiceCaption.setAttribute("role","status");voiceCaption.setAttribute("aria-live","polite");
  panel.append(voiceCaption);
  const cursor=document.createElement("div");cursor.id="thursdayHandCursor";cursor.className="thursday-hand-cursor";
+ standby.hidden=true;
  document.body.append(standby,panel,cursor);
  const globalVoice=document.createElement("button");
  globalVoice.id="thursdayGlobalVoice";globalVoice.type="button";globalVoice.className="thursday-global-voice";
@@ -121,7 +122,7 @@ function build(){
  }));
  const updateDesktopClock=()=>{const el=$("desktopWindowClock");if(el)el.textContent=new Intl.DateTimeFormat("en-GB",{hour:"2-digit",minute:"2-digit"}).format(new Date());};
  updateDesktopClock();window.setInterval(updateDesktopClock,30000);
- installPanelPointerDrag();installWritingPointer();startStarfield();startOrbRenderer();
+ installPanelPointerDrag();installWritingPointer();
 }
 const COMPONENT_CATALOG=[
  ["arduino-uno","Arduino Uno","Boards"],["arduino-nano","Arduino Nano","Boards"],["arduino-mega","Arduino Mega","Boards"],["esp32","ESP32 DevKit","Boards"],["esp8266","ESP8266 NodeMCU","Boards"],["raspberry-pi-pico","Raspberry Pi Pico","Boards"],["stm32-board","STM32 development board","Boards"],["microcontroller","Microcontroller IC","Boards"],
