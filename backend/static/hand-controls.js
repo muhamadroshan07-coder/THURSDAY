@@ -340,7 +340,13 @@ function setStandby(message){
 function toggleComponentDrawer(force){
  const drawer=$("thursdayComponentDrawer"),button=$("thursdayOpenComponents");if(!drawer)return false;
  const open=typeof force==="boolean"?force:drawer.hidden;
- drawer.hidden=!open;if(button){button.setAttribute("aria-expanded",String(open));button.textContent=open?"CLOSE COMPONENTS":"＋ COMPONENTS";}
+ if(open){
+  const files=$("thursdayProjectList"),filesPanel=files?.closest(".ms-saved-projects");
+  if(files)files.hidden=true;
+  if(filesPanel)filesPanel.hidden=true;
+ }
+ drawer.hidden=!open;
+ if(button){button.setAttribute("aria-expanded",String(open));button.textContent=open?"CLOSE COMPONENTS":"＋ COMPONENTS";}
  return open;
 }
 function addEngineeringPlanToWorkbench(plan){
@@ -1334,6 +1340,7 @@ async function saveProject(){
 function slug(value){return String(value||"project").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,35)||"project";}
 async function loadProjects(){
  const list=$("thursdayProjectList");if(!list)return;
+ const drawer=$("thursdayComponentDrawer");if(drawer&&!drawer.hidden)toggleComponentDrawer(false);
  const filesPanel=list.closest(".ms-saved-projects");if(filesPanel)filesPanel.hidden=false;
  try{const {client}=await cloudClient();const {data,error}=await client.from("thursday_workspace").select("record_key,payload,updated_at").eq("record_type","note").like("record_key","create-space:%").order("updated_at",{ascending:false}).limit(30);
   if(error)throw error;list.replaceChildren();list.hidden=false;
