@@ -14,6 +14,7 @@
     search: "",
     category: "all"
   };
+  let previousPrimaryView = "conversation";
   const categories = ["personal", "study", "work", "project", "block"];
   const categoryLabels = {personal:"Personal",study:"Study",work:"Work",project:"Project",block:"Time block"};
 
@@ -362,22 +363,31 @@
 
   async function showCalendar(visible) {
     if (visible && !await window.THURSDAY_REQUIRE_PRIVATE?.()) return false;
-    $("calendarView").hidden = !visible;
     if (visible) {
+      const current=document.body.dataset.primaryView;
+      previousPrimaryView=["home","conversation","systems"].includes(current)?current:
+        !$("heroView").hidden?"home":!$("systemsView").hidden?"systems":"conversation";
       state.events = (await CalendarStore.list()).filter(event =>
         event && typeof event.id === "string" && typeof event.title === "string" && eventStart(event) && eventEnd(event) && eventEnd(event) > eventStart(event)
       );
+      $("calendarView").hidden = false;
       $("heroView").hidden = true;
       $("conversationView").hidden = true;
+      $("systemsView").hidden = true;
+      document.body.dataset.primaryView="calendar";
       document.querySelector(".context-rail")?.setAttribute("hidden","");
       document.querySelector(".main-view")?.classList.add("calendar-main-view");
       document.body.classList.add("thursday-calendar-open");
       render();
       return true;
     } else {
-      $("heroView").hidden = false;
-      $("conversationView").hidden = false;
-      document.querySelector(".context-rail")?.removeAttribute("hidden");
+      const restored=["home","conversation","systems"].includes(previousPrimaryView)?previousPrimaryView:"conversation";
+      $("calendarView").hidden = true;
+      $("heroView").hidden = restored!=="home";
+      $("conversationView").hidden = restored!=="conversation";
+      $("systemsView").hidden = restored!=="systems";
+      document.body.dataset.primaryView=restored;
+      document.querySelector(".context-rail")?.removeAttribute("hidden","");
       document.querySelector(".main-view")?.classList.remove("calendar-main-view");
       document.body.classList.remove("thursday-calendar-open");
       $("calendarView").classList.remove("is-fullscreen");
