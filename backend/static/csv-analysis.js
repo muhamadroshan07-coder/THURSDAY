@@ -12,7 +12,7 @@
   function analyze(file, onProgress) {
     return new Promise((resolve, reject) => {
       if (!(file instanceof Blob)) return reject(new Error("This file cannot be read by the browser."));
-      const worker = new Worker("static/csv-analysis-worker.js");
+      const worker = new Worker("static/csv-analysis-worker.js?v=2");
       const jobId = ++jobCounter;
       worker.onmessage = (event) => {
         const message = event.data || {};
@@ -42,29 +42,51 @@
       const name = column.name.toLowerCase().replace(/[^a-z0-9_]+/g, " ");
       let points = 0;
       useful.forEach((token) => { if (name.includes(token)) points += token.length >= 5 ? 4 : 2; });
-      if (/date|time|year|month/.test(name) && /date|time|year|month/.test(prompt)) points += 8;
+      if (/date|time|year|month/.test(name) && /date|time|year|month|trend|season/.test(prompt)) points += 8;
       if (/rain|precip|mm|wind|temperature|temp|flood|cyclone/.test(name) && /rain|precip|mm|wind|temperature|temp|flood|cyclone/.test(prompt)) points += 7;
       return points;
     };
     const ranked = dataset.columns.map((column) => ({ column, score: score(column) }))
-      .sort((a, b) => b.score - a.score || a.column.name.localeCompare(b.column.name));
-    const matched = ranked.filter((entry) => entry.score > 0).slice(0, 120);
-    const chosen = matched.length ? matched : ranked.filter((entry) => entry.column.type === "numeric").slice(0, 55);
+      .sort((a, b) => b.score - a.score || (a.column.type === b.column.type ? a.column.name.localeCompare(b.column.name) : a.column.type === "numeric" ? -1 : 1));
+    const matched = ranked.filter((entry) => entry.score > 0).slice(0, 30);
+    const chosen = matched.length ? matched : ranked.filter((entry) => entry.column.type === "numeric").slice(0, 26);
     const fields = chosen.map(({ column }) => ({
       name: column.name, type: column.type, count: column.nonEmpty, missing: column.missing,
-      mean: column.mean, standardDeviation: column.stdDev, minimum: column.min, maximum: column.max
+      missingPercent: column.missingPercent, mean: column.mean, standardDeviation: column.stdDev,
+      minimum: column.min, maximum: column.max, p05: column.p05, q1: column.q1,
+      median: column.median, q3: column.q3, p95: column.p95, iqr: column.iqr,
+      skewness: column.skewness, excessKurtosis: column.excessKurtosis,
+      outlierFenceLow: column.outlierFenceLow, outlierFenceHigh: column.outlierFenceHigh,
+      sampledOutlierCount: column.sampledOutlierCount, quantileSampleSize: column.quantileSampleSize,
+      coefficientOfVariation: column.coefficientOfVariation
     }));
-    const schema = dataset.schema.map((name) => String(name).replace(/[|\n\r]/g, " ").slice(0, 100)).join(" | ");
+    const schema = dataset.schema.map((name) => String(name).replace(/[|\\n\\r]/g, " ").slice(0, 100)).join(" | ");
     const charts = (dataset.charts || []).slice(0, 4).map((chart) => ({
       field: chart.name, xAxis: chart.xName,
-      sampledValues: chart.points.slice(0, 50).map((point) => [point.x, Number(point.y.toFixed(4))])
+      sampledValues: (chart.points.length <= 24 ? chart.points : Array.from({ length: 24 }, (_, index) => chart.points[Math.round(index * (chart.points.length - 1) / 23)])).map((point) => [point.x, Number(point.y.toFixed(4))])
     }));
+    const relationships = (dataset.relationships || []).slice(0, 24);
+    const totalMissing = (dataset.columns || []).reduce((sum, column) => sum + (Number(column.missing) || 0), 0);
+    const numericFields = (dataset.columns || []).filter((column) => column.type === "numeric").length;
+    const mixedFields = (dataset.columns || []).filter((column) => column.type === "mixed").length;
+    const textFields = (dataset.columns || []).filter((column) => column.type === "text").length;
     return JSON.stringify({
       fileName: dataset.fileName, fileSize: formatBytes(dataset.sizeBytes),
       rows: dataset.rowCount, columns: dataset.columnCount, dateColumn: dataset.dateColumn,
+      dataQuality: {
+        totalMissingCells: totalMissing,
+        missingCellPercent: dataset.rowCount && dataset.columnCount
+          ? Number((totalMissing / (dataset.rowCount * dataset.columnCount) * 100).toFixed(3)) : 0,
+        numericFields, mixedFields, textFields, malformedRowWarnings: dataset.parseErrors || 0
+      },
       selectedColumnStatistics: fields,
+      strongestSampledRelationships: relationships,
+      relationshipSampleRows: dataset.relationshipSampleRows || 0,
+      relationshipSampling: dataset.relationshipSampling || "not_available",
+      relationshipColumnScope: dataset.relationshipColumnScope || "not_available",
       chartSamples: charts, columnSchema: schema.slice(0, 1800), parseWarnings: dataset.parseErrors,
-      note: "Statistics are calculated by streaming every parsed row locally; chart values are a downsampled visual sample. Raw CSV records are not uploaded to the AI."
+      statisticsMethod: dataset.statisticsMethod || "Only fields explicitly included in this summary can be analysed.",
+      note: "The browser scans all CSV rows locally. Means, sample standard deviations, minima and maxima use all parsed rows. Percentiles, shape statistics and outlier rates use a bounded reservoir sample. Pairwise correlations and simple regression use an aligned row sample and only the first 40 source columns (up to 12 numeric columns). Correlation is association, not causation. Chart values are sampled. Raw CSV records are not uploaded to the AI."
     });
   }
   function svgElement(name, attrs, text) {

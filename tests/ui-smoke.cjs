@@ -58,10 +58,17 @@ function makeTriangleGlb(){
 let browser;
 (async()=>{
  browser=await chromium.launch({headless:true,args:["--no-sandbox","--enable-webgl","--use-gl=swiftshader","--use-angle=swiftshader","--ignore-gpu-blocklist","--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]});
- const page=await browser.newPage({viewport:{width:1512,height:1000}}),errors=[];
+ const page=await browser.newPage({viewport:{width:1512,height:1000}}),errors=[],consoleErrors=[];
  page.on("pageerror",e=>errors.push({message:e.message,stack:e.stack||""}));
+ page.on("console",m=>{if(m.type()==="error")consoleErrors.push(m.text());});
  await page.addInitScript(()=>{localStorage.setItem("thursday.ai.provider-preference.v1","groq");window.__thursdayRuntimeErrors=[];window.addEventListener("error",e=>{if(e.target===window&&(e instanceof ErrorEvent||e.error||e.message))window.__thursdayRuntimeErrors.push({message:e.message,filename:e.filename,line:e.lineno,stack:e.error?.stack||""});},true);window.addEventListener("unhandledrejection",e=>window.__thursdayRuntimeErrors.push({message:e.reason?.message||String(e.reason)}));});
- const stub=["window.supabase={createClient:()=>({","auth:{getSession:async()=>({data:{session:{access_token:'test',user:{id:'test-user'}}},error:null}),signInAnonymously:async()=>({data:{session:{access_token:'test',user:{id:'test-user'}}},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},","functions:{invoke:async(_name,options={})=>({data:options.body?.action==='status'?{ok:true,providers:{openrouter:{configured:true,model:'test-model'}}}:options.body?.action==='chat'?{ok:true,reply:'THURSDAY test response',provider:'openrouter',model:'test-model'}:{ok:true,sessions:[],messages:[]},error:null})},","from:()=>{const result={data:[],error:null};let chain;chain=new Proxy({},{get(_t,p){if(p==='then')return(resolve,reject)=>Promise.resolve(result).then(resolve,reject);if(p==='maybeSingle')return async()=>({data:null,error:null});if(p==='single')return async()=>({data:{},error:null});return()=>chain;}});return chain;}","})};"].join("\n");
+ const stub=[
+  "window.supabase={createClient:()=>({",
+  "auth:{getSession:async()=>({data:{session:{access_token:'test',user:{id:'test-user'}}},error:null}),signInAnonymously:async()=>({data:{session:{access_token:'test',user:{id:'test-user'}}},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},",
+  "functions:{invoke:async(_name,options={})=>{\n window.__thursdayMockCalls=window.__thursdayMockCalls||[];\n window.__thursdayMockCalls.push({name:_name,body:options.body});\n const last=String(options.body?.messages?.at(-1)?.content||\"\");\n let reply=\"THURSDAY test response\";\n if(last===\"Render formatting check\"){\n  const chart={title:\"Sample series\",yLabel:\"Value\",points:[{label:\"A\",value:2},{label:\"B\",value:4}],source:\"test.csv\",note:\"Sample values from the attached dataset.\"};\n  reply=[\"## Analysis summary\",\"\",\"**Strong relationship**\",\"\",\"- Full-file statistics\",\"- Bounded-sample estimates\",\"\",\"| Metric | Value |\",\"| --- | --- |\",\"| Rows | 20 |\",\"\",\"The chart follows.\"].join(\"\\n\")+\"\\nTHURSDAY_DATA_CHART: \"+JSON.stringify(chart);\n }\n const data=options.body?.action===\"status\"\n  ?{ok:true,providers:{openrouter:{configured:true,model:\"test-model\"}}}\n  :options.body?.action===\"chat\"?{ok:true,reply,provider:\"openrouter\",model:\"test-model\"}:{ok:true,sessions:[],messages:[]};\n return {data,error:null};\n}},",
+  "from:()=>{const result={data:[],error:null};let chain;chain=new Proxy({},{get(_t,p){if(p==='then')return(resolve,reject)=>Promise.resolve(result).then(resolve,reject);if(p==='maybeSingle')return async()=>({data:null,error:null});if(p==='single')return async()=>({data:{},error:null});return()=>chain;}});return chain;}",
+  "})};"
+ ].join("\n");
  await page.route("**/cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0",r=>r.fulfill({status:200,contentType:"application/javascript",body:stub}));
  await page.route("https://fonts.googleapis.com/**",r=>r.fulfill({status:200,contentType:"text/css",body:""}));
  await page.route("https://fonts.gstatic.com/**",r=>r.fulfill({status:204,body:""}));
@@ -94,7 +101,13 @@ let browser;
  assert.equal(await page.evaluate(()=>window.__thursdayVoiceStartCalls),1,"Orb activation should request voice only after opening the assistant panel");
  await page.locator("#thursdaySideInput").fill("Hello THURSDAY");
  await page.locator("#thursdaySideForm button[type=submit]").click();
- await page.waitForFunction(()=>document.querySelector("#chat")?.innerText.includes("THURSDAY test response"),{timeout:20000});
+ try{
+  await page.waitForFunction(()=>document.querySelector("#chat")?.innerText.includes("THURSDAY test response"),{timeout:20000});
+ }catch(error){
+  const diagnostics=await page.evaluate(()=>({chat:document.querySelector("#chat")?.innerText,sideChat:document.querySelector("#thursdaySideChat")?.innerText,micHint:document.querySelector("#micHint")?.textContent,apiDetail:document.querySelector("#apiDetail")?.textContent,connection:document.querySelector("#connectionLabel")?.textContent,sendDisabled:document.querySelector("#sendButton")?.disabled,formInput:document.querySelector("#thursdaySideInput")?.value,mockCalls:window.__thursdayMockCalls||[],runtimeErrors:window.__thursdayRuntimeErrors||[]}));
+  console.error("Assistant reply diagnostics "+JSON.stringify({diagnostics,pageErrors:errors,consoleErrors}));
+  throw error;
+ }
  const visibleReplyCount=await page.evaluate(()=>{const text=document.querySelector("#chat")?.innerText||"";return (text.match(/THURSDAY test response/g)||[]).length;});
  assert.equal(visibleReplyCount,1,"Assistant reply should appear once in the central conversation");
  await page.evaluate(()=>window.dispatchEvent(new CustomEvent("thursday:voice-error",{detail:{message:"TEST MICROPHONE ACCESS BLOCKED"}})));
@@ -215,6 +228,15 @@ let browser;
  await page.evaluate(()=>window.THURSDAY_HANDS.showTab("assistant"));await page.waitForSelector('[data-hand-pane="assistant"]:not([hidden])',{timeout:15000}); assert.equal(await page.evaluate(()=>document.body.classList.contains("thursday-workspace-fullscreen")),false,"Assistant view should leave full-screen workspace mode");
 
  await page.evaluate(()=>window.THURSDAY_HANDS.showTab("assistant"));await page.waitForSelector('[data-hand-pane="assistant"]:not([hidden])',{timeout:15000});
+ await page.locator("#thursdaySideInput").fill("Render formatting check");
+ await page.locator("#thursdaySideForm button[type=submit]").click();
+ await page.waitForFunction(()=>[...document.querySelectorAll(".message-row.assistant .message-bubble")].some(node=>node.innerText.includes("Analysis summary")),{timeout:15000});
+ const markdownCheck=await page.evaluate(()=>{
+  const bubbles=[...document.querySelectorAll(".message-row.assistant .message-bubble")];
+  const bubble=bubbles.findLast(node=>node.innerText.includes("Analysis summary"));
+  return {heading:bubble?.querySelectorAll(".md-heading").length,strong:bubble?.querySelectorAll("strong").length,listItems:bubble?.querySelectorAll(".md-list li").length,tableRows:bubble?.querySelectorAll(".md-table tr").length,chart:bubble?.querySelectorAll(".thursday-research-chart svg").length,plainText:bubble?.textContent.includes("Analysis summary")};
+ });
+ assert.deepEqual(markdownCheck,{heading:1,strong:1,listItems:2,tableRows:2,chart:1,plainText:true},"Assistant replies should render Markdown and computed dataset charts safely: "+JSON.stringify(markdownCheck));
  const runtime=await page.evaluate(()=>window.__thursdayRuntimeErrors||[]);assert.deepEqual([...errors,...runtime],[],"No uncaught runtime errors: "+JSON.stringify([...errors,...runtime]));
  await page.screenshot({path:"thursday-workspace-smoke.png",fullPage:true});await browser.close();browser=null;
  process.stdout.write("THURSDAY smoke tests passed: orbital opening, full-page Creator and edge-to-edge Disk layout, Notes editor, component drawer, GLB import, Study and Cyber Defence.\n");
