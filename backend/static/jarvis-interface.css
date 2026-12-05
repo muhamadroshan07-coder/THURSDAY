@@ -67,6 +67,38 @@ body.jarvis-hud-active .thursday-standby-online {
 body.jarvis-hud-active .thursday-standby-online i {
   width:5px;height:5px;border-radius:50%;background:#72e9d7;box-shadow:0 0 9px #72e9d7;
 }
+/* The legacy premium/sonar styles use html body .thursday-standby selectors.
+   These ID-anchored rules intentionally override those older large-orb dimensions. */
+html body.jarvis-hud-active #thursdayStandby #thursdayCentreOrb {
+  width:clamp(174px,18vh,264px)!important;
+  height:clamp(174px,18vh,264px)!important;
+  min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;
+  left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;
+}
+html body.jarvis-hud-active #thursdayStandby #thursdayCentreOrb .thursday-orb-core {
+  position:relative!important;inset:auto!important;width:46%!important;height:46%!important;
+  min-width:0!important;min-height:0!important;border:1.5px solid rgba(233,249,255,.94)!important;
+  border-radius:50%!important;background:radial-gradient(circle,rgba(2,7,13,.98),rgba(0,3,8,.94) 72%)!important;
+  box-shadow:0 0 9px rgba(129,220,255,.24),0 0 32px rgba(31,130,205,.19),inset 0 0 18px rgba(71,168,220,.05)!important;
+}
+html body.jarvis-hud-active #thursdayStandby #thursdayCentreOrb .thursday-orb-core:before,
+html body.jarvis-hud-active #thursdayStandby #thursdayCentreOrb .thursday-orb-core:after {
+  content:none!important;display:none!important;
+}
+html body.jarvis-hud-active #thursdayStandby #thursdayCentreOrb .thursday-orb-ring {
+  position:absolute!important;inset:14%!important;border:1px solid rgba(133,218,255,.36)!important;
+  border-radius:50%!important;box-shadow:0 0 18px rgba(55,165,230,.12),inset 0 0 12px rgba(57,164,222,.05)!important;
+}
+html body.jarvis-hud-active #thursdayStandby #thursdayCentreOrb .thursday-orb-ring-two {
+  inset:23%!important;border-color:rgba(164,225,255,.48)!important;
+}
+html body.jarvis-hud-active #thursdayStandby #thursdayCentreOrb .thursday-orb-aura {
+  inset:-55px!important;background:radial-gradient(circle,rgba(44,156,229,.15) 0%,rgba(28,107,169,.08) 40%,transparent 73%)!important;
+}
+html body.jarvis-hud-active #thursdayStandby #thursdayCentreOrb .thursday-orb-center-label {
+  position:relative!important;inset:auto!important;width:auto!important;height:auto!important;
+  color:#e7f6ff!important;font-size:clamp(8px,1vh,11px)!important;letter-spacing:2.1px!important;
+}
 body.jarvis-hud-active .thursday-centre-orb {
   position:absolute!important;z-index:5!important;left:50%!important;top:50%!important;
   width:clamp(174px,18vh,264px)!important;height:clamp(174px,18vh,264px)!important;
