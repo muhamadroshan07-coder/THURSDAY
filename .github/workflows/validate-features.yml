@@ -1,0 +1,69 @@
+name: Validate THURSDAY feature branches
+on:
+  push:
+    branches: [fix/thursday-voice-vision-components]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Validate browser JavaScript syntax
+        run: |
+          node --check backend/static/auth-gate.js
+          node --check backend/static/script.js
+          node --check backend/static/hand-controls.js
+          node --check backend/static/csv-analysis.js
+          node --check backend/static/csv-analysis-worker.js
+          node --check backend/static/sonar-interface.js
+          node --check backend/static/calendar.js
+          node --check backend/static/premium-controls.js
+          node --check browser-extension/thursday-helper.js
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Supabase Edge Function
+        run: deno check supabase/functions/thursday-ai/index.ts
+      - name: Type-check asset Edge Functions
+        run: |
+          deno check supabase/functions/asset-search/index.ts
+          deno check supabase/functions/asset-proxy/index.ts
+      - name: Validate Python syntax
+        run: python -m compileall -q backend
+      - name: Validate JSON manifest
+        run: python -m json.tool browser-extension/manifest.json > /dev/null
+      - name: Build isolated website preview
+        run: |
+          mkdir -p _site/static
+          cp backend/static/index.html _site/index.html
+          find backend/static -maxdepth 1 -type f ! -name 'index.html' -exec cp {} _site/static/ \;
+          printf '%s\n' 'window.THURSDAY_CONFIG = {supabaseUrl:"https://uvggaaxpqispqfcwukmr.supabase.co",supabasePublishableKey:"test-publishable-key"};' > _site/static/config.js
+          test -f _site/static/desktop-shell.css
+          grep -q 'desktop-shell.css' _site/index.html
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install chromium --with-deps
+      - name: Run browser-level smoke tests
+        run: |
+          python3 -m http.server 4173 --directory _site > /tmp/thursday-preview.log 2>&1 &
+          node tests/ui-smoke.cjs
+      - name: Upload desktop screenshot
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: thursday-desktop-smoke-preview
+          path: |
+            thursday-desktop-smoke.png
+            thursday-desktop-initial-state.png
+          if-no-files-found: ignore

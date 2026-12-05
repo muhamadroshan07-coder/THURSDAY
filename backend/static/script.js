@@ -419,6 +419,10 @@ function bestSpeechTranscript(result){
 
 let supabaseClient = null;
 let uploadedDatasets = [];
+let chatImageAttachment = null;
+function renderChatImageStatus(message){const node=$("chatImageStatus"),remove=$("clearChatImageBtn");if(node)node.textContent=message||(chatImageAttachment?chatImageAttachment.name+" · READY":"NO IMAGE ATTACHED");if(remove)remove.hidden=!chatImageAttachment;}
+function initChatImageAttachment(){const input=$("chatImageInput"),clear=$("clearChatImageBtn");if(!input||!clear)return;input.addEventListener("change",async()=>{const file=input.files?.[0];if(!file)return;if(!/^image\/(?:png|jpeg|webp)$/.test(file.type)){renderChatImageStatus("USE PNG, JPEG OR WEBP");input.value="";return;}if(file.size>3.5*1024*1024){renderChatImageStatus("IMAGE TOO LARGE · MAXIMUM 3.5 MB");input.value="";return;}try{const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||""));reader.onerror=()=>reject(new Error("Could not read this image."));reader.readAsDataURL(file);});if(!/^data:image\/(?:png|jpeg|webp);base64,/.test(dataUrl))throw new Error("Unsupported image format.");chatImageAttachment={name:file.name,dataUrl};renderChatImageStatus(file.name+" · READY TO ANALYSE");}catch(error){chatImageAttachment=null;renderChatImageStatus(error.message||"IMAGE READ FAILED");}finally{input.value="";}});clear.addEventListener("click",()=>{chatImageAttachment=null;renderChatImageStatus("IMAGE REMOVED");});renderChatImageStatus();}
+
 
 function setState(state,label){
   document.body.dataset.state=state;
@@ -1184,11 +1188,14 @@ async function sendMessage(content){
   try{
     const calendarContext=await getCalendarContext();
     const weatherLocation=await getWeatherLocationForRequest(content);
+    const imageForRequest=chatImageAttachment?.dataUrl||null;
+    if(imageForRequest&&!["openrouter","aimlapi"].includes(provider))throw new Error("Image analysis needs a vision-capable model. Choose OpenRouter with a vision model or AI/ML API with GPT-4o.");
     const {data,error}=await supabaseClient.functions.invoke("thursday-ai",{
       body:{
         action:"chat",provider,model,language:replyStyle,sessionId:conversationSessionId,
         spokenAnswer:voiceSessionActive,weatherLocation,
         imageSearch:/\b(?:image|images|photo|photos|picture|pictures|hologram|holographic)\b/i.test(content),
+        imageDataUrl:imageForRequest,
         messages:buildRequestMessages(),calendarContext,
         datasetContext:uploadedDatasets.map(({fileName,summary})=>({fileName,summary})),
         browserInspection:pendingBrowserInspection
@@ -1201,6 +1208,7 @@ async function sendMessage(content){
       throw new Error(detail);
     }
     if(!data?.ok)throw new Error(data?.error||"The AI provider returned an unexpected response.");
+    if(imageForRequest){chatImageAttachment=null;renderChatImageStatus("IMAGE ANALYSED · ATTACH ANOTHER WHEN NEEDED");}
     pendingBrowserInspection=null;
     waiting.remove();
     if(data.sessionId){conversationSessionId=data.sessionId;sessionStorage.setItem("thursdayConversationSessionId",conversationSessionId);}
@@ -1456,10 +1464,11 @@ $("refreshBrowserTabs")?.addEventListener("click",loadBrowserTabs);
 $("browserTabSelect")?.addEventListener("change",()=>{$("readBrowserTab").disabled=!$("browserTabSelect").value;});
 $("readBrowserTab")?.addEventListener("click",readSelectedBrowserTab);
 function initChatDock(){
-  document.body.classList.add("thursday-chat-closed");
-  document.body.classList.remove("thursday-chat-open");
+  document.body.classList.remove("thursday-chat-closed");
+  document.body.classList.add("thursday-chat-open");
 }
 initChatDock();
+initChatImageAttachment();
 initCsvAttachments();
 initWorldClock();
 $("commandForm").addEventListener("submit",event=>{event.preventDefault();const value=$("messageInput").value.trim();if(!value)return;$("messageInput").value="";sendMessage(value);});
@@ -1481,12 +1490,17 @@ $("greetingButton").addEventListener("click",()=>{
   speakText("Hello. Good "+period+". THURSDAY is ready. What would you like to work on?");
 });
 document.querySelectorAll("[data-prompt]").forEach(button=>button.addEventListener("click",()=>sendMessage(button.dataset.prompt)));
+function setPrimaryView(view){
+  const hero=$("heroView"),conversation=$("conversationView"),systems=$("systemsView");
+  if(hero)hero.hidden=view!=="home";
+  if(conversation)conversation.hidden=view!=="conversation";
+  if(systems)systems.hidden=view!=="systems";
+  document.body.dataset.primaryView=view;
+}
 document.querySelectorAll(".rail-link[data-view]").forEach(button=>button.addEventListener("click",()=>{
   document.querySelectorAll(".rail-link[data-view]").forEach(item=>item.classList.toggle("active",item===button));
   const view=button.dataset.view;
-  if(view==="systems")$("systemsView").scrollIntoView({behavior:"smooth",block:"center"});
-  else if(view==="conversation")$("conversationView").scrollIntoView({behavior:"smooth",block:"center"});
-  else if(view==="home")window.scrollTo({top:0,behavior:"smooth"});
+  if(["home","conversation","systems"].includes(view))setPrimaryView(view);
 }));
 $("refreshSystems").addEventListener("click",()=>{checkStatus();});
 $("testProviderButton")?.addEventListener("click",testSelectedProvider);

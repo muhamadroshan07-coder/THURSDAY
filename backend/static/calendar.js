@@ -14,6 +14,7 @@
     search: "",
     category: "all"
   };
+  let previousPrimaryView = "conversation";
   const categories = ["personal", "study", "work", "project", "block"];
   const categoryLabels = {personal:"Personal",study:"Study",work:"Work",project:"Project",block:"Time block"};
 
@@ -362,22 +363,35 @@
 
   async function showCalendar(visible) {
     if (visible && !await window.THURSDAY_REQUIRE_PRIVATE?.()) return false;
-    $("calendarView").hidden = !visible;
     if (visible) {
+      const current=document.body.dataset.primaryView;
+      previousPrimaryView=["home","conversation","systems"].includes(current)?current:
+        !$("heroView").hidden?"home":!$("systemsView").hidden?"systems":"conversation";
       state.events = (await CalendarStore.list()).filter(event =>
         event && typeof event.id === "string" && typeof event.title === "string" && eventStart(event) && eventEnd(event) && eventEnd(event) > eventStart(event)
       );
+      $("calendarView").hidden = false;
       $("heroView").hidden = true;
       $("conversationView").hidden = true;
+      $("systemsView").hidden = true;
+      document.body.dataset.primaryView="calendar";
       document.querySelector(".context-rail")?.setAttribute("hidden","");
       document.querySelector(".main-view")?.classList.add("calendar-main-view");
+      document.body.classList.add("thursday-calendar-open");
       render();
       return true;
     } else {
-      $("heroView").hidden = false;
-      $("conversationView").hidden = false;
-      document.querySelector(".context-rail")?.removeAttribute("hidden");
+      const restored=["home","conversation","systems"].includes(previousPrimaryView)?previousPrimaryView:"conversation";
+      $("calendarView").hidden = true;
+      $("heroView").hidden = restored!=="home";
+      $("conversationView").hidden = restored!=="conversation";
+      $("systemsView").hidden = restored!=="systems";
+      document.body.dataset.primaryView=restored;
+      document.querySelector(".context-rail")?.removeAttribute("hidden","");
       document.querySelector(".main-view")?.classList.remove("calendar-main-view");
+      document.body.classList.remove("thursday-calendar-open");
+      $("calendarView").classList.remove("is-fullscreen");
+      $("calendarExitFullscreen").hidden=true;
       return true;
     }
   }
@@ -603,9 +617,9 @@
     $("calendarReminderButton").addEventListener("click",enableReminders);
     $("calendarExportButton").addEventListener("click",exportCalendar);
     $("calendarExitFullscreen").addEventListener("click",()=>window.THURSDAY_CALENDAR?.exitFullScreen?.());
-    document.addEventListener("keydown",event => {if(event.key==="Escape" && !$("calendarModal").hidden)closeForm();});
+    document.addEventListener("keydown",event => { if(event.key!=="Escape")return; if(!$("calendarModal").hidden){closeForm();return;} if($("calendarView").classList.contains("is-fullscreen"))window.THURSDAY_CALENDAR?.exitFullScreen?.(); });
     document.querySelectorAll('.rail-link[data-view]').forEach(button => {
-      button.addEventListener("click",() => showCalendar(button.dataset.view === "calendar"));
+      button.addEventListener("click",() => { if(button.dataset.view==="calendar")window.THURSDAY_CALENDAR?.openFullScreen?.(); else window.THURSDAY_CALENDAR?.exitFullScreen?.(); });
     });
     if ("Notification" in window && Notification.permission === "granted") {
       $("calendarReminderStatus").textContent = "Enabled · while THURSDAY is open";
@@ -620,8 +634,8 @@
 
   window.THURSDAY_CALENDAR = {
     open:() => window.THURSDAY_CALENDAR?.openFullScreen?.(),
-    openFullScreen:async() => {const ok=await showCalendar(true);if(ok){$("calendarView").classList.add("is-fullscreen");$("calendarExitFullscreen").hidden=false;}return !!ok;},
-    exitFullScreen:() => {$("calendarView").classList.remove("is-fullscreen");$("calendarExitFullscreen").hidden=true;},
+    openFullScreen:async() => {const ok=await showCalendar(true);if(ok){$("calendarView").classList.add("is-fullscreen");const exit=$("calendarExitFullscreen");if(exit)exit.hidden=false;}return !!ok;},
+    exitFullScreen:async() => { $("calendarView").classList.remove("is-fullscreen"); const exit=$("calendarExitFullscreen");if(exit)exit.hidden=true;await showCalendar(false);return true; },
     refresh:async() => {state.events=await CalendarStore.list();render();return state.events;},
     getEvents:() => sortedEvents(state.events).map(event=>({...event})),
     focusDate:(value) => {

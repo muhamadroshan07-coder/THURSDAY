@@ -1,0 +1,229 @@
+/* THURSDAY desktop workspace — red desktop, floating dark glass window, bottom dock. */
+html,body{min-height:100%;background:#170c14!important}
+body{
+ min-height:100vh!important;overflow-x:hidden!important;
+ background:
+  linear-gradient(90deg,#cf142a 0%,#b20d21 49.5%,#17171b 50%,#0b0d12 100%)!important;
+ background-attachment:fixed!important;
+}
+body:before{
+ content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.22;
+ background-image:radial-gradient(rgba(255,255,255,.18) .7px,transparent .7px);
+ background-size:4px 4px;mask-image:linear-gradient(135deg,#000,transparent 70%);
+}
+#thursdayApp.app-shell{
+ position:relative;z-index:1;width:min(1180px,75vw);
+ height:min(760px,calc(100vh - 162px));min-height:560px;margin:5.5vh auto 112px;
+ display:grid;grid-template-columns:220px minmax(0,1fr);
+ grid-template-rows:44px minmax(0,1fr);align-items:stretch;
+ overflow:clip;border:1px solid rgba(255,255,255,.2);border-radius:21px;
+ background:rgba(8,12,23,.78)!important;
+ box-shadow:0 35px 100px rgba(0,0,0,.48),0 4px 18px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.13);
+ backdrop-filter:blur(28px) saturate(145%);
+}
+#desktopWindowBar{
+ grid-column:1/-1;grid-row:1;display:flex;align-items:center;justify-content:space-between;
+ gap:16px;padding:0 16px;background:linear-gradient(180deg,rgba(27,31,46,.94),rgba(14,19,32,.92));
+ border-bottom:1px solid rgba(196,211,239,.13);user-select:none;
+}
+.desktop-window-lights{display:flex;align-items:center;gap:8px;min-width:100px}
+.desktop-window-light{width:12px;height:12px;border:0;border-radius:50%;padding:0;cursor:pointer;box-shadow:inset 0 1px rgba(255,255,255,.35),0 0 0 1px rgba(0,0,0,.18)}
+.desktop-window-light.red{background:#ff625c}.desktop-window-light.yellow{background:#f5bd4f}.desktop-window-light.green{background:#36c96a}
+.desktop-window-light:hover{filter:brightness(1.18);transform:scale(1.08)}
+.desktop-window-title{display:flex;align-items:center;gap:9px;color:#dce6f7;font:600 10px "Space Grotesk",sans-serif;letter-spacing:1.5px}
+.desktop-window-title img{width:20px;height:20px;border-radius:50%;object-fit:cover}
+.desktop-window-title small{margin-left:4px;color:#71819a;font:500 8px "DM Sans",sans-serif;letter-spacing:1px}
+.desktop-window-tools{display:flex;align-items:center;justify-content:flex-end;gap:12px;min-width:100px;color:#94a2b8;font-size:9px;letter-spacing:.8px}
+.desktop-window-live{display:flex;align-items:center;gap:6px}.desktop-window-live i{width:6px;height:6px;border-radius:50%;background:#69d8b1;box-shadow:0 0 9px #69d8b1}
+.desktop-window-separator{height:15px;width:1px;background:rgba(255,255,255,.13)}
+#thursdayApp>.rail{grid-column:1;grid-row:2;width:auto;height:auto;min-height:0;position:relative;top:auto;z-index:2;overflow-y:auto;border-right:1px solid rgba(166,189,220,.13);background:rgba(8,13,25,.78)!important;backdrop-filter:blur(18px)}
+#thursdayApp>.main-view{grid-column:2;grid-row:2;min-width:0;max-width:none;padding:0 clamp(20px,2.2vw,38px) 30px;background:rgba(7,12,23,.58);overflow:auto}
+#thursdayApp>.context-rail{display:none!important}
+#thursdayApp .topbar{min-width:0;gap:10px}
+#thursdayApp .topbar-center{gap:8px}
+#thursdayApp .provider-route-field label{font-size:7px}
+#thursdayApp .hero{min-height:330px}
+#thursdayApp .hero-copy{margin-top:10px}
+#thursdayApp .core-wrap{height:245px}
+#thursdayApp .chat-window{height:clamp(180px,24vh,280px)}
+#thursdayApp .conversation{margin-top:10px}
+#thursdayApp .thursday-hand-panel{z-index:100250}
+#thursdayApp .calendar-view.is-fullscreen{position:fixed!important;z-index:100400!important}
+.desktop-dock{
+ position:fixed;z-index:100500;left:50%;bottom:20px;transform:translateX(-50%);
+ display:flex;align-items:flex-end;gap:7px;padding:9px 12px 8px;
+ border:1px solid rgba(235,226,246,.24);border-radius:19px;
+ background:linear-gradient(145deg,rgba(35,29,48,.82),rgba(11,15,27,.84));
+ box-shadow:0 18px 48px rgba(0,0,0,.38),inset 0 1px rgba(255,255,255,.14);
+ backdrop-filter:blur(26px) saturate(150%);
+}
+.desktop-dock-item{
+ position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+ min-width:52px;min-height:52px;padding:5px 7px;border:1px solid transparent;border-radius:12px;
+ background:transparent;color:#c4c8d7;cursor:pointer;transition:transform .16s ease,background .16s ease,border-color .16s ease;
+}
+.desktop-dock-item:hover{transform:translateY(-5px);background:rgba(190,203,235,.13);border-color:rgba(220,230,255,.15)}
+.desktop-dock-item.active{background:rgba(125,178,226,.15);border-color:rgba(151,201,242,.28);color:#f0f5ff}
+.dock-glyph{font:500 25px/1 "Space Grotesk",sans-serif;text-shadow:0 0 15px rgba(144,205,255,.25)}
+.desktop-dock-item small{font:500 7px "DM Sans",sans-serif;letter-spacing:.35px;color:#aab5c9}
+.desktop-dock-restore[hidden]{display:none!important}
+.desktop-bottom-status{
+ position:fixed;z-index:1;left:28px;right:28px;bottom:17px;display:flex;justify-content:space-between;
+ color:rgba(255,238,245,.58);font:500 8px "DM Sans",sans-serif;letter-spacing:1.6px;pointer-events:none;
+}
+body.desktop-window-minimized #thursdayApp{min-height:0;height:0;margin:0 auto;border:0;box-shadow:none;background:transparent!important;overflow:visible}
+body.desktop-window-minimized #desktopWindowBar,
+body.desktop-window-minimized #thursdayApp>.rail,
+body.desktop-window-minimized #thursdayApp>.main-view,
+body.desktop-window-minimized #thursdayApp>.context-rail{display:none!important}
+body.desktop-window-expanded #thursdayApp{width:calc(100vw - 28px);margin:14px auto 104px;min-height:calc(100vh - 130px);grid-template-columns:248px minmax(0,1fr) 286px}
+body.thursday-calendar-open #thursdayApp>.rail{opacity:.2;pointer-events:none}
+body.thursday-calendar-open .desktop-dock{opacity:.65}
+#thursdayApp .rail-link{border-radius:10px}
+#thursdayApp .rail-link.active{background:linear-gradient(100deg,rgba(111,153,211,.17),rgba(107,131,180,.08));border-color:rgba(149,183,234,.17)}
+#thursdayApp .main-view{scrollbar-color:rgba(137,162,199,.35) transparent}
+#thursdayApp .main-view::-webkit-scrollbar{width:7px}
+#thursdayApp .main-view::-webkit-scrollbar-thumb{background:rgba(137,162,199,.28);border-radius:8px}
+@media(max-width:1250px){
+ #thursdayApp.app-shell{width:min(1180px,calc(100vw - 36px));height:min(760px,calc(100vh - 150px));min-height:540px;grid-template-columns:210px minmax(0,1fr);grid-template-rows:44px minmax(0,1fr)}
+ #thursdayApp>.rail{width:auto;padding-inline:12px}
+ #thursdayApp>.context-rail{display:none!important}
+}
+@media(max-width:760px){
+ #thursdayApp.app-shell{display:block;width:calc(100vw - 16px);height:auto;min-height:calc(100vh - 150px);margin:8px auto 118px;border-radius:15px;overflow:visible}
+ #desktopWindowBar{height:43px;border-radius:15px 15px 0 0}
+ .desktop-window-lights{min-width:60px}
+ .desktop-window-title small,.desktop-window-live,.desktop-window-separator{display:none}
+ .desktop-window-tools{min-width:48px}
+ #thursdayApp>.rail{height:auto;min-height:52px;width:100%;position:relative;display:flex;flex-direction:row;align-items:center;padding:8px 10px;border-right:0;border-bottom:1px solid rgba(166,189,220,.13)}
+ #thursdayApp .brand-lockup{margin:0}
+ #thursdayApp .rail-section,#thursdayApp .rail-spacer,#thursdayApp .rail-footer{display:none}
+ #thursdayApp>.main-view{padding:0 12px 20px;overflow:visible}
+ #thursdayApp .topbar{height:auto;min-height:62px;flex-wrap:wrap;padding:8px 0}
+ #thursdayApp .topbar-center{display:none}
+ #thursdayApp .topbar-provider-control{max-width:100%}
+ .desktop-dock{bottom:9px;gap:2px;padding:6px;border-radius:15px;max-width:calc(100vw - 16px);overflow-x:auto}
+ .desktop-dock-item{min-width:43px;min-height:46px;padding:4px}
+ .dock-glyph{font-size:22px}
+ .desktop-bottom-status{display:none}
+ body.desktop-window-expanded #thursdayApp{width:calc(100vw - 8px);margin:4px auto 110px;display:block}
+}
+@media(prefers-reduced-motion:reduce){.desktop-dock-item,.desktop-window-light{transition:none!important}}
+
+/* Creator web asset search and import controls */
+.thursday-asset-import{display:grid;gap:8px;margin:12px 0;padding:12px;border:1px solid rgba(118,202,235,.18);border-radius:12px;background:linear-gradient(140deg,rgba(12,35,56,.64),rgba(5,17,31,.68))}
+.thursday-asset-import>label{font-size:8px;letter-spacing:1.2px;color:#a8dff5;font-weight:700}
+.thursday-asset-search-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px}
+.thursday-asset-search-row input,.thursday-local-model-label+input{min-width:0;border:1px solid rgba(141,197,226,.22);border-radius:8px;padding:9px 10px;background:rgba(2,12,24,.72);color:#e5f5ff;font-size:10px}
+.thursday-asset-search-row button,.thursday-asset-result button{border:1px solid rgba(111,211,241,.35);border-radius:8px;padding:8px 11px;background:rgba(27,105,140,.3);color:#d8f5ff;font-size:8px;letter-spacing:.6px;cursor:pointer}
+.thursday-asset-search-row button:disabled,.thursday-asset-result button:disabled{opacity:.5;cursor:wait}
+.thursday-asset-results{display:grid;gap:8px;max-height:260px;overflow:auto;color:#9eb6c9;font-size:9px;line-height:1.5}
+.thursday-asset-result{display:grid;gap:6px;padding:10px;border:1px solid rgba(136,179,210,.14);border-radius:9px;background:rgba(8,20,35,.58)}
+.thursday-asset-result strong{color:#dceeff;font-size:10px}
+.thursday-asset-result p{margin:0;color:#91a9bd}
+.thursday-asset-result a{color:#8ddff3;font-size:8px;text-decoration:none;letter-spacing:.6px}
+.thursday-asset-result button{justify-self:start}
+.thursday-local-model-label{margin-top:4px}
+.thursday-asset-import>small{font-size:8px;color:#7893aa}
+
+/* Reference-matched browser workspace: faux browser chrome + sidebar + central chat. */
+#thursdayApp.app-shell{
+ width:min(1180px,72vw)!important;
+ height:min(790px,calc(100vh - 148px))!important;
+ min-height:560px!important;
+ margin:4.8vh auto 112px!important;
+ display:grid!important;
+ grid-template-columns:218px minmax(0,1fr)!important;
+ grid-template-rows:42px 68px minmax(0,1fr)!important;
+ overflow:clip!important;
+}
+#thursdayApp #desktopWindowBar{grid-column:1/-1!important;grid-row:1!important;min-height:42px!important}
+#thursdayApp .desktop-browser-chrome{
+ grid-column:1/-1;grid-row:2;display:flex;flex-direction:column;gap:0;
+ min-width:0;padding:0 13px 7px;
+ background:linear-gradient(180deg,rgba(22,26,34,.97),rgba(15,19,27,.97));
+ border-bottom:1px solid rgba(187,199,216,.13);
+}
+.desktop-browser-tabs{height:31px;display:flex;align-items:flex-end;gap:6px}
+.desktop-browser-tab{
+ display:flex;align-items:center;gap:8px;min-width:0;width:min(275px,46vw);height:26px;
+ padding:0 10px;border:1px solid rgba(179,190,210,.14);border-bottom-color:rgba(23,28,38,.96);
+ border-radius:9px 9px 0 0;background:rgba(42,47,59,.72);color:#c7cfda;
+ font:500 8px "DM Sans",sans-serif;
+}
+.desktop-browser-tab>span:nth-child(2){overflow:hidden;white-space:nowrap;text-overflow:ellipsis;flex:1}
+.desktop-tab-icon{width:14px;height:14px;display:grid;place-items:center;border-radius:4px;background:linear-gradient(135deg,#467e91,#172d46);color:#f0f7ff;font:700 8px "Space Grotesk",sans-serif}
+.desktop-tab-close{font-size:13px;color:#8c98a9}
+.desktop-tab-new{width:22px;height:22px;margin-bottom:2px;border:0;border-radius:50%;background:transparent;color:#9ca8b8;font-size:16px}
+.desktop-browser-address-row{height:28px;display:flex;align-items:center;gap:11px}
+.desktop-browser-nav,.desktop-browser-actions{display:flex;align-items:center;gap:11px;color:#98a2af;font:16px "DM Sans",sans-serif}
+.desktop-browser-nav span{width:14px;text-align:center}
+.desktop-browser-address{
+ display:flex;align-items:center;gap:7px;flex:1;min-width:0;height:24px;padding:0 10px;
+ border:1px solid rgba(174,187,204,.12);border-radius:7px;
+ background:rgba(5,8,14,.58);color:#acb9c7;
+ font:8px "DM Sans",sans-serif;letter-spacing:.35px;
+}
+.desktop-address-lock{color:#81b8a6}
+.desktop-address-path{color:#748497}
+.desktop-browser-actions{font-size:13px}
+#thursdayApp>.rail{
+ grid-column:1!important;grid-row:3!important;display:flex!important;
+ width:auto!important;height:auto!important;min-height:0!important;position:relative!important;top:auto!important;
+ align-items:stretch!important;flex-direction:column!important;overflow:auto!important;
+ padding:18px 12px 12px!important;border-right:1px solid rgba(166,189,220,.13)!important;
+ border-bottom:0!important;background:rgba(8,13,25,.89)!important;
+}
+#thursdayApp>.rail .brand-lockup{width:100%;margin:0 0 17px!important}
+#thursdayApp>.rail .rail-section{display:grid!important;gap:5px!important;margin:7px 0 12px!important}
+#thursdayApp>.rail .rail-section-title{display:flex!important}
+#thursdayApp>.rail .rail-link{display:flex!important;width:100%;min-height:42px!important;padding:8px 9px!important}
+#thursdayApp>.rail .rail-link[data-view="conversation"]{display:flex!important}
+#thursdayApp>.rail .rail-footer{display:flex!important;margin-top:auto!important}
+#thursdayApp>.rail .rail-spacer{display:block!important;flex:1 1 auto}
+#thursdayApp>.main-view{
+ grid-column:2!important;grid-row:3!important;display:flex!important;flex-direction:column!important;
+ min-width:0!important;min-height:0!important;max-width:none!important;
+ padding:0 24px 18px!important;margin:0!important;
+ background:rgba(7,12,23,.58)!important;overflow:auto!important;
+}
+#thursdayApp>.context-rail{display:none!important}
+#thursdayApp .topbar{flex:0 0 auto;height:58px!important;min-height:58px!important;padding:0 0 6px!important}
+#thursdayApp .topbar-provider-control{max-width:360px!important;min-width:260px!important}
+#thursdayApp #heroView[hidden],#thursdayApp #conversationView[hidden],#thursdayApp #systemsView[hidden],#thursdayApp #calendarView[hidden]{display:none!important}
+#thursdayApp .hero{min-height:0!important;padding:25px 0!important;justify-content:center!important}
+#thursdayApp #coreWrap.core-wrap{position:relative!important;inset:auto!important;width:min(260px,40vw)!important;height:260px!important;margin:10px auto!important;transform:none!important}
+#thursdayApp #conversationView.conversation{
+ position:relative!important;inset:auto!important;right:auto!important;top:auto!important;bottom:auto!important;
+ display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+ width:min(900px,100%)!important;max-width:900px!important;height:auto!important;min-height:0!important;
+ margin:8px auto 0!important;padding:0!important;border:0!important;border-radius:0!important;
+ background:transparent!important;box-shadow:none!important;backdrop-filter:none!important;
+ opacity:1!important;transform:none!important;pointer-events:auto!important;z-index:auto!important;
+}
+#thursdayApp #conversationView .conversation-head{flex:0 0 auto;padding:10px 2px 13px!important}
+#thursdayApp #conversationView .chat-window{
+ flex:1 1 auto!important;height:auto!important;min-height:210px!important;max-height:none!important;
+ padding:24px 10px 18px!important;overflow:auto!important;
+}
+#thursdayApp #conversationView .composer-shell{flex:0 0 auto!important;margin:6px 0 0!important}
+#thursdayApp #systemsView.systems-view{position:relative!important;width:100%!important;max-width:900px!important;margin:22px auto!important}
+#thursdayApp .calendar-view{flex:1 1 auto;min-height:0;overflow:auto}
+#thursdayApp .conversation-dock-close{display:none!important}
+#thursdayApp .rail-link[data-view="conversation"]{display:flex!important}
+body.desktop-window-minimized #desktopBrowserChrome{display:none!important}
+@media(max-width:1100px){
+ #thursdayApp.app-shell{width:calc(100vw - 28px)!important;grid-template-columns:205px minmax(0,1fr)!important}
+ #thursdayApp>.main-view{padding-inline:17px!important}
+}
+@media(max-width:760px){
+ #thursdayApp.app-shell{display:block!important;width:calc(100vw - 12px)!important;height:auto!important;min-height:calc(100vh - 150px)!important;margin:6px auto 112px!important;overflow:visible!important}
+ #thursdayApp .desktop-browser-chrome{height:64px}
+ #thursdayApp>.rail{width:100%!important;height:auto!important;min-height:0!important;padding:9px!important;display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;border-right:0!important;border-bottom:1px solid rgba(166,189,220,.13)!important}
+ #thursdayApp>.rail .brand-lockup{width:auto!important;margin:0!important}
+ #thursdayApp>.rail .rail-section{display:flex!important;flex-wrap:wrap!important;margin:5px 0!important}
+ #thursdayApp>.rail .rail-section-title,#thursdayApp>.rail .rail-spacer,#thursdayApp>.rail .rail-footer{display:none!important}
+ #thursdayApp>.main-view{padding:0 12px 18px!important;overflow:visible!important}
+ #thursdayApp .topbar{height:auto!important;min-height:60px!important;flex-wrap:wrap!important}
+ #thursdayApp #conversationView .chat-window{min-height:260px!important}
+}

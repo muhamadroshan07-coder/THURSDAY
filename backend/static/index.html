@@ -9,9 +9,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="dns-prefetch" href="//cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="static/auth-gate.css?v=2"><link rel="stylesheet" href="static/hand-controls.css?v=7"><link rel="stylesheet" href="static/style.css"><link rel="stylesheet" href="static/thursday-interface.css"><link rel="stylesheet" href="static/thursday-premium.css"><link rel="stylesheet" href="static/premium-controls.css"><link rel="stylesheet" href="static/signature-experience.css"><link rel="stylesheet" href="static/calendar.css?v=6"><link rel="stylesheet" href="static/sonar-interface.css?v=1"><link rel="stylesheet" href="static/workspace-refine.css?v=8"><link rel="stylesheet" href="static/embedded-panel.css?v=2">
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+  <link rel="stylesheet" href="static/auth-gate.css?v=2"><link rel="stylesheet" href="static/hand-controls.css?v=8"><link rel="stylesheet" href="static/style.css"><link rel="stylesheet" href="static/thursday-interface.css"><link rel="stylesheet" href="static/thursday-premium.css"><link rel="stylesheet" href="static/premium-controls.css"><link rel="stylesheet" href="static/signature-experience.css"><link rel="stylesheet" href="static/calendar.css?v=6"><link rel="stylesheet" href="static/sonar-interface.css?v=1"><link rel="stylesheet" href="static/workspace-refine.css?v=9"><link rel="stylesheet" href="static/embedded-panel.css?v=2"><link rel="stylesheet" href="static/desktop-shell.css?v=1">
 </head>
-<body>
+<body data-primary-view="conversation">
 
 
 <div class="identity-gate" id="identityGate" role="dialog" aria-modal="true" aria-labelledby="authTitle" hidden>
@@ -31,6 +32,26 @@
   </div>
 </div>
 <div class="app-shell" id="thursdayApp" aria-hidden="false">
+  <div class="desktop-window-bar" id="desktopWindowBar">
+    <div class="desktop-window-lights" aria-label="THURSDAY window controls">
+      <button type="button" class="desktop-window-light red" id="desktopWindowHome" aria-label="Return to overview" title="Return to overview"></button>
+      <button type="button" class="desktop-window-light yellow" id="desktopWindowMinimize" aria-label="Minimise THURSDAY" title="Minimise"></button>
+      <button type="button" class="desktop-window-light green" id="desktopWindowMaximize" aria-label="Toggle window size" title="Toggle window size"></button>
+    </div>
+    <div class="desktop-window-title"><img src="static/thursday-icon.svg" alt=""><span>THURSDAY</span><small>PERSONAL WORKSPACE</small></div>
+    <div class="desktop-window-tools"><span class="desktop-window-live"><i></i> LOCAL WORKSPACE</span><span class="desktop-window-separator"></span><span id="desktopWindowClock">--:--</span></div>
+  </div>
+  <div class="desktop-browser-chrome" id="desktopBrowserChrome">
+    <div class="desktop-browser-tabs">
+      <div class="desktop-browser-tab active"><span class="desktop-tab-icon">T</span><span>THURSDAY — Personal workspace</span><span class="desktop-tab-close">×</span></div>
+      <button class="desktop-tab-new" type="button" aria-label="New tab" tabindex="-1">+</button>
+    </div>
+    <div class="desktop-browser-address-row">
+      <div class="desktop-browser-nav"><span>‹</span><span>›</span><span>↻</span></div>
+      <div class="desktop-browser-address"><span class="desktop-address-lock">◈</span><span>THURSDAY</span><span class="desktop-address-path">/ workspace</span></div>
+      <div class="desktop-browser-actions"><span>☆</span><span>⋮</span></div>
+    </div>
+  </div>
   <aside class="rail">
     <a class="brand-lockup" href="#" aria-label="THURSDAY home"><span class="monogram"><img src="static/thursday-icon.svg" alt="THURSDAY emblem"></span><span class="brand-copy"><strong>THURSDAY</strong><small>PERSONAL INTELLIGENCE</small></span></a>
     <div class="rail-section"><span class="rail-section-title">YOUR SPACE <i>01</i></span>
@@ -81,7 +102,7 @@
       </select></label><button class="quiet-button" id="worldClockAddButton" type="button">＋ ADD CLOCK</button><small id="worldClockSyncStatus">Using device time · check automatic date/time if incorrect</small></div>
       <div class="world-clock-grid" id="worldClockGrid" aria-live="polite"></div>
     </section>
-    <section class="hero" id="heroView">
+    <section class="hero" id="heroView" hidden>
       <div class="hero-copy"><span class="overline"><span class="tiny-pulse"></span> PERSONAL INTELLIGENCE / ONLINE</span><h1 id="greetingText">Good evening.</h1><p id="greetingSub">I'm here. What would you like to work on?</p></div>
       <div class="core-wrap" id="coreWrap" role="button" tabindex="0" title="Start or end a voice session" aria-label="Start or end a voice session">
         <div class="field-heading"><span>THURSDAY / SIGNAL ENVIRONMENT</span><span class="field-heading-right"><i></i> INTERACTIVE FIELD</span></div>
@@ -94,7 +115,7 @@
             <div class="orb-label orb-label-bottom"><span>03 / CONTEXT · SESSION AWARENESS</span></div>
             <div class="orb-state-chip"><i></i><span id="orbStateLabel">SYSTEM STANDING BY</span></div>
           </div>
-        </div>  </div>
+        </div>
         <div class="field-footer"><span class="field-state"><i></i><b id="coreState">STANDING BY</b></span><span>SELECT THE FIELD OR START A VOICE SESSION</span></div>
       </div>
       <div class="quick-prompts" id="quickPrompts"><button type="button" id="homeReadGmail">READ GMAIL <span>↗</span></button><button type="button" data-prompt="Play lo-fi study music on Spotify">PLAY SPOTIFY <span>↗</span></button><button type="button" data-prompt="Find and play a YouTube video about space exploration">YOUTUBE VIDEO <span>↗</span></button><button type="button" data-prompt="Give me a concise briefing of what you can help me with.">Explore capabilities <span>↗</span></button></div>
@@ -134,12 +155,13 @@
           </div>
           </div>
 <div class="dataset-attach" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><label for="datasetCsvInput" class="quiet-button" style="cursor:pointer">＋ ATTACH CSV</label><input id="datasetCsvInput" type="file" accept=".csv,text/csv" multiple hidden><span id="datasetAttachStatus" style="font-size:9px;color:#91a9b6;letter-spacing:.5px">NO DATASET ATTACHED</span><button id="clearDatasetBtn" class="quiet-button" type="button" hidden>REMOVE</button></div>
+          <div class="dataset-attach thursday-image-attach" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><label for="chatImageInput" class="quiet-button" style="cursor:pointer">＋ ATTACH IMAGE</label><input id="chatImageInput" type="file" accept="image/png,image/jpeg,image/webp" hidden><span id="chatImageStatus" style="font-size:9px;color:#91a9b6;letter-spacing:.5px">NO IMAGE ATTACHED</span><button id="clearChatImageBtn" class="quiet-button" type="button" hidden>REMOVE</button></div>
           <a class="helper-download" href="thursday-browser-helper.zip" download>Install or update browser helper ↗</a>
         </details>
         <span id="voiceWave" hidden aria-hidden="true"></span><div class="composer-foot"><span id="micHint">VOICE STANDBY · CLICK VOICE TO START</span><span id="messageCounter">0</span></div>
       </div>
     </section>
-    <section class="systems-view" id="systemsView" aria-labelledby="systemsTitle">
+    <section class="systems-view" id="systemsView" hidden aria-labelledby="systemsTitle">
       <div class="systems-heading"><div><span class="overline">THURSDAY / CONNECTION STATUS</span><h2 id="systemsTitle">System connections</h2><p>Connection checks show service status only. Private keys are never displayed here.</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="testProviderButton" class="quiet-button" type="button">TEST SELECTED PROVIDER</button><button id="refreshSystems" class="quiet-button" type="button">REFRESH STATUS</button></div></div>
       <div class="system-grid">
         <article class="system-card"><small>PYTHON AI BACKEND</small><strong id="apiStatus">CHECKING</strong><p id="apiDetail">Looking for a configured THURSDAY API endpoint.</p></article>
@@ -155,6 +177,7 @@
       <p>One clear space for plans, focus sessions and everything you need to remember.</p>
     </div>
     <div class="calendar-heading-actions">
+      <button class="calendar-soft-button" id="calendarExitFullscreen" type="button">← Back to workspace</button>
       <button class="calendar-soft-button" id="calendarExportButton" type="button" title="Download an .ics calendar file"><span aria-hidden="true">↓</span> Export</button>
       <button class="calendar-primary-button" id="calendarAddButton" type="button"><span aria-hidden="true">＋</span> Create event</button>
     </div>
@@ -227,6 +250,9 @@
   <p class="calendar-stage-note"><strong>THURSDAY Calendar · Cloud-ready.</strong> Events sync to your private THURSDAY Supabase account when cloud access is available; this browser keeps an offline copy too.</p>
 </section>
 
+</main>
+</div>
+
 <div class="calendar-modal-backdrop" id="calendarModal" hidden>
   <section class="calendar-modal" role="dialog" aria-modal="true" aria-labelledby="calendarModalTitle">
     <div class="calendar-modal-heading">
@@ -260,5 +286,15 @@
     </form>
   </section>
 </div>
-<script src="static/csv-analysis.js?v=1"></script><script src="static/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script><script src="static/auth-gate.js?v=9"></script><script src="static/script.js?v=37"></script><script src="static/premium-controls.js"></script><script src="static/sonar-interface.js?v=2"></script><script src="static/calendar.js?v=8"></script><script src="static/hand-controls.js?v=7"></script>
+<nav class="desktop-dock" id="desktopDock" aria-label="THURSDAY desktop dock">
+  <button type="button" data-desktop-view="home" class="desktop-dock-item" title="Overview"><span class="dock-glyph">⌂</span><small>Home</small></button>
+  <button type="button" data-desktop-view="conversation" class="desktop-dock-item active" title="Assistant"><span class="dock-glyph">◉</span><small>Assistant</small></button>
+  <button type="button" data-desktop-view="study" class="desktop-dock-item" title="Study"><span class="dock-glyph">▤</span><small>Study</small></button>
+  <button type="button" data-desktop-view="creator" class="desktop-dock-item" title="3D Creator"><span class="dock-glyph">◇</span><small>Creator</small></button>
+  <button type="button" data-desktop-view="disk" class="desktop-dock-item" title="Disk Explorer"><span class="dock-glyph">▱</span><small>Disk</small></button>
+  <button type="button" data-desktop-view="calendar" class="desktop-dock-item" title="Calendar"><span class="dock-glyph">▦</span><small>Calendar</small></button>
+  <button type="button" id="desktopDockRestore" class="desktop-dock-item desktop-dock-restore" title="Restore THURSDAY" hidden><span class="dock-glyph">↗</span><small>Restore</small></button>
+ </nav>
+ <div class="desktop-bottom-status" aria-hidden="true"><span>THURSDAY HOME OS</span><span>PRIVATE · LOCAL SESSION</span></div>
+ <script src="static/csv-analysis.js?v=1"></script><script src="static/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script><script src="static/auth-gate.js?v=9"></script><script src="static/script.js?v=38"></script><script src="static/premium-controls.js"></script><script src="static/sonar-interface.js?v=2"></script><script src="static/calendar.js?v=8"></script><script src="static/hand-controls.js?v=8"></script>
 </body></html>
