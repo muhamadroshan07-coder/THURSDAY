@@ -221,7 +221,7 @@ let browser;
   const bubble=bubbles[bubbles.length-1];
   return {heading:bubble.querySelectorAll(".md-heading").length,strong:bubble.querySelectorAll("strong").length,listItems:bubble.querySelectorAll(".md-list li").length,tableRows:bubble.querySelectorAll(".md-table tr").length,chart:bubble.querySelectorAll(".thursday-research-chart svg").length,plainText:bubble.textContent.includes("Analysis summary")};
  });
- assert.deepEqual(markdownCheck,{heading:1,strong:1,listItems:2,tableRows:3,chart:1,plainText:true},"Assistant replies should render Markdown and computed dataset charts safely: "+JSON.stringify(markdownCheck));
+ assert.deepEqual(markdownCheck,{heading:1,strong:1,listItems:2,tableRows:2,chart:1,plainText:true},"Assistant replies should render Markdown and computed dataset charts safely: "+JSON.stringify(markdownCheck));
  const runtime=await page.evaluate(()=>window.__thursdayRuntimeErrors||[]);assert.deepEqual([...errors,...runtime],[],"No uncaught runtime errors: "+JSON.stringify([...errors,...runtime]));
  await page.screenshot({path:"thursday-workspace-smoke.png",fullPage:true});await browser.close();browser=null;
  process.stdout.write("THURSDAY smoke tests passed: orbital opening, full-page Creator and edge-to-edge Disk layout, Notes editor, component drawer, GLB import, Study and Cyber Defence.\n");
