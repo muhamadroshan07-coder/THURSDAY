@@ -56,6 +56,13 @@ jobs:
           test -f _site/static/engineering-studio.js
           grep -q 'jarvis-interface.css' _site/index.html
           grep -q 'jarvis-interface.js' _site/index.html
+          grep -q 'engineering-studio.js' _site/index.html
+          grep -q 'backend/static/jarvis-interface.css' .github/workflows/pages.yml
+          grep -q 'backend/static/jarvis-interface.js' .github/workflows/pages.yml
+          grep -q 'backend/static/engineering-studio.js' .github/workflows/pages.yml
+          grep -q 'test -s _site/static/jarvis-interface.css' .github/workflows/pages.yml
+          grep -q 'test -s _site/static/jarvis-interface.js' .github/workflows/pages.yml
+          grep -q 'test -s _site/static/engineering-studio.js' .github/workflows/pages.yml
       - name: Install Playwright
         run: |
           npm install --no-save playwright
