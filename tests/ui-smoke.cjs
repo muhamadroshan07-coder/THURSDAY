@@ -215,6 +215,13 @@ let browser;
  await page.evaluate(()=>window.THURSDAY_HANDS.showTab("assistant"));await page.waitForSelector('[data-hand-pane="assistant"]:not([hidden])',{timeout:15000}); assert.equal(await page.evaluate(()=>document.body.classList.contains("thursday-workspace-fullscreen")),false,"Assistant view should leave full-screen workspace mode");
 
  await page.evaluate(()=>window.THURSDAY_HANDS.showTab("assistant"));await page.waitForSelector('[data-hand-pane="assistant"]:not([hidden])',{timeout:15000});
+ const markdownCheck=await page.evaluate(()=>{
+  addMessage("assistant","## Analysis summary\n\n**Strong relationship**\n\n- Full-file statistics\n- Bounded-sample estimates\n\n| Metric | Value |\n| --- | --- |\n| Rows | 20 |\n\nThe chart follows.\nTHURSDAY_DATA_CHART: {\"title\":\"Sample series\",\"yLabel\":\"Value\",\"points\":[{\"label\":\"A\",\"value\":2},{\"label\":\"B\",\"value\":4}],\"source\":\"test.csv\",\"note\":\"Sample values from the attached dataset.\"}");
+  const bubbles=[...document.querySelectorAll(".message-row.assistant .message-bubble")];
+  const bubble=bubbles[bubbles.length-1];
+  return {heading:bubble.querySelectorAll(".md-heading").length,strong:bubble.querySelectorAll("strong").length,listItems:bubble.querySelectorAll(".md-list li").length,tableRows:bubble.querySelectorAll(".md-table tr").length,chart:bubble.querySelectorAll(".thursday-research-chart svg").length,plainText:bubble.textContent.includes("Analysis summary")};
+ });
+ assert.deepEqual(markdownCheck,{heading:1,strong:1,listItems:2,tableRows:3,chart:1,plainText:true},"Assistant replies should render Markdown and computed dataset charts safely: "+JSON.stringify(markdownCheck));
  const runtime=await page.evaluate(()=>window.__thursdayRuntimeErrors||[]);assert.deepEqual([...errors,...runtime],[],"No uncaught runtime errors: "+JSON.stringify([...errors,...runtime]));
  await page.screenshot({path:"thursday-workspace-smoke.png",fullPage:true});await browser.close();browser=null;
  process.stdout.write("THURSDAY smoke tests passed: orbital opening, full-page Creator and edge-to-edge Disk layout, Notes editor, component drawer, GLB import, Study and Cyber Defence.\n");
