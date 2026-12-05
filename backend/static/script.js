@@ -5,6 +5,7 @@ const cfg = window.THURSDAY_CONFIG || {};
 const providerNames = {aimlapi:"AI/ML API",groq:"GROQ",openrouter:"OPENROUTER",requesty:"REQUESTY",vercel:"VERCEL AI GATEWAY",ollama:"OLLAMA"};
 const MODEL_PREFERENCES_KEY = "thursday.ai.model-preferences.v1";
 const PROVIDER_PREFERENCE_KEY = "thursday.ai.provider-preference.v1";
+const DEFAULT_PROVIDER = "openrouter";
 const fallbackModels = {
   aimlapi:"gpt-4o",
   groq:"llama-3.3-70b-versatile",
@@ -426,6 +427,8 @@ function initChatImageAttachment(){const input=$("chatImageInput"),clear=$("clea
 
 function setState(state,label){
   document.body.dataset.state=state;
+  // The central orb follows the same live state as the conversation engine.
+  window.dispatchEvent(new CustomEvent("thursday:assistant-state",{detail:{state,label:label||state.toUpperCase()}}));
   if($("coreState"))$("coreState").textContent=label||state.toUpperCase();
   if($("orbStateLabel"))$("orbStateLabel").textContent=(label||state).toUpperCase();
 }
@@ -727,16 +730,16 @@ function syncModelControl(){
 function saveProviderPreference(){
   const selector=$("providerSelect");
   if(!selector)return;
-  try{localStorage.setItem(PROVIDER_PREFERENCE_KEY,selector.value);}catch(_){}
+  // Provider changes are session-only. Every fresh THURSDAY launch returns to OpenRouter.
+  try{localStorage.setItem(PROVIDER_PREFERENCE_KEY,DEFAULT_PROVIDER);}catch(_){}
   syncModelControl();
 }
 function restoreProviderPreference(){
   const selector=$("providerSelect");
   if(!selector)return;
-  try{
-    const saved=localStorage.getItem(PROVIDER_PREFERENCE_KEY)||"";
-    selector.value=Array.from(selector.options).some(option=>option.value===saved)?saved:"openrouter";
-  }catch(_){selector.value="openrouter";}
+  selector.value=DEFAULT_PROVIDER;
+  try{localStorage.setItem(PROVIDER_PREFERENCE_KEY,DEFAULT_PROVIDER);}catch(_){}
+  syncModelControl();
 }
 function saveModelPreference(){
   const input=$("modelSelect"), selector=$("providerSelect");
@@ -759,10 +762,14 @@ function renderProviderStatus(){
       list.append(pill);
     });
   }
-  const ready=Object.entries(providerStatus).filter(([key,value])=>key!=="ollama"&&value?.configured).length;
-  if($("providerSummary"))$("providerSummary").textContent=apiOnline?ready+" REMOTE ROUTES CONFIGURED":"NOT REACHABLE";
+  const openRouterReady=Boolean(providerStatus.openrouter?.configured);
+  if($("providerSummary"))$("providerSummary").textContent=apiOnline
+    ?(openRouterReady?"OPENROUTER DEFAULT · KEY CONFIGURED":"OPENROUTER DEFAULT · KEY MISSING")
+    :"NOT REACHABLE";
   if($("apiStatus"))$("apiStatus").textContent=apiOnline?"CONNECTED":"NOT CONNECTED";
-  if($("apiDetail")&&apiOnline)$("apiDetail").textContent="Supabase Edge Function is responding. Provider keys stay on the server.";
+  if($("apiDetail")&&apiOnline)$("apiDetail").textContent=openRouterReady
+    ?"Supabase gateway is responding. OpenRouter is the default route and its key is stored server-side. Use Test Provider to verify the live model connection."
+    :"Supabase gateway is responding, but OPENROUTER_API_KEY is missing from the server secrets.";
   if($("connectionLabel"))$("connectionLabel").textContent=apiOnline?"CLOUD AI CONNECTED":"CLOUD AI OFFLINE";
   if($("railConnectionText"))$("railConnectionText").textContent=apiOnline?"AI + CLOUD ONLINE":"LOCAL SESSION";
 }
@@ -1389,9 +1396,12 @@ if(SpeechRecognition){
     recognitionStarting=false;notifyThursdayVoiceState();
     listening=true;$("micButton").classList.add("listening","session-active");
     updateVoiceTranscript("","LISTENING");
-    $("micButton").setAttribute("aria-pressed","true");$("voiceState").textContent="LISTENING";
-    $("micHint").textContent="LISTENING · SPEAK NATURALLY · THURSDAY WILL REPLY";
-    $("voiceWave").classList.add("active");setState("listening","LISTENING");
+    $("micButton").setAttribute("aria-pressed","true");
+    const assistantIsSpeaking=Boolean(window.speechSynthesis?.speaking);
+    $("voiceState").textContent=assistantIsSpeaking?"SPEAKING":"LISTENING";
+    $("micHint").textContent=assistantIsSpeaking?"THURSDAY IS SPEAKING · YOU CAN INTERRUPT":"LISTENING · SPEAK NATURALLY · THURSDAY WILL REPLY";
+    $("voiceWave").classList.add("active");
+    setState(assistantIsSpeaking?"speaking":"listening",assistantIsSpeaking?"SPEAKING":"LISTENING");
   };
   recognition.onresult=event=>{
     let finalText="",interim="";

@@ -291,12 +291,29 @@ function startStarfield(){
  function draw(){ctx.clearRect(0,0,w,h);for(const s of stars){s.y+=s.s;if(s.y>h)s.y=0;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fillStyle="rgba(166,226,245,"+s.a+")";ctx.fill();}requestAnimationFrame(draw);}
  addEventListener("resize",resize);resize();draw();
 }
+function setOrbActivity(state){
+ const orb=$("thursdayCentreOrb");if(!orb)return;
+ const allowed=new Set(["idle","listening","thinking","speaking"]);
+ const activity=allowed.has(state)?state:"idle";
+ orb.dataset.orbState=activity;
+ orb.classList.toggle("is-listening",activity==="listening");
+ orb.classList.toggle("is-thinking",activity==="thinking");
+ orb.classList.toggle("is-speaking",activity==="speaking");
+}
 function syncCentreOrb(){
  const orb=$("thursdayCentreOrb");if(!orb)return;
- orb.classList.toggle("is-listening",voiceActive&&!panel?.hidden);
+ if(!orb.dataset.orbState)setOrbActivity(document.body.dataset.state||"idle");
  orb.classList.toggle("is-awake",!!panel&&!panel.hidden);
  orb.setAttribute("aria-label",voiceActive?"Open or close THURSDAY":"Activate THURSDAY voice assistant");
 }
+window.addEventListener("thursday:assistant-state",event=>setOrbActivity(event.detail?.state));
+window.addEventListener("thursday:voice-state",event=>{
+ if(event.detail?.listening){
+  setOrbActivity(window.speechSynthesis?.speaking?"speaking":"listening");
+ }else if(!["thinking","speaking"].includes(document.body.dataset.state)){
+  setOrbActivity("idle");
+ }
+});
 function setStandby(message){
  if($("thursdayStandbyState"))$("thursdayStandbyState").textContent=message;
  const orbLabel=$("thursdayOrbCenterLabel");if(orbLabel)orbLabel.textContent="THURSDAY";

@@ -10,7 +10,7 @@ let browser;
  browser=await chromium.launch({headless:true,args:["--no-sandbox","--enable-webgl","--use-gl=swiftshader","--use-angle=swiftshader","--ignore-gpu-blocklist","--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]});
  const page=await browser.newPage({viewport:{width:1512,height:1000}}),errors=[];
  page.on("pageerror",e=>errors.push({message:e.message,stack:e.stack||""}));
- await page.addInitScript(()=>{window.__thursdayRuntimeErrors=[];window.addEventListener("error",e=>{if(e.target===window&&(e instanceof ErrorEvent||e.error||e.message))window.__thursdayRuntimeErrors.push({message:e.message,filename:e.filename,line:e.lineno,stack:e.error?.stack||""});},true);window.addEventListener("unhandledrejection",e=>window.__thursdayRuntimeErrors.push({message:e.reason?.message||String(e.reason)}));});
+ await page.addInitScript(()=>{localStorage.setItem("thursday.ai.provider-preference.v1","groq");window.__thursdayRuntimeErrors=[];window.addEventListener("error",e=>{if(e.target===window&&(e instanceof ErrorEvent||e.error||e.message))window.__thursdayRuntimeErrors.push({message:e.message,filename:e.filename,line:e.lineno,stack:e.error?.stack||""});},true);window.addEventListener("unhandledrejection",e=>window.__thursdayRuntimeErrors.push({message:e.reason?.message||String(e.reason)}));});
  const stub=["window.supabase={createClient:()=>({","auth:{getSession:async()=>({data:{session:{access_token:'test',user:{id:'test-user'}}},error:null}),signInAnonymously:async()=>({data:{session:{access_token:'test',user:{id:'test-user'}}},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},","functions:{invoke:async(_name,options={})=>({data:options.body?.action==='status'?{ok:true,providers:{openrouter:{configured:true,model:'test-model'}}}:options.body?.action==='chat'?{ok:true,reply:'THURSDAY test response',provider:'openrouter',model:'test-model'}:{ok:true,sessions:[],messages:[]},error:null})},","from:()=>{const result={data:[],error:null};let chain;chain=new Proxy({},{get(_t,p){if(p==='then')return(resolve,reject)=>Promise.resolve(result).then(resolve,reject);if(p==='maybeSingle')return async()=>({data:null,error:null});if(p==='single')return async()=>({data:{},error:null});return()=>chain;}});return chain;}","})};"].join("\n");
  await page.route("**/cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0",r=>r.fulfill({status:200,contentType:"application/javascript",body:stub}));
  await page.route("https://fonts.googleapis.com/**",r=>r.fulfill({status:200,contentType:"text/css",body:""}));
@@ -19,6 +19,24 @@ let browser;
  await page.waitForSelector("#thursdayStandby:not([hidden])",{timeout:20000});
  await page.evaluate(()=>{const gate=document.querySelector("#identityGate");if(gate){gate.hidden=true;gate.style.display="none";}window.THURSDAY_REQUIRE_PRIVATE=async()=>true;window.THURSDAY_SUPABASE_READY=Promise.resolve();});
  await page.waitForSelector("#thursdayCentreOrb",{state:"visible"});
+ assert.equal(await page.locator("#providerSelect").inputValue(),"openrouter","OpenRouter must override an older saved provider choice on every fresh launch");
+ assert.equal(await page.evaluate(()=>localStorage.getItem("thursday.ai.provider-preference.v1")),"openrouter","OpenRouter must remain the saved default provider");
+ const motion=await page.evaluate(()=>{
+  const orb=document.querySelector("#thursdayCentreOrb"),core=orb?.querySelector(".thursday-orb-core"),states={};
+  for(const state of ["listening","thinking","speaking"]){
+   window.dispatchEvent(new CustomEvent("thursday:assistant-state",{detail:{state}}));
+   states[state]={orbState:orb?.dataset.orbState,coreAnimation:getComputedStyle(core).animationName,beforeAnimation:getComputedStyle(core,"::before").animationName};
+  }
+  window.dispatchEvent(new CustomEvent("thursday:assistant-state",{detail:{state:"idle"}}));
+  return states;
+ });
+ assert.equal(motion.listening.orbState,"listening","Orb must enter listening state");
+ assert.equal(motion.listening.coreAnimation,"thursdayOrbListening","Listening must animate the orb core");
+ assert.equal(motion.thinking.coreAnimation,"thursdayOrbThinking","Thinking must animate the orb core");
+ assert.equal(motion.thinking.orbState,"thinking","Orb must enter thinking state");
+ assert.equal(motion.speaking.orbState,"speaking","Orb must enter speaking state");
+ assert.equal(motion.speaking.coreAnimation,"thursdayOrbSpeaking","Speaking must pulse the orb core");
+ assert.equal(motion.speaking.beforeAnimation,"thursdayOrbRipple","Speaking must emit animated holographic rings");
  await page.evaluate(()=>{window.__thursdayVoiceStartCalls=0;window.THURSDAY_VOICE={start:async()=>{window.__thursdayVoiceStartCalls++;},stop(){},toggle:async()=>{},speak(){},get active(){return false;}};});
  await page.locator("#thursdayCentreOrb").click();
  await page.waitForSelector("#thursdayHandPanel:not([hidden])",{timeout:10000});
