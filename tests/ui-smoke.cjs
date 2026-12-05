@@ -48,8 +48,8 @@ assert.match(handsSource, /function handleAssemblyGesture/, "Two fists followed 
 assert.match(handsSource, /function toggleExplodedView/, "Creator should support animated exploded and assembled views");
 assert.match(handsSource, /function setParticleHologramMode/, "Creator should support the particle hologram display");
 assert.match(handsSource, /function openComponentInspection/, "A quick pinch should open a dedicated component inspection view");
-assert.match(handsSource, /spacePointer\\.inspect/, "Pinch gestures should manipulate the isolated 3D inspection preview");
-assert.match(handsSource, /pointerHandlers:\\{down,move,up,wheel\\}/, "The inspection preview should support direct mouse rotation and zoom");
+assert.match(handsSource, /spacePointer\.inspect/, "Pinch gestures should manipulate the isolated 3D inspection preview");
+assert.match(handsSource, /pointerHandlers:\{down,move,up,wheel\}/, "The inspection preview should support direct mouse rotation and zoom");
 assert.match(handsSource, /function handIsFist/, "The camera loop should classify a closed-hand gesture");
 assert.match(handsSource, /TWO-HAND PINCH · MOVE \/ SCALE \/ ROTATE MODEL/, "Two-hand pinch mode should translate, scale and rotate the selected model");
 
