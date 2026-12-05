@@ -40,6 +40,16 @@ let browser;
       "--ignore-gpu-blocklist","--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]
   });
   const page = await browser.newPage({ viewport: { width: 1512, height: 1000 } });
+  await page.addInitScript(() => {
+    window.__thursdayRuntimeErrors = [];
+    window.addEventListener("error", event => {
+      window.__thursdayRuntimeErrors.push({ message:event.message, filename:event.filename, line:event.lineno, column:event.colno, stack:event.error?.stack || "" });
+    }, true);
+    window.addEventListener("unhandledrejection", event => {
+      const reason=event.reason;
+      window.__thursdayRuntimeErrors.push({ message:reason?.message || String(reason), stack:reason?.stack || "" });
+    });
+  });
   page.setDefaultTimeout(15000);
   page.setDefaultNavigationTimeout(15000);
   const errors = [], consoleErrors = [];
@@ -130,7 +140,8 @@ let browser;
   await page.waitForFunction(() => /READY TO ANALYSE/i.test(document.querySelector("#chatImageStatus")?.textContent || ""),{timeout:10000});
 
   await page.screenshot({path:"thursday-desktop-smoke.png",fullPage:true});
-  assert.deepEqual(errors,[],`uncaught browser errors: ${JSON.stringify(errors)}; console errors: ${JSON.stringify(consoleErrors)}`);
+  const runtimeErrors=await page.evaluate(()=>window.__thursdayRuntimeErrors||[]);
+  assert.deepEqual([...errors,...runtimeErrors],[],`uncaught browser errors: ${JSON.stringify(errors)}; runtime locations: ${JSON.stringify(runtimeErrors)}; console errors: ${JSON.stringify(consoleErrors)}`);
   await browser.close(); browser = null;
   process.stdout.write("THURSDAY UI smoke tests passed: desktop shell, window controls, Calendar exit, Creator, real GLB import, image attachment.\n");
 })().catch(async error => { console.error(error); if (browser) await browser.close().catch(() => {}); process.exitCode=1; });
