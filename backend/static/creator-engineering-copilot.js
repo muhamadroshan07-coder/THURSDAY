@@ -52,6 +52,20 @@ const css=[
 '#thursdayCreatorCopilot .cc-fitment label{display:grid;gap:4px;color:#9fc5d2;font:700 8px "Space Grotesk",sans-serif;letter-spacing:.3px;min-width:0}',
 '#thursdayCreatorCopilot .cc-fitment input[type=number],#thursdayCreatorCopilot .cc-fitment input[type=text],#thursdayCreatorCopilot .cc-fitment select{width:100%;min-width:0;box-sizing:border-box;border:1px solid rgba(112,195,220,.23);border-radius:7px;padding:8px;background:rgba(0,7,15,.88);color:#e7faff;font:10px "DM Sans",sans-serif}',
 '#thursdayCreatorCopilot .cc-fit-subtitle{margin-top:10px;color:#72d8f1;font:700 8px "Space Grotesk",sans-serif;letter-spacing:1px}',
+'#thursdayCreatorCopilot .cc-fit-status-guide{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:9px 0}',
+'#thursdayCreatorCopilot .cc-fit-status-card{border:1px solid rgba(125,159,180,.22);border-radius:8px;padding:8px;background:rgba(0,8,17,.68)}',
+'#thursdayCreatorCopilot .cc-fit-status-card b{display:block;font:700 9px "Space Grotesk",sans-serif;letter-spacing:.7px;margin-bottom:4px}',
+'#thursdayCreatorCopilot .cc-fit-status-card p{margin:0;color:#a9c2ce;font:9px/1.5 "DM Sans",sans-serif}',
+'#thursdayCreatorCopilot .cc-fit-status-fail{border-color:rgba(248,110,110,.45);background:rgba(100,20,29,.18)}',
+'#thursdayCreatorCopilot .cc-fit-status-fail b{color:#ff9c9c}',
+'#thursdayCreatorCopilot .cc-fit-status-warn{border-color:rgba(239,190,91,.4);background:rgba(90,62,13,.16)}',
+'#thursdayCreatorCopilot .cc-fit-status-warn b{color:#ffd78e}',
+'#thursdayCreatorCopilot .cc-fit-status-pass{border-color:rgba(83,210,154,.38);background:rgba(14,79,53,.16)}',
+'#thursdayCreatorCopilot .cc-fit-status-pass b{color:#83e4bc}',
+'#thursdayCreatorCopilot .cc-fit-status-live{margin-bottom:9px;padding:10px;border:1px solid rgba(112,195,220,.23);border-radius:8px;background:rgba(0,8,17,.86)}',
+'#thursdayCreatorCopilot .cc-fit-status-live b{display:block;font:700 11px "Space Grotesk",sans-serif;letter-spacing:.7px;margin-bottom:4px}',
+'#thursdayCreatorCopilot .cc-fit-status-live p{margin:0;color:#c4dce5;font:10px/1.55 "DM Sans",sans-serif}',
+'@media(max-width:600px){#thursdayCreatorCopilot .cc-fit-status-guide{grid-template-columns:1fr}}',
 '#thursdayCreatorCopilot .cc-fit-result{margin-top:9px;padding:9px;border:1px solid rgba(112,195,220,.2);border-radius:8px;background:rgba(0,8,17,.8);color:#cce8ef;font:10px/1.6 "DM Sans",sans-serif;white-space:normal}',
 '#thursdayCreatorCopilot .cc-fit-result .cc-fit-pass{color:#83e4bc}',
 '#thursdayCreatorCopilot .cc-fit-result .cc-fit-fail{color:#ff9c9c}',
@@ -82,6 +96,10 @@ function buildMarkup(){
  '<p class="cc-help">An idea review creates a proposal only. An assembly review reads the objects you have actually placed. Neither action changes your scene.</p>' +
  '<details class="cc-fitment" id="ccPhysicalFitment"><summary>02 / UNIVERSAL OBJECT FITMENT CHECK</summary>' +
  '<p class="cc-help">Check any two objects in your Creator scene: engines, motors, gearboxes, batteries, electronics, robot parts, structures, imported models or custom concepts. Choose the component and the host / available space. Enter real-world dimensions in the selected unit, using manufacturer documents or a qualified technician as the source.</p>' +
+ '<div class="cc-fit-status-guide" aria-label="Fitment result status guide">' +
+ '<div class="cc-fit-status-card cc-fit-status-fail"><b>FAIL</b><p>Dimensional interference or spacing mismatch.</p></div>' +
+ '<div class="cc-fit-status-card cc-fit-status-warn"><b>INSUFFICIENT DATA</b><p>More measurements are required or incomplete.</p></div>' +
+ '</div>' +
  '<div class="cc-fit-selects"><label>COMPONENT / OBJECT TO PLACE<select id="ccFitComponent"><option value="">Select an object in the scene</option></select></label><label>HOST / TARGET OBJECT OR SPACE<select id="ccFitTarget"><option value="">Select a different object in the scene</option></select></label></div>' +
  '<div class="cc-fit-subtitle">COMPONENT MAXIMUM EXTERNAL ENVELOPE</div><div class="cc-fit-grid">' +
  '<label>Length<input id="ccFitComponentLength" type="number" min="0.001" max="10000" step="0.1" placeholder="Length"></label><label>Width<input id="ccFitComponentWidth" type="number" min="0.001" max="10000" step="0.1" placeholder="Width"></label><label>Height<input id="ccFitComponentHeight" type="number" min="0.001" max="10000" step="0.1" placeholder="Height"></label></div>' +
@@ -137,6 +155,11 @@ function readFitmentMm(id,label,optional=false,allowZero=false){
  if(!Number.isFinite(entered)||!Number.isFinite(value)||entered<min||entered>10000||value>10000000)return {value:null,error:label+" must be a valid "+(allowZero?"non-negative":"positive")+" measurement in the selected unit."};
  return {value,error:null};
 }
+
+function renderFitmentStatus(host,status,description,kind){
+ const box=el("div","cc-fit-status-live cc-fit-status-"+kind);
+ box.append(el("b","",status),el("p","",description));host.append(box);return box;
+}
 function fitmentLine(parent,label,value,kind=""){
  const p=el("p",kind?"cc-fit-"+kind:"",label+": "+value);parent.append(p);
 }
@@ -147,7 +170,8 @@ function runPhysicalFitment(){
  const component=inventory.find(item=>item.id===document.getElementById("ccFitComponent")?.value);
  const target=inventory.find(item=>item.id===document.getElementById("ccFitTarget")?.value);
  if(!component||!target||component.id===target.id){
-  fitmentLine(host,"RESULT","INSUFFICIENT DATA — select two different objects from the current Creator scene","warn");
+  renderFitmentStatus(host,"INSUFFICIENT DATA","Select two different objects from the current Creator scene before running the check.","warn");
+  fitmentLine(host,"RESULT","Choose a component and a different host / target object.","warn");
   return;
  }
  const fields=[
@@ -158,7 +182,7 @@ function runPhysicalFitment(){
  const measurements=Object.fromEntries(fields.map(([id,label])=>[id,readFitmentMm(id,label,false,id==="ccFitClearance")]));
  const errors=fields.map(([id,label])=>measurements[id].error).filter(Boolean);
  if(errors.length){
-  fitmentLine(host,"RESULT","INSUFFICIENT DATA — complete the required object dimensions","warn");
+  renderFitmentStatus(host,"INSUFFICIENT DATA","More measurements are required or incomplete. Enter the component and host dimensions, plus the required clearance.","warn");
   const list=document.createElement("ul");errors.forEach(error=>list.append(el("li","",error)));host.append(list);
   return;
  }
@@ -219,7 +243,14 @@ function runPhysicalFitment(){
   patternPass===false?"FAIL — INTERFACE PATTERN SPACING MISMATCH":
   patternPass===true?"PRELIMINARY PASS — ENVELOPE AND PATTERN SPACING":
   "PRELIMINARY PASS — ENVELOPE ONLY";
- host.insertBefore(el("p","cc-fit-"+(!envelopePass||patternPass===false?"fail":patternStatus==="INSUFFICIENT DATA"?"warn":"pass"),"OVERALL SCREEN: "+overall),host.children[0]);
+ const isFail=!envelopePass||patternPass===false;
+ const isInsufficient=!isFail&&patternStatus==="INSUFFICIENT DATA";
+ const status=isFail?"FAIL":isInsufficient?"INSUFFICIENT DATA":"PRELIMINARY PASS";
+ const description=isFail?"Dimensional interference or spacing mismatch.":
+  isInsufficient?"More measurements are required or incomplete.":
+  "The entered envelope and completed optional spacing checks pass. This is not full engineering compatibility certification.";
+ renderFitmentStatus(host,status,description,isFail?"fail":isInsufficient?"warn":"pass");
+ host.append(el("p","cc-fit-"+(isFail?"fail":isInsufficient?"warn":"pass"),"OVERALL SCREEN: "+overall));
  fitmentLine(host,"DIMENSION SOURCE",source||"Not recorded — dimensions are not traced to a source","warn");
  const caveats=[
   "This universal check works with any two scene objects, but it uses only the rectangular dimensions entered here; it does not convert the Creator's arbitrary visual units into real-world measurements.",
