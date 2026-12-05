@@ -35,6 +35,8 @@ jobs:
           node --check backend/static/technical-studio-ml.js
           node --check backend/static/technical-studio-scenarios.js
           node --check backend/static/technical-studio-reverse.js
+          node --check backend/static/technical-studio-advanced.js
+          node --check backend/static/cyber-operations.js
           node --check backend/static/sonar-interface.js
           python -m compileall -q backend
       - name: Check website Supabase secrets (names only)
@@ -82,7 +84,7 @@ jobs:
           cp backend/static/markets.css backend/static/markets.js _site/static/
           cp backend/static/calendar-view.html _site/calendar-view.html
           cp backend/static/data-lab.html _site/data-lab.html
-          cp backend/static/style.css backend/static/thursday-interface.css backend/static/thursday-premium.css backend/static/premium-controls.css backend/static/premium-controls.js backend/static/signature-experience.css backend/static/script.js backend/static/calendar.js backend/static/calendar.css backend/static/sonar-interface.css backend/static/sonar-interface.js backend/static/auth-gate.js backend/static/auth-gate.css backend/static/hand-controls.js backend/static/hand-controls.css backend/static/workspace-refine.css backend/static/embedded-panel.css backend/static/desktop-shell.css backend/static/jarvis-interface.css backend/static/jarvis-interface.js backend/static/engineering-studio.js backend/static/csv-analysis.js backend/static/csv-analysis-worker.js backend/static/thursday-icon.svg backend/static/thursday-brand.webp backend/static/technical-studio.html backend/static/technical-studio.css backend/static/technical-studio.js backend/static/technical-studio-ai.js backend/static/technical-studio-ml.js backend/static/technical-studio-scenarios.js backend/static/technical-studio-reverse.js _site/static/
+          cp backend/static/style.css backend/static/thursday-interface.css backend/static/thursday-premium.css backend/static/premium-controls.css backend/static/premium-controls.js backend/static/signature-experience.css backend/static/script.js backend/static/calendar.js backend/static/calendar.css backend/static/sonar-interface.css backend/static/sonar-interface.js backend/static/auth-gate.js backend/static/auth-gate.css backend/static/hand-controls.js backend/static/hand-controls.css backend/static/workspace-refine.css backend/static/embedded-panel.css backend/static/desktop-shell.css backend/static/jarvis-interface.css backend/static/jarvis-interface.js backend/static/engineering-studio.js backend/static/csv-analysis.js backend/static/csv-analysis-worker.js backend/static/thursday-icon.svg backend/static/thursday-brand.webp backend/static/technical-studio.html backend/static/technical-studio.css backend/static/technical-studio.js backend/static/technical-studio-ai.js backend/static/technical-studio-ml.js backend/static/technical-studio-scenarios.js backend/static/technical-studio-reverse.js backend/static/technical-studio-advanced.js backend/static/technical-studio-advanced.css backend/static/cyber-operations.js backend/static/cyber-operations.css _site/static/
           test -s _site/static/jarvis-interface.css
           test -s _site/static/jarvis-interface.js
           test -s _site/static/engineering-studio.js
@@ -93,6 +95,10 @@ jobs:
           test -s _site/static/technical-studio-ml.js
           test -s _site/static/technical-studio-scenarios.js
           test -s _site/static/technical-studio-reverse.js
+          test -s _site/static/technical-studio-advanced.js
+          test -s _site/static/technical-studio-advanced.css
+          test -s _site/static/cyber-operations.js
+          test -s _site/static/cyber-operations.css
           grep -q 'static/jarvis-interface.css' _site/index.html
           grep -q 'static/jarvis-interface.js' _site/index.html
           grep -q 'static/engineering-studio.js' _site/index.html
@@ -101,6 +107,10 @@ jobs:
           grep -q 'technical-studio-ml.js' _site/static/technical-studio.html
           grep -q 'technical-studio-scenarios.js' _site/static/technical-studio.html
           grep -q 'technical-studio-reverse.js' _site/static/technical-studio.html
+          grep -q 'technical-studio-advanced.js' _site/static/technical-studio.html
+          grep -q 'technical-studio-advanced.css' _site/static/technical-studio.html
+          grep -q 'cyber-operations.js' _site/index.html
+          grep -q 'cyber-operations.css' _site/index.html
           python - <<'PY'
           import json, os
           supabase_url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
