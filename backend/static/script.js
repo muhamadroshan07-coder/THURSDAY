@@ -27,6 +27,7 @@ let pendingExternalVoiceStart = launchParams.get("launchVoice") === "1";
 let pendingBrowserInspection = null;
 let speakingEnabled = true, voiceSessionActive = false, recognition = null, listening = false;
 let latestVoicePhrase = "", recognitionStarting = false, lastVoiceSubmissionAt = 0, activeSpeechText = "";
+let assistantSpeechActive = false, speechSequence = 0, recentSpeechText = "", recentSpeechUntil = 0;
 let clapStream=null,clapContext=null,clapAnalyser=null,clapFrame=0,clapFirstAt=0,clapCooldownUntil=0;
 function updateVoiceTranscript(text, label = "LISTENING") {
   const panel = $("voiceTranscript");
@@ -417,6 +418,49 @@ function bestSpeechTranscript(result){
   candidates.sort((a,b)=>b.score-a.score);
   return candidates[0]?.text||"";
 }
+function normaliseVoiceMatch(value){
+  return String(value||"").toLowerCase().normalize("NFD")
+    .replace(/[\u0300-\u036f]/g,"")
+    .replace(/[^a-z0-9\u0B80-\u0BFF\s]/g," ")
+    .replace(/\s+/g," ").trim();
+}
+function isAssistantSpeechEcho(value){
+  const heard=normaliseVoiceMatch(value);
+  const spoken=normaliseVoiceMatch(activeSpeechText || (Date.now()<recentSpeechUntil?recentSpeechText:""));
+  if(!heard||!spoken)return false;
+  if(spoken.includes(heard))return true;
+  const heardWords=heard.split(" ").filter(word=>word.length>1);
+  const spokenWords=spoken.split(" ").filter(word=>word.length>1);
+  if(heardWords.length<2)return false;
+  let cursor=0,matched=0;
+  for(const word of heardWords){
+    const offset=spokenWords.slice(cursor).findIndex(candidate=>candidate===word ||
+      (word.length>=5&&candidate.length>=5&&(candidate.startsWith(word)||word.startsWith(candidate))));
+    if(offset>=0){matched++;cursor+=offset+1;}
+  }
+  if(heardWords.length===2)return matched===2;
+  return matched/heardWords.length>=0.78;
+}
+function canInterruptWithPhrase(value){
+  const phrase=String(value||"").trim();
+  return phrase.length>=3 || /^(no|go|ok|wait|stop|hold on|actually|listen|sorry)$/i.test(phrase);
+}
+function interruptAssistantSpeech(transcript){
+  if(!voiceSessionActive || !(assistantSpeechActive || window.speechSynthesis?.speaking))return false;
+  if(isAssistantSpeechEcho(transcript))return false;
+  speechSequence++;
+  assistantSpeechActive=false;
+  activeSpeechText="";
+  recentSpeechUntil=0;
+  if("speechSynthesis" in window)window.speechSynthesis.cancel();
+  if($("stopSpeakingBtn"))$("stopSpeakingBtn").disabled=true;
+  const phrase=String(transcript||"").trim();
+  if(phrase)updateVoiceTranscript(phrase,"INTERRUPTED · LISTENING");
+  if($("voiceState"))$("voiceState").textContent="INTERRUPTED · LISTENING";
+  if($("micHint"))$("micHint").textContent="THURSDAY PAUSED · KEEP TALKING — I'M LISTENING.";
+  setState("listening","INTERRUPTED · LISTENING");
+  return true;
+}
 
 let supabaseClient = null;
 let uploadedDatasets = [];
@@ -683,10 +727,14 @@ function chooseFriendlyVoice(voices,style){
 }
 function speakText(text,force=false){
   if((!speakingEnabled&&!force)||!("speechSynthesis" in window))return;
+  const currentSpeech=++speechSequence;
+  assistantSpeechActive=false;
   window.speechSynthesis.cancel();
   // Natural pauses help the built-in voice sound less like it is reading a data feed.
-  const spoken=String(text||"").replace(/THURSDAY_OPEN_WEBSITE:[\s\S]*/g,"").replace(/THURSDAY_CALENDAR_ACTION:[\s\S]*/g,"").replace(/```[\s\S]*?```/g," Code block omitted from speech. ").replace(/https?:\/\/\S+/g," link ").replace(/\*\*/g,"").replace(/\n\s*[-•]\s*/g,". ").replace(/\n+/g,". ").replace(/\s{2,}/g," ").trim();
+  const spoken=String(text||"").replace(/THURSDAY_OPEN_WEBSITE:[\s\S]*/g,"").replace(/THURSDAY_CALENDAR_ACTION:[\s\S]*/g,"").replace(/\x60{3}[\s\S]*?\x60{3}/g," Code block omitted from speech. ").replace(/https?:\/\/\S+/g," link ").replace(/\*\*/g,"").replace(/\n\s*[-•]\s*/g,". ").replace(/\n+/g,". ").replace(/\s{2,}/g," ").trim();
   activeSpeechText=spoken;
+  recentSpeechText=spoken;
+  recentSpeechUntil=Date.now()+1600;
   const utterance=new SpeechSynthesisUtterance(spoken);
   utterance.rate=replyStyle==="tanglish"?0.94:0.91;
   utterance.pitch=0.94;
@@ -695,15 +743,47 @@ function speakText(text,force=false){
   const voices=getAvailableSpeechVoices();
   const voice=chooseFriendlyVoice(voices,replyStyle);
   if(voice){utterance.voice=voice;utterance.lang=voice.lang||utterance.lang;}
-  utterance.onstart=()=>{setState("speaking","SPEAKING");updateVoiceTranscript("","THURSDAY SPEAKING");if($("voiceState"))$("voiceState").textContent="SPEAKING";if($("stopSpeakingBtn"))$("stopSpeakingBtn").disabled=false;if(voiceSessionActive)window.setTimeout(()=>resumeVoice(true),250);};
-  const finish=()=>{if(activeSpeechText===spoken)activeSpeechText="";if($("stopSpeakingBtn"))$("stopSpeakingBtn").disabled=true;if(voiceSessionActive){setState("listening","LISTENING");updateVoiceTranscript("","LISTENING");if($("voiceState"))$("voiceState").textContent="LISTENING";window.setTimeout(resumeVoice,350);}else{setState("idle","READY");updateVoiceTranscript("","READY");if($("voiceState"))$("voiceState").textContent="VOICE STANDBY";}};
-  utterance.onend=finish;utterance.onerror=finish;window.speechSynthesis.speak(utterance);
+  utterance.onstart=()=>{
+    if(currentSpeech!==speechSequence)return;
+    assistantSpeechActive=true;
+    setState("speaking","SPEAKING");
+    updateVoiceTranscript("","THURSDAY SPEAKING · INTERRUPT ANYTIME");
+    if($("voiceState"))$("voiceState").textContent=voiceSessionActive?"SPEAKING · INTERRUPT ANYTIME":"SPEAKING";
+    if($("micHint")&&voiceSessionActive)$("micHint").textContent="THURSDAY IS SPEAKING · INTERRUPT ANYTIME";
+    if($("stopSpeakingBtn"))$("stopSpeakingBtn").disabled=false;
+    if(voiceSessionActive)window.setTimeout(()=>resumeVoice(true),180);
+  };
+  const finish=()=>{
+    if(currentSpeech!==speechSequence)return;
+    assistantSpeechActive=false;
+    if(activeSpeechText===spoken)activeSpeechText="";
+    if($("stopSpeakingBtn"))$("stopSpeakingBtn").disabled=true;
+    if(voiceSessionActive){
+      setState("listening","LISTENING");
+      updateVoiceTranscript("","LISTENING");
+      if($("voiceState"))$("voiceState").textContent="LISTENING";
+      if($("micHint"))$("micHint").textContent="LISTENING · SPEAK ANYTIME";
+      window.setTimeout(resumeVoice,300);
+    }else{
+      setState("idle","READY");
+      updateVoiceTranscript("","READY");
+      if($("voiceState"))$("voiceState").textContent="VOICE STANDBY";
+    }
+  };
+  utterance.onend=finish;
+  utterance.onerror=finish;
+  window.speechSynthesis.speak(utterance);
 }
 
 function stopSpeech(){
+  speechSequence++;
+  assistantSpeechActive=false;
+  activeSpeechText="";
+  recentSpeechUntil=0;
   if("speechSynthesis" in window)window.speechSynthesis.cancel();
   if($("stopSpeakingBtn"))$("stopSpeakingBtn").disabled=true;
   setState(voiceSessionActive?"listening":"idle",voiceSessionActive?"LISTENING":"READY");
+  if(voiceSessionActive&&$("micHint"))$("micHint").textContent="LISTENING · SPEAK ANYTIME";
 }
 function defaultModelFor(provider){
   return String(providerStatus[provider]?.model || fallbackModels[provider] || "").trim();
@@ -1395,11 +1475,13 @@ if(SpeechRecognition){
   recognition.onstart=()=>{
     recognitionStarting=false;notifyThursdayVoiceState();
     listening=true;$("micButton").classList.add("listening","session-active");
-    updateVoiceTranscript("","LISTENING");
     $("micButton").setAttribute("aria-pressed","true");
-    const assistantIsSpeaking=Boolean(window.speechSynthesis?.speaking);
-    $("voiceState").textContent=assistantIsSpeaking?"SPEAKING":"LISTENING";
-    $("micHint").textContent=assistantIsSpeaking?"THURSDAY IS SPEAKING · YOU CAN INTERRUPT":"LISTENING · SPEAK NATURALLY · THURSDAY WILL REPLY";
+    const assistantIsSpeaking=Boolean(assistantSpeechActive||window.speechSynthesis?.speaking);
+    updateVoiceTranscript("",assistantIsSpeaking?"THURSDAY SPEAKING · INTERRUPT ANYTIME":"LISTENING");
+    $("voiceState").textContent=assistantIsSpeaking?"SPEAKING · INTERRUPT ANYTIME":"LISTENING";
+    $("micHint").textContent=assistantIsSpeaking
+      ?"THURSDAY IS SPEAKING · INTERRUPT ANYTIME — YOUR MICROPHONE IS STILL LISTENING"
+      :"LISTENING · SPEAK NATURALLY · YOU CAN INTERRUPT OR CONTINUE THE CONVERSATION";
     $("voiceWave").classList.add("active");
     setState(assistantIsSpeaking?"speaking":"listening",assistantIsSpeaking?"SPEAKING":"LISTENING");
   };
@@ -1410,21 +1492,31 @@ if(SpeechRecognition){
       if(event.results[i].isFinal)finalText+=phrase+" ";else interim+=phrase+" ";
     }
     interim=interim.trim();finalText=finalText.trim();
+    const assistantIsSpeaking=Boolean(assistantSpeechActive||window.speechSynthesis?.speaking);
     if(interim){
-      $("micHint").textContent="HEARING · "+interim.slice(0,100);
-      updateVoiceTranscript(interim,"HEARING");
-      if(window.speechSynthesis?.speaking&&interim.length>=3){
-        const spoken=String(activeSpeechText||"").toLowerCase(),heard=interim.toLowerCase();
-        const echo=spoken.includes(heard);
-        if(!echo){window.speechSynthesis.cancel();activeSpeechText="";setState("listening","LISTENING");}
+      if(assistantIsSpeaking){
+        if(canInterruptWithPhrase(interim)&&!isAssistantSpeechEcho(interim)){
+          interruptAssistantSpeech(interim);
+        }else if($("micHint")){
+          $("micHint").textContent="THURSDAY IS SPEAKING · INTERRUPT ANYTIME";
+        }
+      }else{
+        $("micHint").textContent="HEARING · "+interim.slice(0,100);
+        updateVoiceTranscript(interim,"HEARING");
       }
     }
     if(finalText){
-      const now=Date.now();if(now-lastVoiceSubmissionAt<900)return;lastVoiceSubmissionAt=now;
-      if(window.speechSynthesis?.speaking)window.speechSynthesis.cancel();
+      const now=Date.now();if(now-lastVoiceSubmissionAt<900)return;
+      // Speaker audio can be transcribed just after playback ends. Do not submit it as a user turn.
+      if(isAssistantSpeechEcho(finalText))return;
+      lastVoiceSubmissionAt=now;
+      if(assistantSpeechActive||window.speechSynthesis?.speaking)interruptAssistantSpeech(finalText);
       $("messageInput").value=finalText;
       updateVoiceTranscript(finalText,apiOnline?"SENDING":"READY");
-      $("micHint").textContent=apiOnline?"SENDING YOUR MESSAGE TO THURSDAY…":"TRANSCRIPTION READY · BACKEND NOT CONNECTED, REVIEW AND SEND LATER";
+      $("micHint").textContent=apiOnline
+        ?"YOUR WORDS ARE READY · SENDING TO THURSDAY…"
+        :"TRANSCRIPTION READY · BACKEND NOT CONNECTED, REVIEW AND SEND LATER";
+      $("voiceState").textContent=apiOnline?"SENDING":"TRANSCRIPTION READY";
       recognition.stop();
       if(apiOnline)$("commandForm").requestSubmit();else voiceSessionActive=false;
     }
@@ -1456,7 +1548,7 @@ if(SpeechRecognition){
   };
   recognition.onend=()=>{
     listening=false;recognitionStarting=false;notifyThursdayVoiceState();$("micButton").classList.remove("listening");$("voiceWave").classList.remove("active");
-    if(voiceSessionActive&&window.speechSynthesis?.speaking){$("micButton").classList.add("session-active");$("micButton").querySelector(".mic-label").textContent="END VOICE SESSION";window.setTimeout(()=>resumeVoice(true),300);}
+    if(voiceSessionActive&&(assistantSpeechActive||window.speechSynthesis?.speaking)){$("micButton").classList.add("session-active");$("micButton").querySelector(".mic-label").textContent="END VOICE SESSION";window.setTimeout(()=>resumeVoice(true),300);}
     else if(voiceSessionActive&&!busy){$("micButton").classList.add("session-active");$("micButton").querySelector(".mic-label").textContent="END VOICE SESSION";$("voiceState").textContent="VOICE SESSION ACTIVE";window.setTimeout(()=>resumeVoice(),350);}
     else if(!voiceSessionActive){$("micButton").classList.remove("session-active");$("micButton").setAttribute("aria-pressed","false");$("micButton").querySelector(".mic-label").textContent="START VOICE SESSION";if($("voiceState").textContent!=="SPEAKING")$("voiceState").textContent="VOICE STANDBY";if(document.body.dataset.state==="listening")setState("idle","READY");}
   };
