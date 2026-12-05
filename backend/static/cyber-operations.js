@@ -64,6 +64,17 @@
       "Authenticate using your own Mac account when macOS asks. Only use credentials for a network you own or are authorised to manage."
     ].forEach(value => add(steps, "li", "", value));
     add(wifi, "p", "thursday-network-note", "Do not paste saved passwords into THURSDAY, GitHub, chat, screenshots or source code. If the item is not available, ask the network owner or administrator for access.");
+    const macFirewall = add(centre, "section", "thursday-network-subcard");
+    add(macFirewall, "h4", "", "VERIFY YOUR MACOS FIREWALL");
+    add(macFirewall, "p", "", "The website cannot read or change this setting. On your own Mac, open Apple menu → System Preferences → Security & Privacy → Firewall. Unlock the settings with your Mac account, then turn the firewall on if it is off.");
+    const firewallSteps = add(macFirewall, "ol", "thursday-wifi-steps");
+    [
+      "Open Firewall Options and review which apps are allowed to accept incoming connections.",
+      "Remove exceptions you do not recognise or no longer need; keep exceptions for trusted apps you actively use.",
+      "Enable stealth mode if the option is available, then lock the settings again."
+    ].forEach(value => add(firewallSteps, "li", "", value));
+    add(macFirewall, "p", "thursday-network-note", "These are manual steps, not a remotely executed change. macOS may display slightly different labels depending on the version.");
+
     const checklist = add(centre, "section", "thursday-network-subcard");
     add(checklist, "h4", "", "WI-FI ROUTER HARDENING CHECKLIST");
     const checklistGrid = add(checklist, "div", "thursday-router-checklist");
