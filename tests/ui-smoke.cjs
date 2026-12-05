@@ -192,6 +192,34 @@ let browser;
  const assemblyRequest=await page.evaluate(()=>window.__thursdayCopilotRequests?.at(-1));
  assert.equal(assemblyRequest?.mode,"assembly","Assembly analysis should have its own mode");
  assert.ok(assemblyRequest.prompt.includes('"type":"car-chassis"'),"Assembly analysis must receive the actual Creator scene inventory");
+
+ // Physical fitment calculations use explicitly supplied millimetre data, not arbitrary 3D workbench scale.
+ await page.evaluate(async()=>{await window.THURSDAY_HANDS.addPart("v8-engine");});
+ await page.locator("#ccRefreshInventory").click();
+ const fitmentIds=await page.evaluate(()=>{const list=window.THURSDAY_HANDS.getSceneInventory();return {engine:list.find(item=>item.type==="v8-engine")?.id,vehicle:list.find(item=>item.type==="car-chassis")?.id};});
+ assert.ok(fitmentIds.engine&&fitmentIds.vehicle,"Fitment check should use real engine and vehicle items from the Creator scene");
+ await page.locator("#ccPhysicalFitment").locator("summary").click();
+ await page.locator("#ccFitEngine").selectOption(fitmentIds.engine);
+ await page.locator("#ccFitVehicle").selectOption(fitmentIds.vehicle);
+ for(const [id,value] of Object.entries({ccFitEngineLength:"700",ccFitEngineWidth:"650",ccFitEngineHeight:"600",ccFitBayLength:"900",ccFitBayWidth:"850",ccFitBayHeight:"800",ccFitClearance:"25",ccFitSource:"Synthetic test fixture"}))await page.locator("#"+id).fill(value);
+ await page.locator("#ccRunPhysicalFitment").click();
+ assert.ok((await page.locator("#ccPhysicalFitmentResult").innerText()).includes("PRELIMINARY PASS — ENVELOPE ONLY"),"The checker should pass a synthetic engine envelope with sufficient clearances");
+ assert.ok((await page.locator("#ccPhysicalFitmentResult").innerText()).includes("NOT CHECKED"),"Mounts must remain explicitly unverified when mount measurements are absent");
+ await page.locator("#ccFitEngineMountLong").fill("450");await page.locator("#ccFitVehicleMountLong").fill("470");
+ await page.locator("#ccFitEngineMountWide").fill("400");await page.locator("#ccFitVehicleMountWide").fill("400");
+ await page.locator("#ccFitMountTolerance").fill("2");
+ await page.locator("#ccRunPhysicalFitment").click();
+ assert.ok((await page.locator("#ccPhysicalFitmentResult").innerText()).includes("FAIL — MOUNT SPACING MISMATCH"),"Different mount spacings beyond tolerance must fail");
+ await page.locator("#ccFitEngineMountLong").fill("");await page.locator("#ccFitVehicleMountLong").fill("");
+ await page.locator("#ccFitEngineMountWide").fill("");await page.locator("#ccFitVehicleMountWide").fill("");
+ await page.locator("#ccFitMountTolerance").fill("");
+ await page.locator("#ccFitEngineLength").fill("1100");
+ await page.locator("#ccRunPhysicalFitment").click();
+ assert.ok((await page.locator("#ccPhysicalFitmentResult").innerText()).includes("FAIL — DIMENSIONAL INTERFERENCE"),"An engine envelope wider/longer than the usable bay must fail");
+ await page.locator("#ccFitEngineLength").fill("");
+ await page.locator("#ccRunPhysicalFitment").click();
+ assert.ok((await page.locator("#ccPhysicalFitmentResult").innerText()).includes("INSUFFICIENT DATA"),"Missing required dimensions must never be treated as a pass");
+ await page.locator("#ccClearPhysicalFitment").click();
  await page.locator("#ccClose").click();
  assert.equal(await page.locator("#thursdayCreatorCopilot").isVisible(),false,"Closing the review must not close Creator");
 
