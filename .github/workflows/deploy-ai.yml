@@ -4,6 +4,8 @@ on:
     branches: [main]
     paths:
       - "supabase/functions/thursday-ai/**"
+      - "supabase/functions/asset-search/**"
+      - "supabase/functions/asset-proxy/**"
       - "supabase/migrations/**"
       - ".github/workflows/deploy-ai.yml"
   workflow_dispatch:
