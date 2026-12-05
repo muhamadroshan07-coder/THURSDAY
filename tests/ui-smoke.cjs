@@ -87,8 +87,23 @@ let browser;
   await page.waitForSelector(".desktop-window-bar", {state:"visible"});
   await page.waitForSelector("#desktopDock", {state:"visible"});
   await page.waitForSelector(".desktop-browser-chrome", {state:"visible"});
-  assert.equal(await page.locator("#conversationView").isVisible(), true, "Conversation should be the default central workspace");
-  assert.equal(await page.locator("#heroView").isVisible(), false, "The globe overview should not cover the default chat workspace");
+  const initialUiState=await page.evaluate(()=>{
+    const chat=document.querySelector("#conversationView"),hero=document.querySelector("#heroView");
+    const styles=chat?getComputedStyle(chat):null;
+    return {
+      chatExists:!!chat,chatHidden:chat?.hidden,chatDisplay:styles?.display,chatVisibility:styles?.visibility,
+      chatOpacity:styles?.opacity,chatTransform:styles?.transform,chatRect:chat?chat.getBoundingClientRect().toJSON():null,
+      bodyClass:document.body.className,primaryView:document.body.dataset.primaryView,
+      heroHidden:hero?.hidden,heroDisplay:hero?getComputedStyle(hero).display:null,
+      desktopStylesheet:[...document.styleSheets].map(x=>x.href).filter(x=>x?.includes("desktop-shell"))
+    };
+  });
+  await page.screenshot({path:"thursday-desktop-initial-state.png",fullPage:true});
+  assert.equal(initialUiState.chatExists,true,"Conversation markup should exist");
+  assert.equal(initialUiState.chatHidden,false,"Conversation should not carry the hidden attribute");
+  assert.equal(initialUiState.chatDisplay,"flex","Desktop shell CSS should display the central conversation");
+  assert.equal(initialUiState.chatVisibility,"visible","Central conversation should be visible");
+  assert.equal(await page.locator("#heroView").isVisible(),false,"The globe overview should not cover the default chat workspace");
   assert.equal(await page.locator('[data-view="conversation"]').isVisible(), true, "Conversation must remain accessible from the left sidebar");
 
   const shell = await page.locator("#thursdayApp").evaluate(el => ({
