@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#050b10">
+  <meta name="description" content="THURSDAY Technical Studio — machine learning, deep learning and authorised source-code analysis.">
+  <title>THURSDAY — Technical Studio</title>
+  <link rel="icon" type="image/svg+xml" href="thursday-icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="technical-studio.css?v=1">
+</head>
+<body>
+  <div class="studio-shell">
+    <header class="studio-header">
+      <a class="studio-brand" href="../" aria-label="Return to THURSDAY">
+        <img src="thursday-icon.svg" alt="">
+        <span><strong>THURSDAY</strong><small>PERSONAL INTELLIGENCE</small></span>
+      </a>
+      <div class="studio-header-label"><span class="live-dot"></span> TECHNICAL STUDIO <span class="header-divider">/</span> LEARN · BUILD · INSPECT</div>
+      <a class="back-link" href="../">← BACK TO THURSDAY</a>
+    </header>
+
+    <main>
+      <section class="studio-intro">
+        <div>
+          <span class="eyebrow">THURSDAY / RESEARCH & ENGINEERING</span>
+          <h1>Understand the technology.<br><em>Build it yourself.</em></h1>
+          <p>Experiment with machine learning, see neural networks learn, and inspect source code you are authorised to study. The learning tools run in this browser.</p>
+        </div>
+        <div class="intro-orbit" aria-hidden="true"><span class="orbit-ring ring-a"></span><span class="orbit-ring ring-b"></span><span class="orbit-core">T</span><span class="orbit-node node-a"></span><span class="orbit-node node-b"></span></div>
+      </section>
+
+      <nav class="module-tabs" aria-label="Technical Studio modules">
+        <button type="button" class="module-tab is-active" data-tab="machine-learning" aria-selected="true"><span>01</span> MACHINE LEARNING</button>
+        <button type="button" class="module-tab" data-tab="deep-learning" aria-selected="false"><span>02</span> DEEP LEARNING</button>
+        <button type="button" class="module-tab" data-tab="reverse-engineering" aria-selected="false"><span>03</span> REVERSE ENGINEERING</button>
+      </nav>
+
+      <section class="module-panel is-active" id="machine-learning" data-panel="machine-learning">
+        <div class="section-heading">
+          <div><span class="eyebrow">01 / MACHINE LEARNING</span><h2>Train a model from data.</h2><p>Bring a CSV dataset, choose what to predict, and evaluate the model on rows it did not train on.</p></div>
+          <span class="module-status">BROWSER COMPUTE · PRIVATE</span>
+        </div>
+
+        <div class="workspace-grid ml-grid">
+          <section class="studio-card dataset-card">
+            <div class="card-heading"><div><span class="card-index">A</span><h3>Dataset input</h3></div><span class="tiny-label">CSV</span></div>
+            <p class="card-copy">Start with the sample dataset or select a CSV file from this device. Files are read locally and are not uploaded.</p>
+            <div class="button-row">
+              <label class="primary-button file-button" for="mlFileInput">＋ SELECT CSV</label>
+              <input id="mlFileInput" type="file" accept=".csv,text/csv" hidden>
+              <button class="secondary-button" id="mlSampleButton" type="button">LOAD SAMPLE</button>
+            </div>
+            <div class="dataset-meta" id="mlDatasetStatus" role="status">No dataset loaded yet.</div>
+            <div class="preview-wrap" id="mlPreviewWrap" hidden>
+              <div class="preview-caption"><strong>DATA PREVIEW</strong><span id="mlPreviewCount">FIRST ROWS</span></div>
+              <div class="table-scroll"><table class="data-table" id="mlPreviewTable"></table></div>
+            </div>
+          </section>
+
+          <section class="studio-card config-card">
+            <div class="card-heading"><div><span class="card-index">B</span><h3>Model configuration</h3></div><span class="tiny-label">TRAINING SETUP</span></div>
+            <label class="field-label" for="mlTask">PREDICTION TASK</label>
+            <select class="studio-select" id="mlTask"><option value="regression">Regression · predict a number</option><option value="classification">Binary classification · predict one of two classes</option></select>
+            <label class="field-label" for="mlTarget">TARGET COLUMN</label>
+            <select class="studio-select" id="mlTarget" disabled><option value="">Load a dataset first</option></select>
+            <div class="feature-heading"><span class="field-label">INPUT FEATURES</span><span class="field-hint">Choose numeric columns</span></div>
+            <div class="feature-list" id="mlFeatures"><p class="empty-inline">Your numeric columns will appear here.</p></div>
+            <label class="field-label" for="mlSplit">TEST DATA</label>
+            <select class="studio-select" id="mlSplit"><option value="0.2">20% · recommended</option><option value="0.25">25%</option><option value="0.3">30%</option></select>
+            <div class="button-row config-actions">
+              <button class="primary-button" id="mlTrainButton" type="button" disabled>TRAIN MODEL ↗</button>
+              <button class="secondary-button" id="mlResetButton" type="button">RESET</button>
+            </div>
+            <p class="field-note">The test rows are held back from training. This gives a more useful estimate of performance on unseen data.</p>
+            <div class="status-line" id="mlRunStatus" role="status">Waiting for a dataset.</div>
+          </section>
+
+          <section class="studio-card results-card full-width" id="mlResults" hidden>
+            <div class="card-heading"><div><span class="card-index">C</span><h3>Evaluation results</h3></div><span class="tiny-label" id="mlResultType">HELD-OUT TEST SET</span></div>
+            <div class="metric-grid" id="mlMetrics"></div>
+            <div class="result-columns">
+              <div><h4>MODEL SUMMARY</h4><div class="model-summary" id="mlModelSummary"></div></div>
+              <div><h4>FEATURE COEFFICIENTS</h4><div class="coefficient-list" id="mlCoefficients"></div></div>
+            </div>
+            <div class="preview-caption predictions-caption"><strong>HELD-OUT PREDICTIONS</strong><span id="mlPredictionCount"></span></div>
+            <div class="table-scroll"><table class="data-table prediction-table" id="mlPredictions"></table></div>
+            <p class="result-footnote">A test score is an estimate for this dataset and split, not a guarantee of future performance. Check data quality, class balance, leakage and a separate validation strategy before relying on a model.</p>
+          </section>
+        </div>
+      </section>
+
+      <section class="module-panel" id="deep-learning" data-panel="deep-learning" hidden>
+        <div class="section-heading">
+          <div><span class="eyebrow">02 / DEEP LEARNING</span><h2>Watch a neural network learn.</h2><p>Train a small multilayer perceptron, inspect its decision boundary, and follow the loss as backpropagation updates its weights.</p></div>
+          <span class="module-status">NEURAL NETWORK SANDBOX</span>
+        </div>
+        <div class="workspace-grid dl-grid">
+          <section class="studio-card dl-controls">
+            <div class="card-heading"><div><span class="card-index">A</span><h3>Experiment setup</h3></div><span class="tiny-label">SYNTHETIC DATA</span></div>
+            <label class="field-label" for="dlProblem">LEARNING PROBLEM</label>
+            <select class="studio-select" id="dlProblem"><option value="xor">XOR · non-linear pattern</option><option value="circle">Concentric circles</option><option value="linear">Linear boundary</option></select>
+            <label class="field-label" for="dlArchitecture">NETWORK ARCHITECTURE</label>
+            <select class="studio-select" id="dlArchitecture"><option value="4">2 → 4 → 1 · small</option><option value="8,8" selected>2 → 8 → 8 → 1 · balanced</option><option value="12,12">2 → 12 → 12 → 1 · wider</option></select>
+            <label class="field-label" for="dlEpochs">TRAINING EPOCHS</label>
+            <select class="studio-select" id="dlEpochs"><option value="80">80 · quick</option><option value="160" selected>160 · standard</option><option value="260">260 · extended</option></select>
+            <label class="field-label" for="dlRate">LEARNING RATE</label>
+            <select class="studio-select" id="dlRate"><option value="0.01">0.01 · careful</option><option value="0.03" selected>0.03 · balanced</option><option value="0.08">0.08 · faster updates</option></select>
+            <div class="button-row config-actions">
+              <button class="primary-button" id="dlTrainButton" type="button">TRAIN NETWORK ↗</button>
+              <button class="secondary-button" id="dlResetButton" type="button">RESET</button>
+            </div>
+            <div class="status-line" id="dlStatus" role="status">Choose a learning problem and train the network.</div>
+            <div class="concept-note"><strong>WHAT IS HAPPENING?</strong><p>Forward propagation produces a prediction. A loss function measures its error. Backpropagation calculates how each weight contributed to that error, and gradient descent adjusts the weights.</p></div>
+          </section>
+
+          <section class="studio-card dl-visual-card">
+            <div class="card-heading"><div><span class="card-index">B</span><h3>Learned decision boundary</h3></div><span class="tiny-label">INPUT SPACE · X / Y</span></div>
+            <canvas id="dlBoundary" width="720" height="440" aria-label="Neural network decision boundary visualisation"></canvas>
+            <div class="legend-row"><span><i class="legend-dot class-zero"></i> CLASS 0</span><span><i class="legend-dot class-one"></i> CLASS 1</span><span class="legend-muted">Background shade = network confidence</span></div>
+            <p class="canvas-note">This visual shows the network's learned output over a two-dimensional synthetic dataset. It is an educational experiment, not a production model.</p>
+          </section>
+
+          <section class="studio-card full-width">
+            <div class="card-heading"><div><span class="card-index">C</span><h3>Training behaviour</h3></div><span class="tiny-label">BINARY CROSS-ENTROPY LOSS</span></div>
+            <canvas id="dlLoss" width="1100" height="260" aria-label="Training loss chart"></canvas>
+            <div class="metric-grid dl-metrics" id="dlMetrics"><div class="metric-card"><span>NETWORK</span><strong>Not trained</strong><small>Configure an experiment above</small></div></div>
+          </section>
+        </div>
+      </section>
+
+      <section class="module-panel" id="reverse-engineering" data-panel="reverse-engineering" hidden>
+        <div class="section-heading">
+          <div><span class="eyebrow">03 / REVERSE ENGINEERING</span><h2>Inspect how software is structured.</h2><p>Map source files into symbols, dependencies, interfaces and code patterns without executing the program.</p></div>
+          <span class="module-status">STATIC ANALYSIS · LOCAL ONLY</span>
+        </div>
+        <div class="notice-strip"><strong>Authorised analysis only.</strong> Use this workspace for code and software you own or have permission to inspect. It does not bypass sign-in, licences, DRM or access controls, and it does not execute uploaded code.</div>
+        <div class="workspace-grid reverse-grid">
+          <section class="studio-card reverse-input-card">
+            <div class="card-heading"><div><span class="card-index">A</span><h3>Source input</h3></div><span class="tiny-label">TEXT SOURCE</span></div>
+            <div class="button-row">
+              <label class="primary-button file-button" for="reverseFileInput">＋ OPEN SOURCE FILE</label>
+              <input id="reverseFileInput" type="file" accept=".js,.mjs,.cjs,.ts,.tsx,.jsx,.py,.html,.css,.json,.md,.txt,.java,.c,.h,.cpp,.hpp,.cs,.go,.rs,.php,.xml,.yaml,.yml,.sh,.sql" hidden>
+              <button class="secondary-button" id="reverseSampleButton" type="button">LOAD SAMPLE</button>
+            </div>
+            <textarea id="reverseCodeInput" class="source-editor" spellcheck="false" maxlength="80000" placeholder="Paste source code here, or open a text source file from your device."></textarea>
+            <div class="source-footer"><span id="reverseFileName">NO FILE SELECTED</span><span id="reverseCharCount">0 / 80,000</span></div>
+            <div class="button-row config-actions">
+              <button class="primary-button" id="reverseAnalyzeButton" type="button">ANALYSE SOURCE ↗</button>
+              <button class="secondary-button" id="reverseClearButton" type="button">CLEAR</button>
+            </div>
+            <div class="status-line" id="reverseStatus" role="status">Waiting for source text.</div>
+          </section>
+
+          <section class="studio-card reverse-guide-card">
+            <div class="card-heading"><div><span class="card-index">B</span><h3>What the analyser looks for</h3></div><span class="tiny-label">READ-ONLY REVIEW</span></div>
+            <div class="guide-list">
+              <div><span>01</span><p><strong>Program structure</strong><small>Functions, classes, exports and entry points.</small></p></div>
+              <div><span>02</span><p><strong>Dependencies</strong><small>Import statements, modules and referenced libraries.</small></p></div>
+              <div><span>03</span><p><strong>Interfaces</strong><small>HTTP requests, endpoints, DOM events and storage APIs.</small></p></div>
+              <div><span>04</span><p><strong>Review signals</strong><small>Patterns worth checking manually, without calling them vulnerabilities automatically.</small></p></div>
+            </div>
+            <div class="concept-note"><strong>IMPORTANT LIMIT</strong><p>This is a source-code structure analyser. It is not a binary decompiler, debugger, sandbox, penetration tester or guarantee of security.</p></div>
+          </section>
+
+          <section class="studio-card full-width reverse-results" id="reverseResults" hidden>
+            <div class="card-heading"><div><span class="card-index">C</span><h3>Source analysis report</h3></div><span class="tiny-label">NO EXECUTION PERFORMED</span></div>
+            <div class="metric-grid" id="reverseMetrics"></div>
+            <div class="result-columns reverse-report-columns">
+              <div><h4>SYMBOL OUTLINE</h4><div class="report-list" id="reverseSymbols"></div></div>
+              <div><h4>DEPENDENCIES & INTERFACES</h4><div class="report-list" id="reverseDependencies"></div></div>
+              <div><h4>ARCHITECTURE SIGNALS</h4><div class="report-list" id="reverseArchitecture"></div></div>
+              <div><h4>MANUAL REVIEW CHECKLIST</h4><div class="report-list" id="reverseReview"></div></div>
+            </div>
+            <p class="result-footnote">Static pattern matches can be false positives or miss behaviour assembled at runtime. Review the surrounding code and its context before drawing conclusions.</p>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <footer class="studio-footer"><span>THURSDAY / TECHNICAL STUDIO</span><span>LOCAL-FIRST LEARNING TOOLS · MADE FOR EXPLORATION</span><a href="../">RETURN TO PERSONAL WORKSPACE ↗</a></footer>
+  </div>
+  <script src="technical-studio.js?v=1"></script>
+</body>
+</html>
