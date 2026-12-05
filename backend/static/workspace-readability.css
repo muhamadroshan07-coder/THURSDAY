@@ -417,7 +417,7 @@ body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-tabs,
   max-width:1440px!important;
   gap:8px!important;
   margin:0 auto!important;
-  padding:10px clamp(16px,2.4vw,36px)!important;
+  padding:8px clamp(16px,2.4vw,36px)!important;
   overflow:visible!important;
   box-sizing:border-box!important;
 }
