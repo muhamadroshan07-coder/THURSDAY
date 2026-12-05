@@ -30,6 +30,13 @@ jobs:
           node --check backend/static/sonar-interface.js
           node --check backend/static/calendar.js
           node --check backend/static/premium-controls.js
+          node --check backend/static/technical-studio.js
+          node --check backend/static/technical-studio-ai.js
+          node --check backend/static/technical-studio-ml.js
+          node --check backend/static/technical-studio-scenarios.js
+          node --check backend/static/technical-studio-reverse.js
+          node --check backend/static/technical-studio-advanced.js
+          node --check backend/static/cyber-operations.js
           node --check browser-extension/thursday-helper.js
       - name: Set up Deno
         uses: denoland/setup-deno@v2
@@ -55,15 +62,23 @@ jobs:
           test -f _site/static/jarvis-interface.css
           test -f _site/static/jarvis-interface.js
           test -f _site/static/engineering-studio.js
+          test -f _site/static/technical-studio-advanced.js
+          test -f _site/static/technical-studio-advanced.css
+          test -f _site/static/cyber-operations.js
+          test -f _site/static/cyber-operations.css
           grep -q 'jarvis-interface.css' _site/index.html
           grep -q 'jarvis-interface.js' _site/index.html
           grep -q 'engineering-studio.js' _site/index.html
+          grep -q 'cyber-operations.js' _site/index.html
+          grep -q 'cyber-operations.css' _site/index.html
           grep -q 'backend/static/jarvis-interface.css' .github/workflows/pages.yml
           grep -q 'backend/static/jarvis-interface.js' .github/workflows/pages.yml
           grep -q 'backend/static/engineering-studio.js' .github/workflows/pages.yml
           grep -q 'test -s _site/static/jarvis-interface.css' .github/workflows/pages.yml
           grep -q 'test -s _site/static/jarvis-interface.js' .github/workflows/pages.yml
           grep -q 'test -s _site/static/engineering-studio.js' .github/workflows/pages.yml
+          grep -q 'test -s _site/static/technical-studio-advanced.js' .github/workflows/pages.yml
+          grep -q 'test -s _site/static/cyber-operations.js' .github/workflows/pages.yml
       - name: Install Playwright
         run: |
           npm install --no-save playwright
