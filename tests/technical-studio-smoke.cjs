@@ -47,6 +47,8 @@ const { chromium } = require("playwright");
     assert.ok(mlText.includes("FOLD-BY-FOLD PERFORMANCE"), "ML research should show fold metrics.");
     assert.ok(mlText.includes("BOOTSTRAP"), "ML research should show uncertainty estimates.");
 
+    await page.locator('[data-tab="deep-learning"]').click();
+    await page.waitForSelector("#dlResearchRun", { state: "visible" });
     await page.locator("#dlResearchRun").click();
     await page.waitForFunction(() => document.querySelectorAll("#dlResearchOutput .metric-card").length === 4, { timeout: 25000 });
     const dlText = await page.locator("#dlResearchOutput").innerText();
