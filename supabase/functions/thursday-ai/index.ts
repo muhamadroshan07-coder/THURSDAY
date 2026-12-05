@@ -1071,7 +1071,26 @@ Deno.serve(async (request: Request) => {
     : language === "tamil"
       ? "\\n\\nREPLY STYLE: TAMIL. Reply in clear, simple spoken Tamil script. Use short sentences and easy words. Keep necessary technical terms in English with a short Tamil explanation. Avoid long paragraphs."
       : "\\n\\nREPLY STYLE: SIMPLE ENGLISH. Use plain everyday English, short sentences and familiar words. Default to 1-4 short sentences or a few bullets. Explain one idea at a time. Avoid jargon, long introductions, repeated points and unnecessary detail. Give the direct answer first. Only give a detailed explanation when Boss asks for it.";
-  const conversation = [{ role: "system", content: SYSTEM_PROMPT + languageInstruction + spokenAnswerInstruction + calendarInstruction + datasetInstruction + browserInspectionInstruction + researchInstruction }, ...messages];
+  const imageDataUrl = typeof body.imageDataUrl === "string" ? body.imageDataUrl : "";
+  if (imageDataUrl && (imageDataUrl.length > 8_500_000 || !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(imageDataUrl))) {
+    return respond({ ok: false, error: "The attached image is invalid or too large. Use a PNG, JPEG or WebP image under 6 MB." }, 400, origin);
+  }
+  if (imageDataUrl && provider !== "openrouter" && provider !== "aimlapi") {
+    return respond({ ok: false, error: "Image analysis is available only through a configured vision-capable provider." }, 400, origin);
+  }
+  const conversation: Array<Record<string, unknown>> = [{ role: "system", content: SYSTEM_PROMPT + languageInstruction + spokenAnswerInstruction + calendarInstruction + datasetInstruction + browserInspectionInstruction + researchInstruction }, ...messages];
+  if (imageDataUrl) {
+    const lastUserIndex = conversation.map((item) => item.role).lastIndexOf("user");
+    if (lastUserIndex < 1) return respond({ ok: false, error: "Add a message describing what you would like analysed." }, 400, origin);
+    const userText = String(conversation[lastUserIndex].content || "");
+    conversation[lastUserIndex] = {
+      role: "user",
+      content: [
+        { type: "text", text: userText + "\\n\\nAnalyse the attached image carefully. Identify visible details, distinguish observation from inference, and state what cannot be confirmed from an image alone. For a vehicle, explain the likely systems and how they work, but do not claim exact engine specifications unless the model/trim is identifiable and supported by reliable evidence." },
+        { type: "image_url", image_url: { url: imageDataUrl, detail: "high" } }
+      ]
+    };
+  }
 
   const upstreamHeaders = new Headers({
     "Authorization": "Bearer " + apiKey,
