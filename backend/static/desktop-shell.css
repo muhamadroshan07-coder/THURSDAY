@@ -422,3 +422,19 @@ body.desktop-window-minimized #desktopBrowserChrome{display:none!important}
   .desktop-dock{bottom:8px!important;gap:2px!important;max-width:calc(100vw - 12px)!important;overflow-x:auto!important}
   .desktop-dock-item{min-width:44px!important;min-height:46px!important}
 }
+
+
+/* Compact chat identity mark: SVG intrinsic dimensions must not expand the Conversation header. */
+#thursdayApp #conversationView .conversation-head{min-height:62px!important}
+#thursdayApp #conversationView .conversation-brand{
+  display:flex!important;align-items:center!important;gap:10px!important;
+  min-width:0!important;flex:0 0 auto!important;
+}
+#thursdayApp #conversationView .conversation-brand>img{
+  display:block!important;width:30px!important;height:30px!important;
+  min-width:30px!important;min-height:30px!important;max-width:30px!important;max-height:30px!important;
+  flex:0 0 30px!important;object-fit:contain!important;border-radius:8px!important;
+}
+#thursdayApp #conversationView .conversation-brand>span{
+  display:flex!important;flex-direction:column!important;justify-content:center!important;gap:2px!important;
+}
