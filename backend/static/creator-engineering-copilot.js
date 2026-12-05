@@ -80,21 +80,20 @@ function buildMarkup(){
  '<div class="cc-field"><label for="ccSpecs">KNOWN SPECIFICATIONS / CONSTRAINTS (OPTIONAL)</label><textarea id="ccSpecs" maxlength="1500" placeholder="Known dimensions, mass, manufacturer data, clearances, goals or questions. Do not guess values."></textarea></div>' +
  '<div class="cc-actions"><button type="button" class="cc-primary" id="ccAnalyzeIdea">ANALYSE MY IDEA</button><button type="button" id="ccAnalyzeAssembly">CHECK CURRENT ASSEMBLY</button></div>' +
  '<p class="cc-help">An idea review creates a proposal only. An assembly review reads the objects you have actually placed. Neither action changes your scene.</p>' +
- '<details class="cc-fitment" id="ccPhysicalFitment"><summary>02 / DIMENSION-BASED PHYSICAL FITMENT CHECK</summary>' +
- '<p class="cc-help">Select the engine and vehicle already in your 3D scene. Enter verified real-world dimensions in millimetres from manufacturer documents or a qualified technician. Do not estimate dimensions or attempt hands-on vehicle work.</p>' +
- '<div class="cc-fit-selects"><label>ENGINE IN YOUR SCENE<select id="ccFitEngine"><option value="">Add/select an engine component</option></select></label><label>TARGET VEHICLE IN YOUR SCENE<select id="ccFitVehicle"><option value="">Add/select a car model or chassis</option></select></label></div>' +
- '<div class="cc-fit-subtitle">ENGINE MAXIMUM EXTERNAL ENVELOPE · mm</div><div class="cc-fit-grid">' +
- '<label>Length<input id="ccFitEngineLength" type="number" min="1" max="10000" step="0.1" placeholder="mm"></label><label>Width<input id="ccFitEngineWidth" type="number" min="1" max="10000" step="0.1" placeholder="mm"></label><label>Height<input id="ccFitEngineHeight" type="number" min="1" max="10000" step="0.1" placeholder="mm"></label></div>' +
- '<p class="cc-help">Include fixed accessories and rigid protrusions in the engine envelope.</p>' +
- '<div class="cc-fit-subtitle">USABLE ENGINE-BAY CLEAR ENVELOPE · mm</div><div class="cc-fit-grid">' +
- '<label>Front ↔ rear length<input id="ccFitBayLength" type="number" min="1" max="10000" step="0.1" placeholder="mm"></label><label>Left ↔ right width<input id="ccFitBayWidth" type="number" min="1" max="10000" step="0.1" placeholder="mm"></label><label>Bottom ↔ hood height<input id="ccFitBayHeight" type="number" min="1" max="10000" step="0.1" placeholder="mm"></label>' +
- '<label>Minimum clearance per side<input id="ccFitClearance" type="number" min="0" max="500" step="0.1" placeholder="mm"></label><label>Installation orientation<select id="ccFitOrientation"><option value="longitudinal">Longitudinal · length front to rear</option><option value="transverse">Transverse · length across vehicle</option></select></label><label>Dimension source<input id="ccFitSource" type="text" maxlength="240" placeholder="Document / technician reference"></label></div>' +
- '<div class="cc-fit-subtitle">OPTIONAL · ENGINE MOUNT CENTRE-TO-CENTRE SPACING · mm</div><div class="cc-fit-grid">' +
- '<label>Engine front ↔ rear mounts<input id="ccFitEngineMountLong" type="number" min="1" max="10000" step="0.1" placeholder="mm"></label><label>Vehicle front ↔ rear receivers<input id="ccFitVehicleMountLong" type="number" min="1" max="10000" step="0.1" placeholder="mm"></label>' +
- '<label>Engine left ↔ right mounts<input id="ccFitEngineMountWide" type="number" min="1" max="10000" step="0.1" placeholder="mm"></label><label>Vehicle left ↔ right receivers<input id="ccFitVehicleMountWide" type="number" min="1" max="10000" step="0.1" placeholder="mm"></label><label>Allowed spacing difference<input id="ccFitMountTolerance" type="number" min="0" max="50" step="0.1" placeholder="mm"></label></div>' +
- '<p class="cc-help">The optional mount check compares only two rectangular centre-to-centre spacings. It does not check bolt-hole shape, offsets, thread, bracket strength or load capacity.</p>' +
- '<div class="cc-actions"><button type="button" class="cc-primary" id="ccRunPhysicalFitment">RUN DIMENSIONAL FITMENT CHECK</button><button type="button" id="ccClearPhysicalFitment">CLEAR MEASUREMENTS</button></div>' +
- '<div class="cc-fit-result" id="ccPhysicalFitmentResult" aria-live="polite">No dimensional fitment check has been run.</div></details>' +
+ '<details class="cc-fitment" id="ccPhysicalFitment"><summary>02 / UNIVERSAL OBJECT FITMENT CHECK</summary>' +
+ '<p class="cc-help">Check any two objects in your Creator scene: engines, motors, gearboxes, batteries, electronics, robot parts, structures, imported models or custom concepts. Choose the component and the host / available space. Enter real-world dimensions in the selected unit, using manufacturer documents or a qualified technician as the source.</p>' +
+ '<div class="cc-fit-selects"><label>COMPONENT / OBJECT TO PLACE<select id="ccFitComponent"><option value="">Select an object in the scene</option></select></label><label>HOST / TARGET OBJECT OR SPACE<select id="ccFitTarget"><option value="">Select a different object in the scene</option></select></label></div>' +
+ '<div class="cc-fit-subtitle">COMPONENT MAXIMUM EXTERNAL ENVELOPE</div><div class="cc-fit-grid">' +
+ '<label>Length<input id="ccFitComponentLength" type="number" min="0.001" max="10000" step="0.1" placeholder="Length"></label><label>Width<input id="ccFitComponentWidth" type="number" min="0.001" max="10000" step="0.1" placeholder="Width"></label><label>Height<input id="ccFitComponentHeight" type="number" min="0.001" max="10000" step="0.1" placeholder="Height"></label></div>' +
+ '<div class="cc-fit-grid"><label>Measurement unit<select id="ccFitUnits"><option value="mm">Millimetres · mm</option><option value="cm">Centimetres · cm</option><option value="m">Metres · m</option><option value="in">Inches · in</option></select></label><label>Required clearance per side<input id="ccFitClearance" type="number" min="0" max="10000" step="0.1" placeholder="Clearance"></label><label>Dimension source<input id="ccFitSource" type="text" maxlength="240" placeholder="Manufacturer document / reference"></label></div>' +
+ '<div class="cc-fit-subtitle">HOST / TARGET USABLE CLEAR ENVELOPE</div><div class="cc-fit-grid">' +
+ '<label>Usable length<input id="ccFitHostLength" type="number" min="0.001" max="10000" step="0.1" placeholder="Length"></label><label>Usable width<input id="ccFitHostWidth" type="number" min="0.001" max="10000" step="0.1" placeholder="Width"></label><label>Usable height<input id="ccFitHostHeight" type="number" min="0.001" max="10000" step="0.1" placeholder="Height"></label></div>' +
+ '<div class="cc-fit-grid"><label>Component orientation<select id="ccFitOrientation"><option value="normal">0° · no in-plane rotation</option><option value="rotate90">90° · rotate in plane</option></select></label><div></div><div></div></div>' +
+ '<div class="cc-fit-subtitle">OPTIONAL · MOUNT / CONNECTOR / INTERFACE PATTERN SPACING</div><div class="cc-fit-grid">' +
+ '<label>Component X-axis spacing<input id="ccFitObjectAxisX" type="number" min="0.001" max="10000" step="0.1" placeholder="Centre spacing"></label><label>Host X-axis spacing<input id="ccFitTargetAxisX" type="number" min="0.001" max="10000" step="0.1" placeholder="Centre spacing"></label><label>Component Y-axis spacing<input id="ccFitObjectAxisY" type="number" min="0.001" max="10000" step="0.1" placeholder="Centre spacing"></label><label>Host Y-axis spacing<input id="ccFitTargetAxisY" type="number" min="0.001" max="10000" step="0.1" placeholder="Centre spacing"></label><label>Allowed spacing difference<input id="ccFitPatternTolerance" type="number" min="0" max="10000" step="0.1" placeholder="Tolerance"></label></div>' +
+ '<p class="cc-help">The optional pattern check compares two X/Y centre-to-centre spacings. It is a simple geometry check only; it does not validate connector type, pinout, voltage, polarity, threads, fasteners, material strength or load ratings.</p>' +
+ '<div class="cc-actions"><button type="button" class="cc-primary" id="ccRunPhysicalFitment">RUN OBJECT FITMENT CHECK</button><button type="button" id="ccClearPhysicalFitment">CLEAR MEASUREMENTS</button></div>' +
+ '<div class="cc-fit-result" id="ccPhysicalFitmentResult" aria-live="polite">No object fitment check has been run.</div></details>' +
  '<div class="cc-label">03 / PARTS YOU HAVE PLACED</div><div class="cc-inventory" id="ccInventory"><span class="cc-help">No parts in the workbench yet.</span></div>' +
  '<div class="cc-actions"><button type="button" id="ccArrange">ARRANGE VEHICLE CONCEPT</button><button type="button" id="ccHologram">TOGGLE HOLOGRAM VIEW</button></div><p class="cc-help">Arrangement is an optional visual layout only, not a measured physical-fit calculation.</p></section>' +
  '<section class="cc-card cc-review"><div class="cc-review-head"><span class="cc-label">03 / ENGINEERING REVIEW</span><span class="cc-status" id="ccStatus">AWAITING YOUR IDEA</span></div>' +
@@ -115,24 +114,27 @@ function refreshInventory(){
  refreshFitmentSelectors(items);
 }
 function refreshFitmentSelectors(items){
- const engine=document.getElementById("ccFitEngine"),vehicle=document.getElementById("ccFitVehicle");if(!engine||!vehicle)return;
- const previousEngine=engine.value,previousVehicle=vehicle.value;
- const fill=(select,list,placeholder)=>{
-  select.replaceChildren(new Option(placeholder,""));
-  list.forEach(item=>select.add(new Option((item.name||item.type)+" · "+String(item.type||"").toUpperCase(),item.id)));
+ const component=document.getElementById("ccFitComponent"),target=document.getElementById("ccFitTarget");if(!component||!target)return;
+ const previousComponent=component.value,previousTarget=target.value;
+ const fill=select=>{
+  select.replaceChildren(new Option("Select an object in the scene",""));
+  items.filter(item=>item.id).forEach(item=>select.add(new Option((item.name||item.type)+" · "+String(item.type||"object").replace(/-/g," ").toUpperCase(),item.id)));
  };
- fill(engine,items.filter(item=>item.id&&(/engine|motor/i.test(String(item.type||"")))),"Select an engine in the scene");
- fill(vehicle,items.filter(item=>item.id&&["car-model","car-chassis"].includes(String(item.type||""))),"Select a car model / chassis");
- if(items.some(item=>item.id===previousEngine&&/engine|motor/i.test(String(item.type||""))))engine.value=previousEngine;
- else if(engine.options.length>1)engine.selectedIndex=1;
- if(items.some(item=>item.id===previousVehicle&&["car-model","car-chassis"].includes(String(item.type||""))))vehicle.value=previousVehicle;
- else if(vehicle.options.length>1)vehicle.selectedIndex=1;
+ fill(component);fill(target);
+ const ids=items.filter(item=>item.id).map(item=>item.id);
+ component.value=ids.includes(previousComponent)?previousComponent:(ids[0]||"");
+ const targetCandidate=ids.includes(previousTarget)&&previousTarget!==component.value?previousTarget:ids.find(id=>id!==component.value)||"";
+ target.value=targetCandidate;
+}
+function fitmentUnitFactor(){
+ const unit=document.getElementById("ccFitUnits")?.value||"mm";
+ return ({mm:1,cm:10,m:1000,in:25.4})[unit]||1;
 }
 function readFitmentMm(id,label,optional=false,allowZero=false){
  const node=document.getElementById(id),raw=String(node?.value??"").trim();
  if(!raw)return optional?{value:null,error:null}:{value:null,error:label+" is required."};
- const value=Number(raw),min=allowZero?0:Number.EPSILON;
- if(!Number.isFinite(value)||value<min||value>10000)return {value:null,error:label+" must be a valid "+(allowZero?"non-negative":"positive")+" millimetre value (maximum 10,000 mm)."};
+ const entered=Number(raw),factor=fitmentUnitFactor(),value=entered*factor,min=allowZero?0:Number.EPSILON;
+ if(!Number.isFinite(entered)||!Number.isFinite(value)||entered<min||entered>10000||value>10000000)return {value:null,error:label+" must be a valid "+(allowZero?"non-negative":"positive")+" measurement in the selected unit."};
  return {value,error:null};
 }
 function fitmentLine(parent,label,value,kind=""){
@@ -142,93 +144,95 @@ function runPhysicalFitment(){
  const host=document.getElementById("ccPhysicalFitmentResult");if(!host)return;
  host.replaceChildren();
  let inventory=[];try{inventory=api().getSceneInventory?.()||[];}catch(_){}
- const engine=inventory.find(item=>item.id===document.getElementById("ccFitEngine")?.value);
- const vehicle=inventory.find(item=>item.id===document.getElementById("ccFitVehicle")?.value);
- if(!engine||!vehicle){
-  fitmentLine(host,"RESULT","INSUFFICIENT DATA — add/select an engine and a car model or chassis from the current 3D scene","warn");
+ const component=inventory.find(item=>item.id===document.getElementById("ccFitComponent")?.value);
+ const target=inventory.find(item=>item.id===document.getElementById("ccFitTarget")?.value);
+ if(!component||!target||component.id===target.id){
+  fitmentLine(host,"RESULT","INSUFFICIENT DATA — select two different objects from the current Creator scene","warn");
   return;
  }
  const fields=[
-  ["ccFitEngineLength","Engine length"],["ccFitEngineWidth","Engine width"],["ccFitEngineHeight","Engine height"],
-  ["ccFitBayLength","Usable bay length"],["ccFitBayWidth","Usable bay width"],["ccFitBayHeight","Usable bay height"],
+  ["ccFitComponentLength","Component length"],["ccFitComponentWidth","Component width"],["ccFitComponentHeight","Component height"],
+  ["ccFitHostLength","Host usable length"],["ccFitHostWidth","Host usable width"],["ccFitHostHeight","Host usable height"],
   ["ccFitClearance","Required clearance per side"]
  ];
  const measurements=Object.fromEntries(fields.map(([id,label])=>[id,readFitmentMm(id,label,false,id==="ccFitClearance")]));
  const errors=fields.map(([id,label])=>measurements[id].error).filter(Boolean);
  if(errors.length){
-  fitmentLine(host,"RESULT","INSUFFICIENT DATA — complete the required dimensions","warn");
+  fitmentLine(host,"RESULT","INSUFFICIENT DATA — complete the required object dimensions","warn");
   const list=document.createElement("ul");errors.forEach(error=>list.append(el("li","",error)));host.append(list);
   return;
  }
  const m=Object.fromEntries(Object.entries(measurements).map(([id,item])=>[id,item.value]));
- const transverse=document.getElementById("ccFitOrientation")?.value==="transverse";
+ const rotate=document.getElementById("ccFitOrientation")?.value==="rotate90";
  const axes=[
-  {name:"Front ↔ rear",engine:transverse?m.ccFitEngineWidth:m.ccFitEngineLength,bay:m.ccFitBayLength},
-  {name:"Left ↔ right",engine:transverse?m.ccFitEngineLength:m.ccFitEngineWidth,bay:m.ccFitBayWidth},
-  {name:"Bottom ↔ top",engine:m.ccFitEngineHeight,bay:m.ccFitBayHeight}
+  {name:"Host X axis",component:rotate?m.ccFitComponentWidth:m.ccFitComponentLength,host:m.ccFitHostLength},
+  {name:"Host Y axis",component:rotate?m.ccFitComponentLength:m.ccFitComponentWidth,host:m.ccFitHostWidth},
+  {name:"Host Z axis",component:m.ccFitComponentHeight,host:m.ccFitHostHeight}
  ];
  const clearance=m.ccFitClearance;
- const checks=axes.map(axis=>({name:axis.name,engine:axis.engine,bay:axis.bay,required:axis.engine+2*clearance,margin:(axis.bay-axis.engine)/2,pass:(axis.bay-axis.engine)/2>=clearance}));
+ const checks=axes.map(axis=>({name:axis.name,component:axis.component,host:axis.host,required:axis.component+2*clearance,margin:(axis.host-axis.component)/2,pass:(axis.host-axis.component)/2>=clearance}));
  const envelopePass=checks.every(item=>item.pass);
- const mountIds=[
-  ["ccFitEngineMountLong","Engine front/rear mount spacing"],
-  ["ccFitVehicleMountLong","Vehicle front/rear receiver spacing"],
-  ["ccFitEngineMountWide","Engine left/right mount spacing"],
-  ["ccFitVehicleMountWide","Vehicle left/right receiver spacing"],
-  ["ccFitMountTolerance","Allowed mount-spacing difference"]
+ const patternIds=[
+  ["ccFitObjectAxisX","Component X-axis spacing"],
+  ["ccFitTargetAxisX","Host X-axis spacing"],
+  ["ccFitObjectAxisY","Component Y-axis spacing"],
+  ["ccFitTargetAxisY","Host Y-axis spacing"],
+  ["ccFitPatternTolerance","Allowed pattern-spacing difference"]
  ];
- const mountRead=mountIds.map(([id,label])=>({id,label,...readFitmentMm(id,label,true,id==="ccFitMountTolerance")}));
- const mountEntered=mountRead.some(item=>String(document.getElementById(item.id)?.value||"").trim());
- const mountComplete=mountRead.every(item=>item.value!==null&&!item.error);
- const mountErrors=mountRead.filter(item=>item.error).map(item=>item.error);
- let mountStatus="NOT CHECKED",mountPass=null;
- if(mountEntered){
-  if(!mountComplete){mountStatus="INSUFFICIENT DATA";if(mountErrors.length===0)mountErrors.push("Complete all four centre-to-centre spacings and the allowed tolerance, or clear all mount fields to skip this optional check.");}
-  else{
-   const tolerance=mountRead.find(item=>item.id==="ccFitMountTolerance").value;
-   const longDifference=Math.abs(mountRead[0].value-mountRead[1].value);
-   const wideDifference=Math.abs(mountRead[2].value-mountRead[3].value);
-   mountPass=longDifference<=tolerance&&wideDifference<=tolerance;
-   mountStatus=mountPass?"SPACING MATCH":"SPACING MISMATCH";
+ const patternRead=patternIds.map(([id,label])=>({id,label,...readFitmentMm(id,label,true,id==="ccFitPatternTolerance")}));
+ const patternEntered=patternRead.some(item=>String(document.getElementById(item.id)?.value||"").trim());
+ const patternComplete=patternRead.every(item=>item.value!==null&&!item.error);
+ const patternErrors=patternRead.filter(item=>item.error).map(item=>item.error);
+ let patternStatus="NOT CHECKED",patternPass=null;
+ if(patternEntered){
+  if(!patternComplete){
+   patternStatus="INSUFFICIENT DATA";
+   if(!patternErrors.length)patternErrors.push("Complete both component and host X/Y centre spacings plus the tolerance, or clear all pattern fields to skip this optional check.");
+  }else{
+   const tolerance=patternRead.find(item=>item.id==="ccFitPatternTolerance").value;
+   const xDifference=Math.abs(patternRead[0].value-patternRead[1].value),yDifference=Math.abs(patternRead[2].value-patternRead[3].value);
+   patternPass=xDifference<=tolerance&&yDifference<=tolerance;
+   patternStatus=patternPass?"PATTERN SPACING MATCH":"PATTERN SPACING MISMATCH";
   }
  }
  const source=String(document.getElementById("ccFitSource")?.value||"").trim();
- const summary=el("strong","",envelopePass?"ENVELOPE CHECK: PASS":"ENVELOPE CHECK: FAIL");
+ const summary=el("strong","",envelopePass?"OBJECT ENVELOPE CHECK: PASS":"OBJECT ENVELOPE CHECK: FAIL");
  host.append(summary);
- fitmentLine(host,"ENGINE",engine.name||engine.type);
- fitmentLine(host,"VEHICLE",vehicle.name||vehicle.type);
- fitmentLine(host,"ORIENTATION",transverse?"Transverse":"Longitudinal");
+ fitmentLine(host,"COMPONENT",component.name||component.type);
+ fitmentLine(host,"HOST / TARGET",target.name||target.type);
+ fitmentLine(host,"ORIENTATION",rotate?"90° in-plane rotation":"0° · no in-plane rotation");
  const list=document.createElement("ul");
  checks.forEach(item=>{
   const state=item.pass?"PASS":"FAIL";
-  const detail=item.name+": engine "+item.engine.toFixed(1)+" mm; bay "+item.bay.toFixed(1)+" mm; required "+item.required.toFixed(1)+" mm; available clearance per side "+item.margin.toFixed(1)+" mm — "+state;
+  const detail=item.name+": component "+item.component.toFixed(1)+" mm; host space "+item.host.toFixed(1)+" mm; required "+item.required.toFixed(1)+" mm; available clearance per side "+item.margin.toFixed(1)+" mm — "+state;
   list.append(el("li",item.pass?"cc-fit-pass":"cc-fit-fail",detail));
  });
  host.append(list);
- fitmentLine(host,"MOUNT SPACING",mountStatus,mountPass===false?"fail":mountStatus==="INSUFFICIENT DATA"?"warn":mountPass===true?"pass":"warn");
- if(mountErrors.length){const mountList=document.createElement("ul");mountErrors.forEach(error=>mountList.append(el("li","",""+error)));host.append(mountList);}
- if(mountPass===true||mountPass===false){
-  const tolerance=mountRead.find(item=>item.id==="ccFitMountTolerance").value;
-  fitmentLine(host,"MOUNT DIFFERENCES","front/rear "+Math.abs(mountRead[0].value-mountRead[1].value).toFixed(1)+" mm; left/right "+Math.abs(mountRead[2].value-mountRead[3].value).toFixed(1)+" mm; allowed "+tolerance.toFixed(1)+" mm",mountPass?"pass":"fail");
+ fitmentLine(host,"MOUNT / CONNECTOR PATTERN",patternStatus,patternPass===false?"fail":patternStatus==="INSUFFICIENT DATA"?"warn":patternPass===true?"pass":"warn");
+ if(patternErrors.length){const patternList=document.createElement("ul");patternErrors.forEach(error=>patternList.append(el("li","",error)));host.append(patternList);}
+ if(patternPass===true||patternPass===false){
+  const tolerance=patternRead.find(item=>item.id==="ccFitPatternTolerance").value;
+  fitmentLine(host,"PATTERN DIFFERENCES","X: "+Math.abs(patternRead[0].value-patternRead[1].value).toFixed(1)+" mm; Y: "+Math.abs(patternRead[2].value-patternRead[3].value).toFixed(1)+" mm; allowed "+tolerance.toFixed(1)+" mm",patternPass?"pass":"fail");
  }
- const overall= !envelopePass?"FAIL — DIMENSIONAL INTERFERENCE":
-  mountStatus==="INSUFFICIENT DATA"?"INSUFFICIENT DATA — MOUNT MEASUREMENTS INCOMPLETE":
-  mountPass===false?"FAIL — MOUNT SPACING MISMATCH":
-  mountPass===true?"PRELIMINARY PASS — ENVELOPE AND MOUNT SPACING":
+ const overall=!envelopePass?"FAIL — OBJECT ENVELOPE INTERFERENCE":
+  patternStatus==="INSUFFICIENT DATA"?"INSUFFICIENT DATA — INTERFACE PATTERN INCOMPLETE":
+  patternPass===false?"FAIL — INTERFACE PATTERN SPACING MISMATCH":
+  patternPass===true?"PRELIMINARY PASS — ENVELOPE AND PATTERN SPACING":
   "PRELIMINARY PASS — ENVELOPE ONLY";
- host.insertBefore(el("p","cc-fit-"+(!envelopePass||mountPass===false?"fail":mountStatus==="INSUFFICIENT DATA"?"warn":"pass"),"OVERALL SCREEN: "+overall),host.children[0]);
- fitmentLine(host,"DIMENSION SOURCE",source||"Not recorded — the measurements have not been traced to a source","warn");
+ host.insertBefore(el("p","cc-fit-"+(!envelopePass||patternPass===false?"fail":patternStatus==="INSUFFICIENT DATA"?"warn":"pass"),"OVERALL SCREEN: "+overall),host.children[0]);
+ fitmentLine(host,"DIMENSION SOURCE",source||"Not recorded — dimensions are not traced to a source","warn");
  const caveats=[
-  "This is a rectangular-envelope calculation using dimensions you entered; those dimensions and their source are not independently authenticated.",
-  "A passing result is not a verified vehicle installation or a safety/roadworthiness certification.",
-  "This screen does not validate detailed 3D shape, mount-hole positions or diameters, bolt/thread compatibility, bracket strength, load paths, engine/transmission interfaces, oil-pan or exhaust clearance, steering, cooling stack, wiring, vibration, heat or service access."
+  "This universal check works with any two scene objects, but it uses only the rectangular dimensions entered here; it does not convert the Creator's arbitrary visual units into real-world measurements.",
+  "A preliminary pass means only that the entered bounding envelope and any completed pattern-spacing checks meet these simple calculations. It is not proof that the objects can be assembled or function together.",
+  "Detailed CAD collision, irregular shapes, alignment offsets, connector and pin compatibility, electrical ratings, fluid ports, threads, fasteners, material strength, thermal limits, vibration, loads and service access are not validated."
  ];
  const notes=document.createElement("ul");caveats.forEach(note=>notes.append(el("li","",note)));host.append(notes);
 }
 function clearPhysicalFitment(){
  document.querySelectorAll("#ccPhysicalFitment input").forEach(input=>input.value="");
- const orientation=document.getElementById("ccFitOrientation");if(orientation)orientation.value="longitudinal";
- const result=document.getElementById("ccPhysicalFitmentResult");if(result)result.textContent="Measurements cleared. No dimensional fitment check has been run.";
+ const orientation=document.getElementById("ccFitOrientation");if(orientation)orientation.value="normal";
+ const units=document.getElementById("ccFitUnits");if(units)units.value="mm";
+ const result=document.getElementById("ccPhysicalFitmentResult");if(result)result.textContent="Measurements cleared. No object fitment check has been run.";
 }
 function makePrompt(mode,ctx){
  return [
