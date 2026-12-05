@@ -56,7 +56,7 @@
             </div>
             <div class="dataset-meta" id="mlDatasetStatus" role="status">No dataset loaded yet.</div>
             <div class="ai-action-strip">
-              <div><strong>OPENROUTER · FULL DATA INTELLIGENCE</strong><small>Profiles every row locally, then asks THURSDAY's OpenRouter model to interpret the complete statistical summary. Raw rows are not sent.</small></div>
+              <div><strong>OPENROUTER · FULL DATA INTELLIGENCE</strong><small>Profiles every row locally, then sends aggregate statistics, column names and limited category summaries to THURSDAY's OpenRouter model. Raw row records are not sent.</small></div>
               <button class="primary-button" id="mlAiAnalyzeButton" type="button">ANALYSE FULL DATASET ↗</button>
               <div class="status-line" id="mlAiStatus" role="status">Load a CSV to begin.</div>
             </div>
@@ -167,7 +167,7 @@
           <div><span class="eyebrow">03 / REVERSE ENGINEERING</span><h2>Inspect how software is structured.</h2><p>Map source files into symbols, dependencies, interfaces and code patterns without executing the program.</p></div>
           <span class="module-status">STATIC ANALYSIS · LOCAL ONLY</span>
         </div>
-        <div class="notice-strip"><strong>Authorised analysis only.</strong> Use this workspace for code and software you own or have permission to inspect. It does not bypass sign-in, licences, DRM or access controls, and it does not execute uploaded code.</div>
+        <div class="notice-strip"><strong>Authorised analysis only.</strong> Use code you own or have permission to inspect. When you click Analyse & Reverse Engineer, a limited selection of source excerpts and structural summaries is sent to OpenRouter. Review files for private information first; common secret patterns are redacted, but detection is not guaranteed. Code is never executed, and this tool does not bypass sign-in, licences, DRM or access controls.</div>
         <div class="workspace-grid reverse-grid">
           <section class="studio-card reverse-input-card">
             <div class="card-heading"><div><span class="card-index">A</span><h3>Source input</h3></div><span class="tiny-label">TEXT SOURCE</span></div>
