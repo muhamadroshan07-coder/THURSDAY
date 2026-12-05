@@ -374,3 +374,7 @@ html body .thursday-standby::after{content:"";position:absolute;inset:0;z-index:
 .thursday-cyber-limitations li::marker{color:#d8ae73}
 .thursday-cyber-limitations>p{margin:13px 0 0;padding-top:12px;border-top:1px solid rgba(227,178,112,.16);color:#d4e3e4;font-size:10px;line-height:1.7}
 @media(max-width:620px){.thursday-cyber-limitations ul{grid-template-columns:1fr}}
+
+/* Readable independent workspace tabs; Creator-specific rules are reinforced by its runtime stylesheet. */
+.thursday-hand-tabs{display:flex;flex-flow:row nowrap;gap:6px;align-items:center;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+.thursday-hand-tabs button,.thursday-hand-tabs .thursday-hand-tab-link{flex:1 0 88px;min-width:88px;white-space:nowrap;text-align:center}
