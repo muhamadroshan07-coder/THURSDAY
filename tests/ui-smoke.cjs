@@ -76,6 +76,10 @@ let browser;
   });
   await page.waitForSelector(".desktop-window-bar", {state:"visible"});
   await page.waitForSelector("#desktopDock", {state:"visible"});
+  await page.waitForSelector(".desktop-browser-chrome", {state:"visible"});
+  assert.equal(await page.locator("#conversationView").isVisible(), true, "Conversation should be the default central workspace");
+  assert.equal(await page.locator("#heroView").isVisible(), false, "The globe overview should not cover the default chat workspace");
+  assert.equal(await page.locator('[data-view="conversation"]').isVisible(), true, "Conversation must remain accessible from the left sidebar");
 
   const shell = await page.locator("#thursdayApp").evaluate(el => ({
     columns:getComputedStyle(el).gridTemplateColumns.split(" ").length,
