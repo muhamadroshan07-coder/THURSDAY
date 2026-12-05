@@ -684,3 +684,13 @@ body.jarvis-hud-active.thursday-workspace-fullscreen #thursdayHandCanvas {
  .thursday-notes-library {max-height:32vh}.thursday-notes-editor textarea {min-height:150px}
 }
 @media(prefers-reduced-motion:reduce){body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-tabs button {transition:none!important}}
+
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-panel::before {
+ background-image:
+  radial-gradient(560px circle at var(--thursday-pointer-x,50%) var(--thursday-pointer-y,45%),rgba(46,197,228,.17),transparent 68%),
+  linear-gradient(rgba(77,191,221,.075) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(77,191,221,.075) 1px,transparent 1px),
+  radial-gradient(circle at 50% 50%,transparent 0 36%,rgba(24,123,158,.08) 70%,transparent 100%);
+ background-size:auto,42px 42px,42px 42px,100% 100%;
+ transition:background-position .12s linear;
+}
