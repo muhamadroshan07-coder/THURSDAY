@@ -47,7 +47,7 @@
       return points;
     };
     const ranked = dataset.columns.map((column) => ({ column, score: score(column) }))
-      .sort((a, b) => b.score - a.score || (a.column.type === "numeric" ? -1 : 1) || a.column.name.localeCompare(b.column.name));
+      .sort((a, b) => b.score - a.score || (a.column.type === b.column.type ? a.column.name.localeCompare(b.column.name) : a.column.type === "numeric" ? -1 : 1));
     const matched = ranked.filter((entry) => entry.score > 0).slice(0, 30);
     const chosen = matched.length ? matched : ranked.filter((entry) => entry.column.type === "numeric").slice(0, 26);
     const fields = chosen.map(({ column }) => ({
@@ -63,7 +63,7 @@
     const schema = dataset.schema.map((name) => String(name).replace(/[|\\n\\r]/g, " ").slice(0, 100)).join(" | ");
     const charts = (dataset.charts || []).slice(0, 4).map((chart) => ({
       field: chart.name, xAxis: chart.xName,
-      sampledValues: chart.points.slice(0, 24).map((point) => [point.x, Number(point.y.toFixed(4))])
+      sampledValues: (chart.points.length <= 24 ? chart.points : Array.from({ length: 24 }, (_, index) => chart.points[Math.round(index * (chart.points.length - 1) / 23)])).map((point) => [point.x, Number(point.y.toFixed(4))])
     }));
     const relationships = (dataset.relationships || []).slice(0, 24);
     const totalMissing = (dataset.columns || []).reduce((sum, column) => sum + (Number(column.missing) || 0), 0);
