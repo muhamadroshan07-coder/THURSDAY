@@ -107,7 +107,7 @@ function build(){
 
  // Desktop window controls and dock: all actions route into the existing app views.
  const desktopHome=$("desktopWindowHome"),desktopMin=$("desktopWindowMinimize"),desktopMax=$("desktopWindowMaximize");
- desktopHome?.addEventListener("click",()=>{document.body.classList.remove("desktop-window-minimized");window.THURSDAY_CALENDAR?.exitFullScreen?.();closePanel();document.querySelector('[data-view="home"]')?.click();});
+ desktopHome?.addEventListener("click",()=>{document.body.classList.remove("desktop-window-minimized","desktop-window-expanded");window.THURSDAY_CALENDAR?.exitFullScreen?.();closePanel();document.querySelector('[data-view="home"]')?.click();});
  desktopMin?.addEventListener("click",()=>{document.body.classList.add("desktop-window-minimized");$("desktopDockRestore")?.removeAttribute("hidden");});
  desktopMax?.addEventListener("click",()=>document.body.classList.toggle("desktop-window-expanded"));
  $("desktopDockRestore")?.addEventListener("click",()=>{document.body.classList.remove("desktop-window-minimized");$("desktopDockRestore").hidden=true;});
