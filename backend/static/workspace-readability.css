@@ -464,3 +464,41 @@ body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-tabs button,
     padding:8px 10px!important;
   }
 }
+
+
+/* Keep voice transcripts readable and complete when the user interrupts a reply. */
+.voice-transcript{
+  width:max-content!important;
+  max-width:min(760px,calc(100vw - 40px))!important;
+  max-height:min(180px,26vh)!important;
+  align-items:flex-start!important;
+  border-radius:14px!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  pointer-events:auto!important;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+}
+.voice-transcript-state{align-self:flex-start!important;padding-top:2px!important}
+.voice-transcript-text{
+  display:block!important;
+  min-width:0!important;
+  max-height:none!important;
+  overflow:visible!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+  text-overflow:clip!important;
+  line-height:1.5!important;
+}
+.voice-transcript[data-state*="interrupted"]{
+  border-color:rgba(142,219,206,.48)!important;
+  background:rgba(17,49,54,.82)!important;
+  box-shadow:0 8px 30px rgba(0,0,0,.24),0 0 24px rgba(76,196,181,.10)!important;
+}
+@media(max-width:850px){
+  .voice-transcript{
+    max-height:22vh!important;
+    align-items:flex-start!important;
+  }
+  .voice-transcript-text{line-height:1.45!important}
+}
