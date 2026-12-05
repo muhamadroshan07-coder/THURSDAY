@@ -1,7 +1,7 @@
 name: Validate THURSDAY feature branches
 on:
   push:
-    branches: [fix/thursday-voice-vision-components]
+    branches: [fix/thursday-voice-vision-components, feature/engineering-copilot]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -22,6 +22,8 @@ jobs:
           node --check backend/static/auth-gate.js
           node --check backend/static/script.js
           node --check backend/static/hand-controls.js
+          node --check backend/static/jarvis-interface.js
+          node --check backend/static/engineering-studio.js
           node --check backend/static/csv-analysis.js
           node --check backend/static/csv-analysis-worker.js
           node --check backend/static/sonar-interface.js
@@ -49,7 +51,11 @@ jobs:
           find backend/static -maxdepth 1 -type f ! -name 'index.html' -exec cp {} _site/static/ \;
           printf '%s\n' 'window.THURSDAY_CONFIG = {supabaseUrl:"https://uvggaaxpqispqfcwukmr.supabase.co",supabasePublishableKey:"test-publishable-key"};' > _site/static/config.js
           test -f _site/static/desktop-shell.css
-          grep -q 'desktop-shell.css' _site/index.html
+          test -f _site/static/jarvis-interface.css
+          test -f _site/static/jarvis-interface.js
+          test -f _site/static/engineering-studio.js
+          grep -q 'jarvis-interface.css' _site/index.html
+          grep -q 'jarvis-interface.js' _site/index.html
       - name: Install Playwright
         run: |
           npm install --no-save playwright
@@ -64,6 +70,5 @@ jobs:
         with:
           name: thursday-desktop-smoke-preview
           path: |
-            thursday-desktop-smoke.png
-            thursday-desktop-initial-state.png
+            thursday-opening-debug.png
           if-no-files-found: ignore
