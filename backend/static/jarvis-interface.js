@@ -18,7 +18,7 @@
       orb.append(svg);
     }
 
-    window.THURSDAY_JARVIS = {
+    window.THURSDAY_INTERFACE = {
       open: (tab = "assistant") => {
         window.THURSDAY_HANDS?.open?.();
         window.THURSDAY_HANDS?.showTab?.(tab);
