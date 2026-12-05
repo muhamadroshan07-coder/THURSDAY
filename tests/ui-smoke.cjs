@@ -1,0 +1,116 @@
+const assert = require("node:assert/strict");
+const { chromium } = require("playwright");
+
+function makeTriangleGlb() {
+  const json = {
+    asset: { version: "2.0", generator: "THURSDAY UI smoke test" },
+    scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0, name: "Test triangle" }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0 }, indices: 1 }] }],
+    buffers: [{ byteLength: 44 }],
+    bufferViews: [
+      { buffer: 0, byteOffset: 0, byteLength: 36, target: 34962 },
+      { buffer: 0, byteOffset: 36, byteLength: 6, target: 34963 }
+    ],
+    accessors: [
+      { bufferView: 0, componentType: 5126, count: 3, type: "VEC3", min: [-1, 0, 0], max: [1, 1, 0] },
+      { bufferView: 1, componentType: 5123, count: 3, type: "SCALAR" }
+    ]
+  };
+  const jsonBytes = Buffer.from(JSON.stringify(json));
+  const jsonLength = Math.ceil(jsonBytes.length / 4) * 4;
+  const bin = Buffer.alloc(44);
+  [0,0,0,1,0,0,0,1,0].forEach((v,i) => bin.writeFloatLE(v, i * 4));
+  bin.writeUInt16LE(0,36); bin.writeUInt16LE(1,38); bin.writeUInt16LE(2,40);
+  const total = 12 + 8 + jsonLength + 8 + bin.length;
+  const glb = Buffer.alloc(total);
+  glb.writeUInt32LE(0x46546c67,0); glb.writeUInt32LE(2,4); glb.writeUInt32LE(total,8);
+  glb.writeUInt32LE(jsonLength,12); glb.writeUInt32LE(0x4e4f534a,16);
+  jsonBytes.copy(glb,20); glb.fill(0x20,20+jsonBytes.length,20+jsonLength);
+  const binHeader = 20 + jsonLength;
+  glb.writeUInt32LE(bin.length,binHeader); glb.writeUInt32LE(0x004e4942,binHeader+4);
+  bin.copy(glb,binHeader+8);
+  return glb;
+}
+
+(async () => {
+  const browser = await chromium.launch({
+    headless: true,
+    args: ["--no-sandbox","--enable-webgl","--use-gl=swiftshader","--use-angle=swiftshader",
+      "--ignore-gpu-blocklist","--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]
+  });
+  const page = await browser.newPage({ viewport: { width: 1512, height: 1000 } });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+
+  const supabaseStub = [
+    "window.supabase = { createClient: () => ({",
+    "auth: { getSession: async () => ({data:{session:{access_token:'test',user:{id:'test-user'}}},error:null}),",
+    "signInAnonymously: async () => ({data:{session:{access_token:'test',user:{id:'test-user'}}},error:null}),",
+    "onAuthStateChange: () => ({data:{subscription:{unsubscribe(){}}})} },",
+    "functions: { invoke: async () => ({data:{ok:true,sessions:[],messages:[]},error:null}) },",
+    "from: () => { const result={data:[],error:null}; let chain;",
+    "chain=new Proxy({}, {get(_t,p){if(p==='then')return (resolve,reject)=>Promise.resolve(result).then(resolve,reject);",
+    "if(p==='maybeSingle')return async()=>({data:null,error:null});",
+    "if(p==='single')return async()=>({data:{},error:null});return ()=>chain;}});return chain;}",
+    "})};"
+  ].join("\n");
+
+  await page.route("**/cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0", route =>
+    route.fulfill({status:200,contentType:"application/javascript",body:supabaseStub})
+  );
+  await page.route("https://fonts.googleapis.com/**", route => route.abort());
+  await page.route("https://fonts.gstatic.com/**", route => route.abort());
+
+  await page.goto("http://127.0.0.1:4173/", {waitUntil:"domcontentloaded"});
+  await page.waitForSelector("#thursdayApp:not([hidden])", {timeout:20000});
+  await page.waitForSelector(".desktop-window-bar", {state:"visible"});
+  await page.waitForSelector("#desktopDock", {state:"visible"});
+
+  const shell = await page.locator("#thursdayApp").evaluate(el => ({
+    columns:getComputedStyle(el).gridTemplateColumns.split(" ").length,
+    backdrop:getComputedStyle(document.body).backgroundImage
+  }));
+  assert.equal(shell.columns,3,"desktop shell should show sidebar, workspace and context rail");
+  assert.match(shell.backdrop,/gradient/i,"desktop backdrop should load");
+
+  await page.locator("#desktopWindowMinimize").click();
+  await page.waitForFunction(() => document.body.classList.contains("desktop-window-minimized"));
+  await page.locator("#desktopDockRestore").click();
+  await page.waitForFunction(() => !document.body.classList.contains("desktop-window-minimized"));
+  await page.locator("#desktopWindowMaximize").click();
+  await page.waitForFunction(() => document.body.classList.contains("desktop-window-expanded"));
+  await page.locator("#desktopWindowHome").click();
+  await page.waitForFunction(() => !document.body.classList.contains("desktop-window-expanded"));
+
+  await page.evaluate(() => { window.THURSDAY_REQUIRE_PRIVATE = async () => true; });
+  await page.locator('[data-desktop-view="calendar"]').click();
+  await page.waitForFunction(() => !document.querySelector("#calendarView").hidden);
+  await page.locator("#calendarExitFullscreen").click();
+  await page.waitForFunction(() => document.querySelector("#calendarView").hidden);
+  assert.equal(await page.locator("#heroView").isVisible(),true,"Home should return after Calendar closes");
+
+  await page.locator('[data-desktop-view="creator"]').click();
+  await page.waitForSelector('[data-hand-pane="creator"]:not([hidden])',{timeout:15000});
+  await page.waitForSelector("#thursdayAssetSearchButton",{state:"visible"});
+  await page.waitForSelector("#thursdayLocalModelInput");
+  await page.waitForFunction(() => window.THURSDAY_HANDS && document.querySelector("#thursdayCreateStatus"));
+
+  await page.locator("#thursdayLocalModelInput").setInputFiles({
+    name:"smoke-test.glb",mimeType:"model/gltf-binary",buffer:makeTriangleGlb()
+  });
+  await page.waitForFunction(() =>
+    /IMPORTED SMOKE-TEST/i.test(document.querySelector("#thursdayCreateStatus")?.textContent || "") ||
+    /1 COMPONENT/i.test(document.querySelector("#thursdayPartCount")?.textContent || ""),
+    {timeout:30000}
+  );
+
+  const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lQAAAABJRU5ErkJggg==","base64");
+  await page.locator('[data-desktop-view="conversation"]').click();
+  await page.locator("#chatImageInput").setInputFiles({name:"smoke.png",mimeType:"image/png",buffer:png});
+  await page.waitForFunction(() => /READY TO ANALYSE/i.test(document.querySelector("#chatImageStatus")?.textContent || ""),{timeout:10000});
+
+  await page.screenshot({path:"thursday-desktop-smoke.png",fullPage:true});
+  assert.deepEqual(errors,[],"page should not emit uncaught JavaScript errors");
+  await browser.close();
+  process.stdout.write("THURSDAY UI smoke tests passed: desktop shell, window controls, Calendar exit, Creator, real GLB import, image attachment.\n");
+})().catch(error => { console.error(error); process.exitCode=1; });
