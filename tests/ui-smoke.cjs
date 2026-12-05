@@ -112,7 +112,8 @@ let browser;
   await page.waitForFunction(() => !document.querySelector("#calendarView").hidden);
   await page.locator("#calendarExitFullscreen").click();
   await page.waitForFunction(() => document.querySelector("#calendarView").hidden);
-  assert.equal(await page.locator("#heroView").isVisible(),true,"Home should return after Calendar closes");
+  assert.equal(await page.locator("#conversationView").isVisible(),true,"Conversation should return after Calendar closes");
+  assert.equal(await page.locator("#heroView").isVisible(),false,"Overview should remain hidden when Calendar was opened from Conversation");
 
   await page.locator('[data-desktop-view="study"]').click();
   await page.waitForSelector('[data-hand-pane="study"]:not([hidden])',{timeout:15000});
