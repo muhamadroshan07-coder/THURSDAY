@@ -74,6 +74,8 @@ let browser;
  await page.waitForSelector('[data-hand-pane="study"]:not([hidden])',{timeout:15000});
  await page.evaluate(()=>window.THURSDAY_HANDS.showTab("disk"));await page.waitForSelector('[data-hand-pane="disk"]:not([hidden])',{timeout:15000});
  await page.evaluate(()=>window.THURSDAY_HANDS.showTab("cyber"));await page.waitForSelector('[data-hand-pane="cyber"]:not([hidden])',{timeout:15000});
+ const cyberLimits=await page.locator('[data-hand-pane="cyber"]').innerText();
+ for(const expected of ["Test whether a live website is vulnerable","Scan Wi-Fi networks or connected devices","Perform penetration testing","Detect every security vulnerability","Certify that an application is secure","first version of a defensive cybersecurity workspace","not yet a complete cybersecurity platform"]){assert.ok(cyberLimits.includes(expected),"Cyber Defence limitations note should include: "+expected);}
  await page.locator("#thursdayCyberDemo").click();
  await page.waitForFunction(()=>document.querySelector("#thursdayCyberResults")?.innerText.includes("Possible hard-coded credential")&&document.querySelector("#thursdayCyberResults")?.innerText.includes("HTML inserted"),{timeout:5000});
  const cyberReview=await page.evaluate(()=>({status:document.querySelector("#thursdayCyberStatus")?.textContent,findings:document.querySelectorAll(".thursday-cyber-finding").length,exportDisabled:document.querySelector("#thursdayCyberExport")?.disabled,source:document.querySelector("#thursdayCyberCode")?.value,tabActive:document.querySelector('[data-hand-tab="cyber"]')?.classList.contains("active")}));
