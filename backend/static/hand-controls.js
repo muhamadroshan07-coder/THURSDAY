@@ -107,29 +107,48 @@ function build(){
 
  // Desktop window controls and dock: all actions route into the existing app views.
  const desktopHome=$("desktopWindowHome"),desktopMin=$("desktopWindowMinimize"),desktopMax=$("desktopWindowMaximize");
- desktopHome?.addEventListener("click",()=>{document.body.classList.remove("desktop-window-minimized","desktop-window-expanded");window.THURSDAY_CALENDAR?.exitFullScreen?.();closePanel();document.querySelector('[data-view="home"]')?.click();});
- desktopMin?.addEventListener("click",()=>{document.body.classList.add("desktop-window-minimized");$("desktopDockRestore")?.removeAttribute("hidden");});
- desktopMax?.addEventListener("click",()=>document.body.classList.toggle("desktop-window-expanded"));
- $("desktopDockRestore")?.addEventListener("click",()=>{document.body.classList.remove("desktop-window-minimized");$("desktopDockRestore").hidden=true;});
+ const setDesktopDockView=view=>{
+  const allowed=["home","conversation","systems","study","creator","disk","calendar"];
+  const next=allowed.includes(view)?view:"";
+  document.body.dataset.desktopDockView=next;
+  $("desktopDock")?.querySelectorAll("[data-desktop-view]").forEach(button=>{
+   const active=button.dataset.desktopView===next;
+   button.classList.toggle("active",active);
+   button.setAttribute("aria-pressed",String(active));
+  });
+  return next;
+ };
+ window.THURSDAY_SET_DESKTOP_DOCK_VIEW=setDesktopDockView;
+ if(!document.body.dataset.desktopDockView)setDesktopDockView("conversation");
  const activateDesktopView=view=>{
+  const allowed=["home","conversation","study","creator","disk","calendar"];
+  if(!allowed.includes(view))return false;
   document.body.classList.remove("desktop-window-minimized");
   const restore=$("desktopDockRestore");if(restore)restore.hidden=true;
-  if(view==="calendar"){closePanel();window.THURSDAY_CALENDAR?.openFullScreen?.();return;}
-  if(view==="home"||view==="conversation"||view==="systems"){
+  if(view==="calendar"){
+   const current=document.body.dataset.desktopDockView||"conversation";
+   if(current!=="calendar")window.THURSDAY_PREVIOUS_DOCK_VIEW=current;
+   setDesktopDockView("calendar");
+   closePanel();window.THURSDAY_CALENDAR?.openFullScreen?.();return true;
+  }
+  setDesktopDockView(view);
+  if(view==="home"||view==="conversation"){
    document.body.classList.remove("desktop-window-expanded");
    window.THURSDAY_CALENDAR?.exitFullScreen?.();
    closePanel();
    document.querySelector('[data-view="'+view+'"]')?.click();
-   return;
+   return true;
   }
   openPanel();
-  showTab(["study","creator","disk","hands","write","history"].includes(view)?view:"assistant");
+  showTab(view);
+  return true;
  };
+ desktopHome?.addEventListener("click",()=>activateDesktopView("home"));
+ desktopMin?.addEventListener("click",()=>{document.body.classList.add("desktop-window-minimized");$("desktopDockRestore")?.removeAttribute("hidden");});
+ desktopMax?.addEventListener("click",()=>document.body.classList.toggle("desktop-window-expanded"));
+ $("desktopDockRestore")?.addEventListener("click",()=>{document.body.classList.remove("desktop-window-minimized");$("desktopDockRestore").hidden=true;});
  panel.querySelectorAll("[data-desktop-view]").forEach(button=>button.addEventListener("click",()=>activateDesktopView(button.dataset.desktopView)));
- $("desktopDock")?.querySelectorAll("[data-desktop-view]").forEach(button=>button.addEventListener("click",()=>{
-  $("desktopDock").querySelectorAll("[data-desktop-view]").forEach(item=>item.classList.toggle("active",item===button));
-  activateDesktopView(button.dataset.desktopView);
- }));
+ $("desktopDock")?.querySelectorAll("[data-desktop-view]").forEach(button=>button.addEventListener("click",()=>activateDesktopView(button.dataset.desktopView)));
  const updateDesktopClock=()=>{const el=$("desktopWindowClock");if(el)el.textContent=new Intl.DateTimeFormat("en-GB",{hour:"2-digit",minute:"2-digit"}).format(new Date());};
  updateDesktopClock();window.setInterval(updateDesktopClock,30000);
  installPanelPointerDrag();installWritingPointer();
