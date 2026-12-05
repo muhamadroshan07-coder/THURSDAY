@@ -1,0 +1,307 @@
+/* THURSDAY workspace readability repair — keep every tab in a clear vertical flow. */
+
+/* The assistant side panel gets enough width for readable messages and controls. */
+body.jarvis-hud-active:not(.thursday-workspace-fullscreen) .thursday-hand-panel{
+  width:min(660px,52vw)!important;
+  max-width:calc(100vw - 32px)!important;
+}
+body.jarvis-hud-active .thursday-hand-titlebar{
+  min-height:62px!important;
+  padding:13px 20px!important;
+  gap:16px!important;
+}
+body.jarvis-hud-active .thursday-hand-brand{gap:12px!important}
+body.jarvis-hud-active .thursday-hand-brand b{font-size:13px!important;letter-spacing:2px!important}
+body.jarvis-hud-active .thursday-hand-brand small{font-size:9px!important;letter-spacing:1px!important}
+body.jarvis-hud-active .thursday-hand-title-actions{gap:10px!important}
+body.jarvis-hud-active .thursday-hand-title-actions span{font-size:9px!important;letter-spacing:.7px!important}
+body.jarvis-hud-active .thursday-hand-titlebar button{width:36px!important;height:36px!important}
+
+/* Comfortable, distinct navigation tabs with no compressed labels. */
+body.jarvis-hud-active .thursday-hand-tabs{
+  display:flex!important;
+  flex:0 0 auto!important;
+  flex-wrap:nowrap!important;
+  gap:8px!important;
+  padding:12px 14px!important;
+  overflow-x:auto!important;
+  scrollbar-width:thin;
+}
+body.jarvis-hud-active .thursday-hand-tabs button{
+  flex:0 0 auto!important;
+  min-width:max-content!important;
+  min-height:39px!important;
+  padding:10px 14px!important;
+  border:1px solid rgba(113,203,237,.14)!important;
+  border-radius:8px!important;
+  font-size:9px!important;
+  font-weight:700!important;
+  line-height:1.25!important;
+  letter-spacing:.45px!important;
+  white-space:nowrap!important;
+}
+
+/* Critical fix: flex rows were shrinking all sibling sections into narrow columns. */
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-pane:not([hidden]){
+  display:flex!important;
+  flex:1 1 auto!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  gap:20px!important;
+  min-width:0!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:auto!important;
+  padding:clamp(20px,2.4vw,38px)!important;
+}
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-pane:not([hidden])>*{
+  min-width:0!important;
+  max-width:100%!important;
+}
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-pane:not([hidden])> :not(.thursday-create-stage):not(.thursday-disk-layout):not(.thursday-notes-layout){
+  flex-shrink:0!important;
+}
+
+/* Restore clear hierarchy and normal word spacing throughout the workspaces. */
+body.jarvis-hud-active .thursday-hand-pane{
+  color:#e6f5fb!important;
+  font-size:13px!important;
+  line-height:1.65!important;
+  letter-spacing:normal!important;
+}
+body.jarvis-hud-active .thursday-hand-pane p{
+  margin-top:0;
+  margin-bottom:0;
+  font-size:12px;
+  line-height:1.7!important;
+  letter-spacing:normal!important;
+  overflow-wrap:anywhere;
+}
+body.jarvis-hud-active .thursday-hand-pane h2,
+body.jarvis-hud-active .thursday-hand-pane h3{
+  line-height:1.25!important;
+  letter-spacing:.2px!important;
+}
+body.jarvis-hud-active .thursday-create-head{
+  flex:0 0 auto!important;
+  align-items:flex-start!important;
+  gap:18px!important;
+  margin:0!important;
+  padding:0 0 16px!important;
+  border-bottom:1px solid rgba(111,200,231,.16);
+}
+body.jarvis-hud-active .thursday-create-head>div{display:grid;gap:7px!important;min-width:0}
+body.jarvis-hud-active .thursday-create-kicker{
+  display:block;
+  font-size:9px!important;
+  letter-spacing:1.2px!important;
+  line-height:1.5!important;
+}
+body.jarvis-hud-active .thursday-create-head h2{
+  margin:0!important;
+  font-size:clamp(21px,2vw,28px)!important;
+  line-height:1.2!important;
+  letter-spacing:1.1px!important;
+}
+body.jarvis-hud-active .thursday-create-head p{font-size:13px!important;line-height:1.65!important}
+body.jarvis-hud-active .thursday-hand-note{font-size:11px!important;line-height:1.7!important}
+body.jarvis-hud-active .thursday-hand-pane button{
+  min-height:38px;
+  padding:10px 14px;
+  font-size:9px;
+  line-height:1.3;
+  letter-spacing:.35px;
+}
+body.jarvis-hud-active .thursday-hand-pane input,
+body.jarvis-hud-active .thursday-hand-pane select,
+body.jarvis-hud-active .thursday-hand-pane textarea{
+  line-height:1.5;
+  letter-spacing:normal;
+}
+
+/* Assistant conversation: visible message separation and more breathing room. */
+body.jarvis-hud-active .thursday-side-chat{
+  gap:16px!important;
+  padding:10px 4px 18px!important;
+}
+body.jarvis-hud-active .thursday-side-message{
+  max-width:94%!important;
+  padding:14px 16px!important;
+  border-radius:13px!important;
+}
+body.jarvis-hud-active .thursday-side-message-label{
+  margin-bottom:8px!important;
+  font-size:9px!important;
+  letter-spacing:1px!important;
+}
+body.jarvis-hud-active .thursday-side-message p{
+  font-size:13px!important;
+  line-height:1.75!important;
+  letter-spacing:normal!important;
+}
+body.jarvis-hud-active .thursday-side-composer{
+  gap:10px!important;
+  padding-top:14px!important;
+}
+body.jarvis-hud-active .thursday-side-composer input{
+  min-height:44px!important;
+  padding:12px 14px!important;
+  font-size:13px!important;
+}
+body.jarvis-hud-active .thursday-side-composer button{
+  min-width:78px;
+  min-height:44px!important;
+  font-size:10px!important;
+}
+
+/* Study, Cyber Defence, Disk, Notes and History: separate cards and form rows. */
+body.jarvis-hud-active .thursday-study-profile,
+body.jarvis-hud-active .thursday-study-form,
+body.jarvis-hud-active .thursday-study-session-form{
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:14px!important;
+  width:100%!important;
+  margin:0!important;
+  padding:18px!important;
+}
+body.jarvis-hud-active .thursday-study-profile label,
+body.jarvis-hud-active .thursday-study-form label,
+body.jarvis-hud-active .thursday-study-session-form label{
+  gap:8px!important;
+  font-size:11px!important;
+  line-height:1.5!important;
+  letter-spacing:.2px!important;
+}
+body.jarvis-hud-active .thursday-study-profile input,
+body.jarvis-hud-active .thursday-study-profile select,
+body.jarvis-hud-active .thursday-study-form input,
+body.jarvis-hud-active .thursday-study-form textarea,
+body.jarvis-hud-active .thursday-study-session-form input,
+body.jarvis-hud-active .thursday-study-session-form select{
+  min-height:42px!important;
+  padding:10px 12px!important;
+  font-size:12px!important;
+}
+body.jarvis-hud-active .thursday-study-list{
+  gap:12px!important;
+  width:100%!important;
+  max-height:52vh!important;
+  padding:2px!important;
+}
+body.jarvis-hud-active .thursday-study-item{
+  gap:12px!important;
+  padding:16px!important;
+}
+body.jarvis-hud-active .thursday-study-item-copy{gap:7px!important}
+body.jarvis-hud-active .thursday-study-item-copy strong{font-size:13px!important;line-height:1.4!important}
+body.jarvis-hud-active .thursday-study-item-copy span,
+body.jarvis-hud-active .thursday-study-item-copy small{font-size:11px!important;line-height:1.6!important}
+body.jarvis-hud-active .thursday-study-actions{gap:8px!important;padding-top:9px!important}
+body.jarvis-hud-active .thursday-cyber-scope{gap:16px!important;margin:0!important;padding:17px!important}
+body.jarvis-hud-active .thursday-cyber-scope strong{font-size:10px!important;line-height:1.5!important}
+body.jarvis-hud-active .thursday-cyber-scope span{font-size:12px!important;line-height:1.7!important}
+body.jarvis-hud-active .thursday-cyber-metrics{gap:14px!important;margin:0!important}
+body.jarvis-hud-active .thursday-cyber-metrics article{padding:16px!important;display:flex;flex-direction:column;align-items:flex-start;gap:8px!important}
+body.jarvis-hud-active .thursday-cyber-metrics small{font-size:9px!important}
+body.jarvis-hud-active .thursday-cyber-metrics b{margin:0!important;font-size:13px!important;line-height:1.4!important}
+body.jarvis-hud-active .thursday-cyber-metrics span{font-size:11px!important}
+body.jarvis-hud-active .thursday-cyber-editor-head{gap:12px!important;margin:0!important;font-size:10px!important}
+body.jarvis-hud-active .thursday-cyber-code{min-height:230px!important;padding:16px!important;font-size:12px!important;line-height:1.65!important}
+body.jarvis-hud-active .thursday-cyber-actions{gap:10px!important;margin:0!important}
+body.jarvis-hud-active .thursday-cyber-learning{margin-top:4px!important;padding-top:20px!important}
+body.jarvis-hud-active .thursday-cyber-learning-head{display:grid;gap:8px!important}
+body.jarvis-hud-active .thursday-cyber-learning-head h3{margin:0!important;font-size:20px!important}
+body.jarvis-hud-active .thursday-cyber-learning-head p{font-size:12px!important;line-height:1.65!important}
+body.jarvis-hud-active .thursday-cyber-learning-grid{gap:13px!important}
+body.jarvis-hud-active .thursday-cyber-learning-grid article{padding:16px!important}
+body.jarvis-hud-active .thursday-cyber-learning-grid b{font-size:10px!important;line-height:1.5!important}
+body.jarvis-hud-active .thursday-cyber-learning-grid p{font-size:11px!important;line-height:1.7!important}
+body.jarvis-hud-active .thursday-cyber-limitations{padding:18px!important}
+body.jarvis-hud-active .thursday-cyber-limitations ul{gap:10px 28px!important;font-size:12px!important;line-height:1.7!important}
+body.jarvis-hud-active .thursday-cyber-limitations>p{font-size:12px!important;line-height:1.75!important}
+body.jarvis-hud-active .thursday-disk-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:12px!important;margin:0!important}
+body.jarvis-hud-active .thursday-disk-breadcrumb{padding:12px 14px!important;margin:0!important;line-height:1.5!important}
+body.jarvis-hud-active .thursday-disk-layout{gap:16px!important}
+body.jarvis-hud-active .thursday-disk-list,
+body.jarvis-hud-active .thursday-disk-preview{padding:17px!important;line-height:1.7!important}
+
+/* The separate full-screen Calendar keeps its own clear, spacious grid and agenda. */
+.calendar-view.is-fullscreen{
+  padding:clamp(18px,2.2vw,36px)!important;
+  line-height:1.6!important;
+}
+.calendar-view.is-fullscreen .calendar-heading{gap:22px!important;margin-bottom:26px!important}
+.calendar-view.is-fullscreen .calendar-heading-actions{gap:12px!important;flex-wrap:wrap}
+.calendar-view.is-fullscreen .calendar-toolbar{gap:14px!important;padding:14px!important}
+.calendar-view.is-fullscreen .calendar-date-navigation,
+.calendar-view.is-fullscreen .calendar-toolbar-right{gap:10px!important}
+.calendar-view.is-fullscreen .calendar-summary-row{gap:15px!important;margin-bottom:18px!important}
+.calendar-view.is-fullscreen .calendar-summary-card{gap:14px!important;padding:17px!important}
+.calendar-view.is-fullscreen .calendar-workspace{gap:17px!important;grid-template-columns:minmax(0,1fr) minmax(300px,340px)!important}
+.calendar-view.is-fullscreen .calendar-board{padding:20px!important}
+.calendar-view.is-fullscreen .calendar-side-panel{gap:3px!important;padding:20px!important}
+.calendar-view.is-fullscreen .calendar-board-head{gap:16px!important;padding-bottom:18px!important}
+.calendar-view.is-fullscreen .calendar-weekdays span{padding:12px 4px!important;font-size:10px!important}
+.calendar-view.is-fullscreen .calendar-grid{gap:6px!important}
+.calendar-view.is-fullscreen .calendar-day{gap:9px!important;min-height:112px!important;padding:10px!important}
+.calendar-view.is-fullscreen .calendar-day-number{width:29px!important;height:29px!important;font-size:12px!important}
+.calendar-view.is-fullscreen .calendar-event-chip{padding:6px 7px!important;font-size:9px!important;line-height:1.35!important}
+.calendar-view.is-fullscreen .calendar-legend{gap:17px!important;padding:17px 4px 2px!important}
+.calendar-view.is-fullscreen .calendar-side-panel-head{gap:14px!important;padding-bottom:17px!important}
+.calendar-view.is-fullscreen .calendar-filter{gap:10px!important;padding:17px 0!important}
+.calendar-view.is-fullscreen .calendar-filter label{font-size:10px!important;letter-spacing:.5px!important}
+.calendar-view.is-fullscreen .calendar-agenda-caption{margin:17px 0 12px!important;font-size:9px!important}
+.calendar-view.is-fullscreen .calendar-agenda-list{gap:12px!important;max-height:48vh!important}
+.calendar-view.is-fullscreen .calendar-agenda-item{padding:14px!important}
+.calendar-view.is-fullscreen .calendar-agenda-item strong{font-size:13px!important;line-height:1.45!important}
+.calendar-view.is-fullscreen .calendar-agenda-item small,
+.calendar-view.is-fullscreen .calendar-agenda-item p{font-size:11px!important;line-height:1.6!important}
+.calendar-view.is-fullscreen .calendar-reminder-panel{gap:12px!important;padding:16px 0!important}
+.calendar-view.is-fullscreen .calendar-stage-note{margin-top:16px!important;font-size:11px!important;line-height:1.7!important}
+@media(max-width:1050px){
+  body.jarvis-hud-active:not(.thursday-workspace-fullscreen) .thursday-hand-panel{width:72vw!important}
+  .calendar-view.is-fullscreen .calendar-workspace{grid-template-columns:minmax(0,1fr)!important}
+}
+@media(max-width:700px){
+  body.jarvis-hud-active .thursday-hand-panel{left:3vw!important;right:3vw!important;top:3vh!important;bottom:3vh!important;width:94vw!important;max-width:94vw!important}
+  body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-pane:not([hidden]){gap:15px!important;padding:16px!important}
+  body.jarvis-hud-active .thursday-study-profile,
+  body.jarvis-hud-active .thursday-study-form,
+  body.jarvis-hud-active .thursday-study-session-form{grid-template-columns:minmax(0,1fr)!important}
+  body.jarvis-hud-active .thursday-cyber-metrics{grid-template-columns:1fr!important}
+  .calendar-view.is-fullscreen .calendar-summary-row{grid-template-columns:1fr!important}
+  .calendar-view.is-fullscreen .calendar-day{min-height:82px!important;padding:6px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .thursday-hand-pane,.calendar-view{scroll-behavior:auto!important;animation:none!important}
+}
+
+/* Match the panel-owned fullscreen state introduced by the newer Disk workspace. */
+.thursday-hand-panel.thursday-fullscreen-workspace .thursday-hand-pane:not([hidden]){
+  display:flex!important;
+  flex:1 1 auto!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  gap:20px!important;
+  min-width:0!important;
+  min-height:0!important;
+  max-height:none!important;
+  overflow:auto!important;
+  padding:clamp(20px,2.4vw,38px)!important;
+}
+.thursday-hand-panel.thursday-fullscreen-workspace .thursday-hand-pane:not([hidden])>*{
+  min-width:0!important;
+  max-width:100%!important;
+}
+.thursday-hand-panel.thursday-fullscreen-workspace .thursday-disk-pane,
+.thursday-hand-panel.thursday-fullscreen-workspace .thursday-create-pane{
+  overflow:hidden!important;
+}
+.thursday-hand-panel.thursday-fullscreen-workspace .thursday-create-pane{gap:16px!important}
+.thursday-hand-panel.thursday-fullscreen-workspace .thursday-disk-pane{gap:12px!important}
+.thursday-hand-panel.thursday-fullscreen-workspace .thursday-hand-tabs{gap:8px!important}
+.thursday-hand-panel.thursday-fullscreen-workspace .thursday-hand-tabs button{
+  min-height:39px!important;padding:10px 14px!important;font-size:9px!important;letter-spacing:.45px!important;
+}
