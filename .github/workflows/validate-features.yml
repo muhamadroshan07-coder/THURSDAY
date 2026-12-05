@@ -42,3 +42,26 @@ jobs:
         run: python -m compileall -q backend
       - name: Validate JSON manifest
         run: python -m json.tool browser-extension/manifest.json > /dev/null
+      - name: Build isolated website preview
+        run: |
+          mkdir -p _site/static
+          cp backend/static/index.html _site/index.html
+          find backend/static -maxdepth 1 -type f ! -name 'index.html' -exec cp {} _site/static/ \;
+          printf '%s\\n' 'window.THURSDAY_CONFIG = {supabaseUrl:"https://uvggaaxpqispqfcwukmr.supabase.co",supabasePublishableKey:"test-publishable-key"};' > _site/static/config.js
+          test -f _site/static/desktop-shell.css
+          grep -q 'desktop-shell.css' _site/index.html
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install chromium --with-deps
+      - name: Run browser-level smoke tests
+        run: |
+          python3 -m http.server 4173 --directory _site > /tmp/thursday-preview.log 2>&1 &
+          node tests/ui-smoke.cjs
+      - name: Upload desktop screenshot
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: thursday-desktop-smoke-preview
+          path: thursday-desktop-smoke.png
+          if-no-files-found: ignore
