@@ -393,3 +393,22 @@ body:before{opacity:.10!important;background-size:58px 58px!important;mask-image
   .thursday-study-session{flex-direction:column}
   .thursday-study-session span{text-align:left}
 }
+
+
+/* Desktop-inspired workspace backdrop: red desktop with dark translucent windows. */
+html,body{background-color:#10080d!important}
+body{
+ background-image:
+  radial-gradient(ellipse at 18% 14%,rgba(255,92,102,.32),transparent 38%),
+  linear-gradient(120deg,rgba(20,5,14,.28),rgba(5,9,20,.56)),
+  linear-gradient(135deg,#571b2a 0%,#25101c 48%,#101323 100%)!important;
+ background-position:center!important;background-repeat:no-repeat!important;background-size:cover!important;background-attachment:fixed!important;
+}
+.app-shell{background:transparent!important}
+.rail,.main-view,.thursday-hand-panel,.thursday-create-stage{
+ background-color:rgba(7,12,25,.72)!important;
+ border-color:rgba(178,205,235,.19)!important;
+ box-shadow:0 22px 70px rgba(0,0,0,.32),inset 0 1px rgba(255,255,255,.055)!important;
+ backdrop-filter:blur(22px) saturate(135%)!important;
+}
+.thursday-create-stage{background:linear-gradient(145deg,rgba(7,17,32,.42),rgba(8,14,29,.54))!important}
