@@ -409,7 +409,7 @@ body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-tabs button.
 body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-tabs,
 .thursday-hand-panel.thursday-fullscreen-workspace .thursday-hand-tabs{
   display:grid!important;
-  grid-template-columns:repeat(9,minmax(0,1fr))!important;
+  grid-template-columns:repeat(10,minmax(0,1fr))!important;
   justify-content:center!important;
   justify-items:stretch!important;
   align-items:center!important;
