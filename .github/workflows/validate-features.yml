@@ -70,5 +70,6 @@ jobs:
         with:
           name: thursday-desktop-smoke-preview
           path: |
-            thursday-opening-debug.png
+            thursday-opening-reference.png
+            thursday-workspace-smoke.png
           if-no-files-found: ignore
