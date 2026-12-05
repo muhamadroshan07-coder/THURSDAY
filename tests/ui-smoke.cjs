@@ -66,6 +66,13 @@ let browser;
 
   await page.goto("http://127.0.0.1:4173/", {waitUntil:"domcontentloaded"});
   await page.waitForSelector("#thursdayApp:not([hidden])", {timeout:20000});
+  // Isolate the visual test from real Supabase auth: the production code and credentials are not changed.
+  await page.evaluate(() => {
+    const gate = document.querySelector("#identityGate");
+    if (gate) { gate.hidden = true; gate.style.display = "none"; }
+    window.THURSDAY_REQUIRE_PRIVATE = async () => true;
+    window.THURSDAY_SUPABASE_READY = Promise.resolve();
+  });
   await page.waitForSelector(".desktop-window-bar", {state:"visible"});
   await page.waitForSelector("#desktopDock", {state:"visible"});
 
