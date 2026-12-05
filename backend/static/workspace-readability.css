@@ -502,3 +502,174 @@ body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-tabs button,
   }
   .voice-transcript-text{line-height:1.45!important}
 }
+
+
+/* THURSDAY workspace navigation: distinct, readable sections and a real Tech Studio tab. */
+.thursday-hand-tabs .thursday-hand-tab-link{
+  display:inline-flex;flex:1 1 90px;align-items:center;justify-content:center;
+  min-width:72px;min-height:36px;padding:9px 8px;
+  border:1px solid rgba(113,203,237,.24);border-radius:8px;
+  background:rgba(7,29,44,.58);color:#a8d6e5;
+  font:700 8px/1.15 "Space Grotesk",sans-serif;letter-spacing:.55px;
+  text-align:center;text-decoration:none;white-space:normal;overflow-wrap:anywhere;
+  box-sizing:border-box;
+}
+.thursday-hand-tabs .thursday-hand-tab-link:hover,
+.thursday-hand-tabs .thursday-hand-tab-link:focus-visible{
+  border-color:rgba(88,220,246,.72);background:rgba(15,95,124,.42);
+  color:#effcff;outline-offset:3px;
+}
+.thursday-hand-tabs button:not(.active){
+  border-color:rgba(113,203,237,.22)!important;
+  background:rgba(7,29,44,.50)!important;
+}
+.thursday-hand-tabs button.active{
+  border-color:rgba(88,220,246,.72)!important;
+  background:linear-gradient(135deg,rgba(15,117,148,.45),rgba(36,83,137,.42))!important;
+  color:#f0fcff!important;
+  box-shadow:inset 0 0 16px rgba(46,189,222,.15),0 0 12px rgba(35,166,201,.12)!important;
+}
+
+/* Cyber Defence is laid out as separate work sections, not one continuous column. */
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-pane.thursday-cyber-pane:not([hidden]),
+.thursday-hand-panel.thursday-fullscreen-workspace .thursday-hand-pane.thursday-cyber-pane:not([hidden]){
+  display:flex!important;flex:1 1 auto!important;flex-direction:column!important;
+  align-items:stretch!important;justify-content:flex-start!important;
+  gap:16px!important;min-width:0!important;min-height:0!important;max-height:none!important;
+  width:100%!important;padding:clamp(16px,2.2vw,32px)!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  background:
+    radial-gradient(ellipse at 92% 0,rgba(28,141,157,.12),transparent 38%),
+    linear-gradient(145deg,rgba(3,15,27,.94),rgba(2,9,19,.96))!important;
+}
+.thursday-cyber-pane>.thursday-create-head{
+  flex:0 0 auto!important;align-items:flex-start!important;
+  margin:0!important;padding:0 0 16px!important;
+  border-bottom:1px solid rgba(101,205,224,.24)!important;
+}
+.thursday-cyber-pane>.thursday-create-head h2{font-size:clamp(20px,2vw,27px)!important;letter-spacing:1.8px!important}
+.thursday-cyber-pane>.thursday-create-head p{max-width:760px!important;line-height:1.65!important}
+.thursday-cyber-scope{
+  display:grid!important;grid-template-columns:minmax(120px,165px) minmax(0,1fr)!important;
+  gap:14px!important;align-items:start!important;
+  margin:0!important;padding:16px 18px!important;
+  border:1px solid rgba(95,205,213,.28)!important;border-radius:12px!important;
+  background:linear-gradient(125deg,rgba(17,84,91,.2),rgba(6,22,37,.82))!important;
+  box-shadow:inset 0 1px rgba(210,252,255,.035),0 10px 26px rgba(0,0,0,.15)!important;
+}
+.thursday-cyber-scope strong{padding-top:2px;color:#a8f0e5!important;font-size:9px!important}
+.thursday-cyber-scope span{color:#c2dce2!important;font-size:11px!important;line-height:1.7!important}
+.thursday-cyber-metrics{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:12px!important;margin:0!important;
+}
+.thursday-cyber-metrics article{
+  display:flex!important;flex-direction:column!important;align-items:flex-start!important;
+  justify-content:center!important;gap:7px!important;min-width:0!important;min-height:104px!important;
+  padding:16px 18px!important;border:1px solid rgba(107,194,216,.23)!important;
+  border-radius:11px!important;background:linear-gradient(145deg,rgba(9,37,53,.86),rgba(4,16,29,.88))!important;
+  box-shadow:inset 0 1px rgba(220,251,255,.035),0 9px 25px rgba(0,0,0,.15)!important;
+}
+.thursday-cyber-metrics small{color:#8fb8c5!important;font-size:8px!important;letter-spacing:1.05px!important}
+.thursday-cyber-metrics b{margin:0!important;color:#e3f8fb!important;font-size:12px!important;line-height:1.35!important}
+.thursday-cyber-metrics span{color:#9ebdc7!important;font-size:9px!important}
+.thursday-cyber-editor-head{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:14px!important;margin:0!important;padding:16px 18px 0!important;
+  border-top:1px solid rgba(100,190,212,.22)!important;
+  color:#c9edf3!important;
+}
+.thursday-cyber-editor-head label{font-size:9px!important;letter-spacing:1.1px!important}
+.thursday-cyber-editor-head span{color:#91afba!important;font-size:9px!important}
+.thursday-cyber-code{
+  width:100%!important;min-height:clamp(260px,34vh,440px)!important;max-height:55vh!important;
+  margin:0!important;padding:17px 18px!important;
+  border:1px solid rgba(109,203,213,.32)!important;border-radius:11px!important;
+  background:linear-gradient(145deg,rgba(0,7,15,.94),rgba(4,17,29,.96))!important;
+  color:#e4f8fa!important;font-size:11px!important;line-height:1.72!important;
+  box-shadow:inset 0 0 30px rgba(32,119,142,.07)!important;
+}
+.thursday-cyber-actions{
+  display:flex!important;flex-wrap:wrap!important;align-items:center!important;
+  gap:9px!important;margin:0!important;padding:13px!important;
+  border:1px solid rgba(107,194,216,.22)!important;border-radius:11px!important;
+  background:rgba(6,25,39,.76)!important;
+}
+.thursday-cyber-actions button,.thursday-cyber-upload{
+  min-width:142px!important;min-height:40px!important;padding:10px 14px!important;
+  border:1px solid rgba(107,194,216,.3)!important;border-radius:8px!important;
+  background:rgba(16,66,87,.32)!important;color:#d8f2f6!important;
+  font-size:9px!important;letter-spacing:.65px!important;
+}
+.thursday-cyber-actions button.primary{
+  border-color:rgba(91,225,196,.62)!important;
+  background:linear-gradient(120deg,rgba(24,133,120,.46),rgba(15,85,105,.44))!important;
+  color:#d8fff2!important;box-shadow:0 5px 18px rgba(36,183,157,.1)!important;
+}
+.thursday-cyber-status{
+  margin:0!important;padding:10px 13px!important;
+  border:1px solid rgba(89,207,190,.2)!important;border-radius:8px!important;
+  background:rgba(9,54,52,.24)!important;color:#9de7d5!important;
+  font-size:9px!important;letter-spacing:.8px!important;
+}
+.thursday-cyber-results{
+  display:grid!important;gap:10px!important;min-width:0!important;margin:0!important;padding:16px!important;
+  border:1px solid rgba(107,194,216,.24)!important;border-radius:12px!important;
+  background:linear-gradient(145deg,rgba(5,23,37,.9),rgba(3,13,24,.92))!important;
+  box-shadow:inset 0 1px rgba(218,250,255,.025),0 10px 28px rgba(0,0,0,.16)!important;
+}
+.thursday-cyber-empty{min-height:150px!important;border-color:rgba(113,197,206,.28)!important;background:rgba(2,13,24,.5)!important}
+.thursday-cyber-finding{
+  padding:15px 17px!important;border:1px solid rgba(112,195,207,.24)!important;
+  border-left-width:4px!important;border-radius:10px!important;
+  background:linear-gradient(135deg,rgba(8,31,45,.9),rgba(4,17,29,.92))!important;
+}
+.thursday-cyber-finding-top{gap:10px!important}
+.thursday-cyber-finding-top strong{font-size:11px!important;color:#e3f5f7!important}
+.thursday-cyber-finding p{font-size:10px!important;line-height:1.65!important;color:#bad2d9!important}
+.thursday-cyber-finding p.thursday-cyber-fix{margin-top:10px!important;padding:10px 11px!important;border-left:2px solid rgba(83,211,174,.5)!important;background:rgba(12,85,74,.15)!important;color:#a8ebd8!important}
+.thursday-cyber-report-actions{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:12px!important;margin:0!important;padding:13px 15px!important;
+  border:1px solid rgba(107,194,216,.2)!important;border-radius:10px!important;
+  background:rgba(5,22,35,.7)!important;
+}
+.thursday-cyber-report-actions span{max-width:70ch!important;color:#abc5ce!important;font-size:9px!important}
+.thursday-cyber-report-actions button{min-height:38px!important;border-color:rgba(109,207,222,.35)!important}
+.thursday-cyber-learning{
+  margin:0!important;padding:19px!important;border:1px solid rgba(107,194,216,.24)!important;
+  border-radius:12px!important;background:linear-gradient(145deg,rgba(6,26,41,.9),rgba(3,14,26,.92))!important;
+  box-shadow:inset 0 1px rgba(218,250,255,.025),0 10px 28px rgba(0,0,0,.14)!important;
+}
+.thursday-cyber-learning-head{margin-bottom:12px!important}
+.thursday-cyber-learning-head h3{margin:8px 0!important;color:#e6f8fb!important;font-size:18px!important}
+.thursday-cyber-learning-head p{font-size:10px!important;line-height:1.65!important}
+.thursday-cyber-learning-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:11px!important}
+.thursday-cyber-learning-grid article{
+  min-width:0!important;padding:14px!important;border:1px solid rgba(103,194,207,.2)!important;
+  border-radius:9px!important;background:rgba(255,255,255,.025)!important;
+}
+.thursday-cyber-learning-grid b{font-size:8px!important;line-height:1.5!important}
+.thursday-cyber-learning-grid p{font-size:9px!important;line-height:1.65!important}
+.thursday-cyber-limitations{
+  margin:0!important;padding:18px!important;border:1px solid rgba(227,178,112,.3)!important;
+  border-radius:12px!important;background:linear-gradient(135deg,rgba(119,83,39,.15),rgba(4,17,29,.88))!important;
+}
+.thursday-cyber-limitations-head h3{font-size:16px!important;color:#f1e5d0!important}
+.thursday-cyber-limitations ul{gap:9px 22px!important;font-size:10px!important}
+.thursday-cyber-limitations>p{font-size:10px!important;line-height:1.7!important}
+@media(max-width:1040px){
+  .thursday-cyber-learning-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:760px){
+  body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-pane.thursday-cyber-pane:not([hidden]),
+  .thursday-hand-panel.thursday-fullscreen-workspace .thursday-hand-pane.thursday-cyber-pane:not([hidden]){padding:14px!important;gap:12px!important}
+  .thursday-cyber-scope{grid-template-columns:minmax(0,1fr)!important;gap:8px!important}
+  .thursday-cyber-metrics{grid-template-columns:1fr!important}
+  .thursday-cyber-metrics article{min-height:76px!important}
+  .thursday-cyber-learning-grid{grid-template-columns:1fr!important}
+  .thursday-cyber-editor-head{display:flex!important;flex-direction:column!important;align-items:flex-start!important}
+  .thursday-cyber-code{min-height:220px!important;max-height:48vh!important}
+  .thursday-cyber-actions button,.thursday-cyber-upload{flex:1 1 145px!important}
+  .thursday-cyber-report-actions{flex-direction:column!important;align-items:stretch!important}
+}
