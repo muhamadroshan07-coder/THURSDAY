@@ -613,74 +613,110 @@ function openCodeLab(code,language,title="generated-code"){
   if(tab){try{tab.opener=null}catch(_){}}
   else window.location.href="data-lab.html?from=chat";
 }
+function appendMarkdownInline(parent,raw){
+  const text=String(raw??"");
+  const pattern=/(\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|`([^`]+)`|\*\*([^*\n]+)\*\*|__([^_\n]+)__|\*([^*\n]+)\*|_([^_\n]+)_)/g;
+  let last=0,match;
+  while((match=pattern.exec(text))!==null){
+    if(match.index>last)parent.append(document.createTextNode(text.slice(last,match.index)));
+    if(match[2]&&match[3]){
+      try{const url=new URL(match[3]);if(url.protocol==="http:"||url.protocol==="https:"){const link=document.createElement("a");link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";link.textContent=match[2];parent.append(link);}else parent.append(document.createTextNode(match[0]));}
+      catch(_){parent.append(document.createTextNode(match[0]));}
+    }else if(match[4]!==undefined){const code=document.createElement("code");code.textContent=match[4];parent.append(code);}
+    else if(match[5]!==undefined||match[6]!==undefined){const strong=document.createElement("strong");strong.textContent=match[5]??match[6];parent.append(strong);}
+    else if(match[7]!==undefined||match[8]!==undefined){const italic=document.createElement("em");italic.textContent=match[7]??match[8];parent.append(italic);}
+    else parent.append(document.createTextNode(match[0]));
+    last=pattern.lastIndex;
+  }
+  if(last<text.length)parent.append(document.createTextNode(text.slice(last)));
+}
+function appendMarkdownBlocks(target,raw){
+  const lines=String(raw??"").replace(/\r/g,"").split("\n");
+  let paragraph=[],list=null,listKind="";
+  const flushParagraph=()=>{if(!paragraph.length)return;const node=document.createElement("p");node.className="md-paragraph";appendMarkdownInline(node,paragraph.join(" ").trim());target.append(node);paragraph=[];};
+  const flushList=()=>{if(list){target.append(list);list=null;listKind="";}};
+  const cells=line=>line.trim().replace(/^\|/,"").replace(/\|$/,"").split("|").map(value=>value.trim());
+  const isDivider=line=>/^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(line);
+  for(let i=0;i<lines.length;i++){
+    const line=lines[i];
+    if(!line.trim()){flushParagraph();flushList();continue;}
+    if(/^\s*([-*_])(?:\s*\1){2,}\s*$/.test(line)){flushParagraph();flushList();target.append(document.createElement("hr"));continue;}
+    if(i+1<lines.length&&line.includes("|")&&isDivider(lines[i+1])){
+      flushParagraph();flushList();
+      const table=document.createElement("table");table.className="md-table";
+      const head=document.createElement("thead"),headRow=document.createElement("tr");
+      cells(line).forEach(value=>{const th=document.createElement("th");appendMarkdownInline(th,value);headRow.append(th);});
+      head.append(headRow);table.append(head);i+=2;
+      const body=document.createElement("tbody");
+      while(i<lines.length&&lines[i].trim()&&lines[i].includes("|")){const row=document.createElement("tr");cells(lines[i]).forEach(value=>{const td=document.createElement("td");appendMarkdownInline(td,value);row.append(td);});body.append(row);i++;}
+      table.append(body);const wrap=document.createElement("div");wrap.className="md-table-wrap";wrap.append(table);target.append(wrap);i--;continue;
+    }
+    const heading=line.match(/^\s{0,3}(#{1,6})\s+(.+?)\s*#*\s*$/);
+    if(heading){flushParagraph();flushList();const level=Math.min(4,Number(heading[1].length)+1);const node=document.createElement("h"+level);node.className="md-heading";appendMarkdownInline(node,heading[2]);target.append(node);continue;}
+    if(/^>\s?/.test(line)){flushParagraph();flushList();const quote=document.createElement("blockquote");quote.className="md-quote";appendMarkdownInline(quote,line.replace(/^>\s?/,""));target.append(quote);continue;}
+    const item=line.match(/^\s*(?:([-+*])\s+|(\d+)[.)]\s+)(.+)$/);
+    if(item){flushParagraph();const kind=item[2]?"ol":"ul";if(!list||listKind!==kind){flushList();list=document.createElement(kind);list.className="md-list";listKind=kind;}const li=document.createElement("li");appendMarkdownInline(li,item[3]);list.append(li);continue;}
+    flushList();paragraph.push(line.trim());
+  }
+  flushParagraph();flushList();
+}
+function renderMarkdownMessage(target,raw){target.classList.add("message-markdown");appendMarkdownBlocks(target,raw);}
 function renderCodeBlocks(bubble,text){
-  const pattern=/```([a-zA-Z0-9_+.#-]+)(?:[ \t]+([^\r\n]+))?[ \t]*\r?\n([\s\S]*?)```/g;
+  const pattern=/\`\`\`([a-zA-Z0-9_+.#-]+)(?:[ \t]+([^\r\n]+))?[ \t]*\r?\n([\s\S]*?)\`\`\`/g;
   let match,last=0,count=0;
   while((match=pattern.exec(text))!==null){
-    if(match.index>last){
-      const prose=document.createElement("div");prose.className="code-response-prose";
-      prose.textContent=text.slice(last,match.index);bubble.append(prose);
-    }
-    const language=String(match[1]||"text").toLowerCase();
-    const filename=String(match[2]||"").trim();
-    const code=match[3].replace(/\r?\n$/,"");
+    if(match.index>last){const prose=document.createElement("div");prose.className="code-response-prose message-markdown";appendMarkdownBlocks(prose,text.slice(last,match.index));bubble.append(prose);}
+    const language=String(match[1]||"text").toLowerCase(),filename=String(match[2]||"").trim(),code=match[3].replace(/\r?\n$/,"");
     const card=document.createElement("section");card.className="code-response-card";
     const head=document.createElement("div");head.className="code-response-head";
     const label=document.createElement("span");label.textContent=(language||"CODE").toUpperCase()+(filename?" · "+filename:"");
     const action=document.createElement("button");action.type="button";action.className="code-lab-open";
-    action.textContent=language==="html"||language==="htm"?"PREVIEW HTML":language==="python"||language==="py"?"RUN PYTHON":language==="javascript"||language==="js"||language==="css"?"OPEN CODE LAB":"OPEN CODE LAB";
+    action.textContent=language==="html"||language==="htm"?"PREVIEW HTML":language==="python"||language==="py"?"RUN PYTHON":"OPEN CODE LAB";
     action.addEventListener("click",()=>openCodeLab(code,language,filename||"generated-code"));
     head.append(label,action);
-    const pre=document.createElement("pre");const codeNode=document.createElement("code");codeNode.textContent=code;pre.append(codeNode);
+    const pre=document.createElement("pre"),codeNode=document.createElement("code");codeNode.textContent=code;pre.append(codeNode);
     card.append(head,pre);bubble.append(card);last=pattern.lastIndex;count++;
   }
-  if(!count){bubble.textContent=text;return false;}
-  if(last<text.length){
-    const prose=document.createElement("div");prose.className="code-response-prose";
-    prose.textContent=text.slice(last);bubble.append(prose);
-  }
+  if(!count)return false;
+  if(last<text.length){const prose=document.createElement("div");prose.className="code-response-prose message-markdown";appendMarkdownBlocks(prose,text.slice(last));bubble.append(prose);}
   return true;
 }
-function renderThursdayChart(target,raw){
- const source=String(raw||""),marker=source.indexOf("THURSDAY_CHART:");if(marker<0)return false;
- const start=source.indexOf("{",marker);if(start<0)return false;
+function findThursdayChartMarker(raw){
+ const source=String(raw||"");
+ const candidates=[{marker:"THURSDAY_DATA_CHART:",kind:"dataset"},{marker:"THURSDAY_CHART:",kind:"research"}]
+   .map(item=>({...item,index:source.indexOf(item.marker)})).filter(item=>item.index>=0).sort((a,b)=>a.index-b.index);
+ if(!candidates.length)return null;
+ const item=candidates[0],start=source.indexOf("{",item.index);if(start<0)return {...item,start,end:-1};
  let depth=0,inString=false,escaped=false,end=-1;
  for(let i=start;i<source.length;i++){const ch=source[i];if(inString){if(escaped)escaped=false;else if(ch==="\\")escaped=true;else if(ch==='"')inString=false;continue;}if(ch==='"'){inString=true;continue;}if(ch==="{")depth++;else if(ch==="}"){depth--;if(depth===0){end=i+1;break;}}}
- if(end<0)return false;let chart;try{chart=JSON.parse(source.slice(start,end));}catch(_){return false;}
- if(!chart||!Array.isArray(chart.points)||chart.points.length<2||chart.points.length>24||!Array.isArray(chart.sources)||!chart.sources.length)return false;
+ return {...item,start,end};
+}
+function renderThursdayChart(target,raw){
+ const source=String(raw||""),marker=findThursdayChartMarker(source);if(!marker||marker.end<0)return false;
+ let chart;try{chart=JSON.parse(source.slice(marker.start,marker.end));}catch(_){return false;}
+ if(!chart||!Array.isArray(chart.points)||chart.points.length<2||chart.points.length>24)return false;
+ if(marker.kind==="research"&&(!Array.isArray(chart.sources)||!chart.sources.length))return false;
+ if(marker.kind==="dataset"&&(typeof chart.source!=="string"||!chart.source.trim()))return false;
  const points=chart.points.map(p=>({label:String(p.label??""),value:Number(p.value)})).filter(p=>p.label&&Number.isFinite(p.value));if(points.length<2)return false;
  const card=document.createElement("figure");card.className="thursday-research-chart";
- const title=document.createElement("figcaption");title.textContent=String(chart.title||"Research data chart").slice(0,140);card.append(title);
+ const title=document.createElement("figcaption");title.textContent=String(chart.title||"Data chart").slice(0,140);card.append(title);
  const width=720,height=300,left=62,right=24,top=24,bottom=58,plotW=width-left-right,plotH=height-top-bottom;
- const vals=points.map(p=>p.value),min=Math.min(0,...vals),max=Math.max(...vals),span=max-min||1;
- const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox",`0 0 ${width} ${height}`);svg.setAttribute("role","img");svg.setAttribute("aria-label",title.textContent);
+ const vals=points.map(p=>p.value),min=Math.min(0,...vals),max=Math.max(0,...vals),span=max-min||1;
+ const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("viewBox",\`0 0 \${width} \${height}\`);svg.setAttribute("role","img");svg.setAttribute("aria-label",title.textContent);
  const node=(name,attrs,text)=>{const el=document.createElementNS("http://www.w3.org/2000/svg",name);Object.entries(attrs).forEach(([k,v])=>el.setAttribute(k,String(v)));if(text!==undefined)el.textContent=String(text);svg.append(el);};
  for(let i=0;i<=4;i++){const v=min+span*i/4,y=top+plotH*(1-i/4);node("line",{x1:left,y1:y,x2:width-right,y2:y,stroke:"rgba(190,205,210,.18)","stroke-width":1});node("text",{x:left-10,y:y+4,fill:"#a8bac1","font-size":11,"text-anchor":"end"},Number(v.toPrecision(4)));}
  const coords=points.map((p,i)=>({x:left+(points.length===1?plotW/2:i*plotW/(points.length-1)),y:top+(max-p.value)/span*plotH}));
  node("polyline",{points:coords.map(p=>p.x+","+p.y).join(" "),fill:"none",stroke:"#f3a34e","stroke-width":3,"stroke-linecap":"round","stroke-linejoin":"round"});
  coords.forEach((p,i)=>{node("circle",{cx:p.x,cy:p.y,r:4,fill:"#ffc16d",stroke:"#fff0d8","stroke-width":1});node("text",{x:p.x,y:height-31,fill:"#c8d5d9","font-size":points.length>10?9:11,"text-anchor":"middle"},points[i].label.slice(0,18));});
  const axis=document.createElement("div");axis.className="chart-axis-label";axis.textContent=String(chart.yLabel||"Value").slice(0,60);card.append(svg,axis);
- const note=document.createElement("p");note.className="chart-note";note.textContent=String(chart.note||"Values shown are transcribed from the linked sources; check each source for definitions and coverage.");card.append(note);
- const sourceList=document.createElement("div");sourceList.className="chart-sources";
- chart.sources.slice(0,6).forEach(src=>{try{const u=new URL(src.url);if(!["http:","https:"].includes(u.protocol))return;const a=document.createElement("a");a.href=u.href;a.target="_blank";a.rel="noopener noreferrer";a.textContent=String(src.title||u.hostname).slice(0,120);sourceList.append(a);}catch(_){}});
- if(!sourceList.childElementCount)return false;card.append(sourceList);target.append(card);return true;
+ const note=document.createElement("p");note.className="chart-note";note.textContent=String(chart.note||"Values are taken from the supplied data sample.");card.append(note);
+ if(marker.kind==="dataset"){const sourceLabel=document.createElement("div");sourceLabel.className="chart-sources";sourceLabel.textContent="Dataset: "+String(chart.source).slice(0,160);card.append(sourceLabel);}
+ else{const sourceList=document.createElement("div");sourceList.className="chart-sources";chart.sources.slice(0,6).forEach(src=>{try{const u=new URL(src.url);if(!["http:","https:"].includes(u.protocol))return;const link=document.createElement("a");link.href=u.href;link.target="_blank";link.rel="noopener noreferrer";link.textContent=String(src.title||u.hostname).slice(0,120);sourceList.append(link);}catch(_){}});if(!sourceList.childElementCount)return false;card.append(sourceList);}
+ target.append(card);return true;
 }
 function stripThursdayChartMarker(raw){
- const source=String(raw||""),marker=source.indexOf("THURSDAY_CHART:");if(marker<0)return source;
- const start=source.indexOf("{",marker);if(start<0)return source;
- let depth=0,inString=false,escaped=false,end=-1;
- for(let i=start;i<source.length;i++){const ch=source[i];if(inString){if(escaped)escaped=false;else if(ch==="\\")escaped=true;else if(ch==='"')inString=false;continue;}if(ch==='"'){inString=true;continue;}if(ch==="{")depth++;else if(ch==="}"){depth--;if(depth===0){end=i+1;break;}}}
- if(end<0)return source;
- return (source.slice(0,marker)+source.slice(end)).trim();
-}
-function renderEngineeringPlanMarker(raw){
- const source=String(raw||""),marker="THURSDAY_ENGINEERING_PLAN:";const at=source.indexOf(marker);
- if(at<0)return {text:source,rendered:false};
- const start=source.indexOf("{",at);if(start<0)return {text:source,rendered:false};
- let depth=0,inString=false,escaped=false,end=-1;
- for(let i=start;i<source.length;i++){const ch=source[i];if(inString){if(escaped)escaped=false;else if(ch==="\\\\")escaped=true;else if(ch==='"')inString=false;continue;}if(ch==='"'){inString=true;continue;}if(ch==="{")depth++;else if(ch==="}"){depth--;if(depth===0){end=i+1;break;}}}
- if(end<0)return {text:source,rendered:false};
- try{const plan=JSON.parse(source.slice(start,end));if(!plan||plan.schemaVersion!==1||!Array.isArray(plan.components)||!Array.isArray(plan.connections))return {text:source,rendered:false};return {text:(source.slice(0,at)+source.slice(end)).trim(),plan,rendered:true};}catch(_){return {text:source,rendered:false};}
+ const source=String(raw||""),marker=findThursdayChartMarker(source);if(!marker||marker.end<0)return source;
+ return (source.slice(0,marker.index)+source.slice(marker.end)).trim();
 }
 function addMessage(role,text,error=false){
   const chat=$("chat"),welcome=chat.querySelector(".welcome-message");
@@ -691,10 +727,11 @@ function addMessage(role,text,error=false){
   else avatar.textContent="YOU";
   const bubble=document.createElement("div");bubble.className="message-bubble";
   const engineering=role==="assistant"&&!error?renderEngineeringPlanMarker(String(text)):{text:String(text),rendered:false};
-  const chartRendered=role==="assistant"&&!error?renderThursdayChart(bubble,engineering.text):false;
+  if(role==="assistant"&&!error)renderThursdayChart(bubble,engineering.text);
   const chartText=stripThursdayChartMarker(engineering.text);
-  const hasCode=!chartRendered&&role==="assistant"&&!error?renderCodeBlocks(bubble,chartText):false;
-  if(!chartRendered&&!hasCode)bubble.textContent=chartText;
+  const hasCode=role==="assistant"&&!error?renderCodeBlocks(bubble,chartText):false;
+  if(role==="assistant"&&!error&&!hasCode)renderMarkdownMessage(bubble,chartText);
+  else if(role!=="assistant"||error)bubble.textContent=chartText;
   if(engineering.rendered){const open=document.createElement("button");open.type="button";open.className="code-lab-open";open.textContent="OPEN ENGINEERING DESIGN";open.addEventListener("click",()=>window.THURSDAY_HANDS?.showEngineeringPlan?.(engineering.plan));bubble.append(open);}
   row.append(avatar,bubble);chat.append(row);
   if(role==="assistant"&&!error){
