@@ -1490,12 +1490,17 @@ $("greetingButton").addEventListener("click",()=>{
   speakText("Hello. Good "+period+". THURSDAY is ready. What would you like to work on?");
 });
 document.querySelectorAll("[data-prompt]").forEach(button=>button.addEventListener("click",()=>sendMessage(button.dataset.prompt)));
+function setPrimaryView(view){
+  const hero=$("heroView"),conversation=$("conversationView"),systems=$("systemsView");
+  if(hero)hero.hidden=view!=="home";
+  if(conversation)conversation.hidden=view!=="conversation";
+  if(systems)systems.hidden=view!=="systems";
+  document.body.dataset.primaryView=view;
+}
 document.querySelectorAll(".rail-link[data-view]").forEach(button=>button.addEventListener("click",()=>{
   document.querySelectorAll(".rail-link[data-view]").forEach(item=>item.classList.toggle("active",item===button));
   const view=button.dataset.view;
-  if(view==="systems")$("systemsView").scrollIntoView({behavior:"smooth",block:"center"});
-  else if(view==="conversation")$("conversationView").scrollIntoView({behavior:"smooth",block:"center"});
-  else if(view==="home")window.scrollTo({top:0,behavior:"smooth"});
+  if(["home","conversation","systems"].includes(view))setPrimaryView(view);
 }));
 $("refreshSystems").addEventListener("click",()=>{checkStatus();});
 $("testProviderButton")?.addEventListener("click",testSelectedProvider);
