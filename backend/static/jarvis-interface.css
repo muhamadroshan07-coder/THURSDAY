@@ -314,6 +314,11 @@ html body.jarvis-hud-active::before {
   content: none !important;
   display: none !important;
 }
+html body.jarvis-hud-active #thursdayStandby::before {
+  content: none !important;
+  display: none !important;
+  background: none !important;
+}
 html body.jarvis-hud-active #thursdayStandby::after {
   content: none !important;
   display: none !important;
@@ -412,6 +417,8 @@ html body.jarvis-hud-active #thursdayStandby #thursdayCentreOrb .jarvis-orbit-do
   filter: drop-shadow(0 0 3px rgba(103, 175, 237, .65)) !important;
 }
 html body.jarvis-hud-active #thursdayStandby #thursdayCentreOrb .jarvis-orbit-arc {
+  transform-box: fill-box !important;
+  transform-origin: center !important;
   fill: none !important;
   stroke: url(#thursdayArcGradient) !important;
   stroke-width: 1.25 !important;
