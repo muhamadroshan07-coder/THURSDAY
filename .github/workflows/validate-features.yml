@@ -1,0 +1,30 @@
+name: Validate THURSDAY feature branches
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Validate browser JavaScript syntax
+        run: |
+          node --check backend/static/auth-gate.js
+          node --check backend/static/script.js
+          node --check backend/static/hand-controls.js
+          node --check backend/static/sonar-interface.js
+          node --check backend/static/calendar.js
+          node --check backend/static/premium-controls.js
+          node --check browser-extension/thursday-helper.js
+      - name: Validate Python syntax
+        run: python -m compileall -q backend
+      - name: Validate JSON manifest
+        run: python -m json.tool browser-extension/manifest.json > /dev/null
