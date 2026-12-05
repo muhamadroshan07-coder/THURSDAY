@@ -227,3 +227,214 @@ body.desktop-window-minimized #desktopBrowserChrome{display:none!important}
  #thursdayApp .topbar{height:auto!important;min-height:60px!important;flex-wrap:wrap!important}
  #thursdayApp #conversationView .chat-window{min-height:260px!important}
 }
+
+
+/* Desktop workspace refinement: keep the Overview orb inside its own view and let chat fill the window. */
+#thursdayApp.app-shell{
+  width:min(1320px,88vw)!important;
+  height:min(820px,calc(100vh - 170px))!important;
+  min-height:600px!important;
+  margin:4.3vh auto 112px!important;
+  grid-template-columns:248px minmax(0,1fr)!important;
+  grid-template-rows:42px 72px minmax(0,1fr)!important;
+}
+#thursdayApp>.rail{
+  grid-column:1!important;grid-row:3!important;
+  min-width:0!important;height:100%!important;min-height:0!important;
+  overflow-x:hidden!important;overflow-y:auto!important;
+  padding:18px 13px 14px!important;
+}
+#thursdayApp>.main-view{
+  grid-column:2!important;grid-row:3!important;
+  display:flex!important;flex-direction:column!important;
+  width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+  padding:0 clamp(18px,2.4vw,36px) 18px!important;
+  margin:0!important;overflow:hidden!important;
+  background:linear-gradient(180deg,rgba(8,14,26,.76),rgba(5,10,20,.88))!important;
+}
+#thursdayApp #heroView[hidden],
+#thursdayApp #heroView[hidden] *,
+#thursdayApp #conversationView[hidden],
+#thursdayApp #systemsView[hidden],
+#thursdayApp #calendarView[hidden]{display:none!important}
+
+/* Two-row header keeps the provider selector and voice controls inside the app window. */
+#thursdayApp .topbar{
+  display:grid!important;
+  grid-template-columns:minmax(145px,1fr) auto auto auto!important;
+  grid-template-rows:auto auto!important;
+  grid-template-areas:"brand provider provider provider" "meta greeting lock voice"!important;
+  align-items:center!important;gap:9px 12px!important;
+  flex:0 0 auto!important;width:100%!important;height:auto!important;min-height:94px!important;
+  padding:13px 0 12px!important;margin:0!important;
+  border-bottom:1px solid rgba(142,169,205,.15)!important;
+}
+#thursdayApp .brand-line{grid-area:brand!important;min-width:0!important;gap:9px!important}
+#thursdayApp .brand-line strong{font-size:12px!important;letter-spacing:2px!important}
+#thursdayApp .brand-line small{font-size:7px!important;letter-spacing:1px!important}
+#thursdayApp .topbar-center{grid-area:meta!important;display:flex!important;flex-wrap:nowrap!important;min-width:0!important;margin:0!important;gap:8px!important;font-size:9px!important}
+#thursdayApp .topbar-provider-control{
+  grid-area:provider!important;justify-self:end!important;
+  display:flex!important;width:min(430px,100%)!important;max-width:430px!important;min-width:0!important;
+  margin:0!important;flex:initial!important;gap:8px!important;padding:6px 8px!important;
+}
+#thursdayApp #greetingButton{grid-area:greeting!important;margin:0!important;white-space:nowrap!important}
+#thursdayApp #lockButton{grid-area:lock!important;margin:0!important;white-space:nowrap!important}
+#thursdayApp #voiceStatus{grid-area:voice!important;min-width:0!important;margin:0!important}
+#thursdayApp .provider-route-field{min-width:0!important;gap:5px!important}
+#thursdayApp .provider-route-field label{font-size:7px!important}
+#thursdayApp #providerSelect,#thursdayApp #modelSelect{min-width:0!important;font-size:8px!important}
+
+/* Overview uses a contained two-column composition; its globe can never float over navigation. */
+#thursdayApp #heroView:not([hidden]){
+  display:grid!important;grid-template-columns:minmax(0,1fr) minmax(280px,400px)!important;
+  grid-template-rows:minmax(0,1fr) auto!important;align-items:center!important;
+  flex:1 1 auto!important;width:100%!important;height:100%!important;min-height:0!important;
+  gap:14px 22px!important;padding:24px clamp(14px,2vw,30px)!important;margin:0!important;
+  overflow:hidden!important;
+}
+#thursdayApp #heroView:not([hidden]) .hero-copy{
+  grid-column:1!important;grid-row:1!important;align-self:center!important;
+  max-width:620px!important;margin:0!important;padding:0!important;
+}
+#thursdayApp #heroView:not([hidden]) #coreWrap.core-wrap{
+  grid-column:2!important;grid-row:1 / span 2!important;
+  position:relative!important;inset:auto!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;
+  width:clamp(270px,30vw,390px)!important;height:clamp(270px,30vw,390px)!important;
+  min-width:0!important;min-height:0!important;max-width:100%!important;
+  margin:0 auto!important;padding:0!important;transform:none!important;z-index:1!important;
+}
+#thursdayApp #heroView[hidden] #coreWrap.core-wrap{display:none!important;position:static!important}
+#thursdayApp #heroView:not([hidden]) #coreWrap .orb-stage{
+  width:100%!important;height:100%!important;min-height:0!important;margin:0!important;overflow:hidden!important;
+}
+#thursdayApp #heroView:not([hidden]) #coreWrap #thursdayGlobe{
+  position:absolute!important;inset:0!important;width:100%!important;height:100%!important;
+}
+#thursdayApp #heroView:not([hidden]) #quickPrompts{
+  grid-column:1!important;grid-row:2!important;align-self:start!important;
+  display:flex!important;justify-content:flex-start!important;flex-wrap:wrap!important;
+  gap:8px!important;margin:0!important;padding:0!important;
+}
+#thursdayApp #heroView:not([hidden]) #quickPrompts button{padding:9px 12px!important;font-size:8px!important}
+
+/* Conversation is a full-height workspace, not a small floating card. */
+#thursdayApp #conversationView.conversation:not([hidden]){
+  position:relative!important;inset:auto!important;
+  display:flex!important;flex:1 1 0!important;flex-direction:column!important;
+  align-self:stretch!important;width:100%!important;max-width:none!important;
+  height:auto!important;min-height:0!important;margin:0!important;
+  padding:10px 0 12px!important;overflow:hidden!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;backdrop-filter:none!important;
+  opacity:1!important;transform:none!important;pointer-events:auto!important;
+}
+#thursdayApp #conversationView .conversation-head{
+  flex:0 0 auto!important;width:100%!important;max-width:1040px!important;
+  min-height:62px!important;align-self:center!important;align-items:center!important;
+  margin:0 auto!important;padding:7px 3px 12px!important;
+  border-bottom:1px solid rgba(151,177,207,.14)!important;
+}
+#thursdayApp #conversationView .conversation-brand{opacity:1!important}
+#thursdayApp #conversationView .conversation-brand strong{font-size:12px!important;letter-spacing:1.1px!important;color:#e4efff!important}
+#thursdayApp #conversationView .conversation-brand small{font-size:8px!important;color:#91a6be!important}
+#thursdayApp #conversationView .conversation-actions{gap:7px!important}
+#thursdayApp #conversationView .quiet-button{
+  padding:7px 10px!important;font-size:8px!important;letter-spacing:.55px!important;
+  border-color:rgba(145,174,205,.22)!important;background:rgba(255,255,255,.025)!important;
+}
+#thursdayApp #conversationView .chat-window{
+  flex:1 1 0!important;align-self:center!important;width:100%!important;max-width:1040px!important;
+  min-height:0!important;height:auto!important;max-height:none!important;
+  margin:0 auto!important;padding:25px clamp(8px,1.5vw,18px) 20px!important;
+  overflow:auto!important;scrollbar-gutter:stable!important;
+}
+#thursdayApp #conversationView .welcome-message,
+#thursdayApp #conversationView .message-row{max-width:100%!important;margin-bottom:18px!important}
+#thursdayApp #conversationView .message-bubble{max-width:min(780px,100%)!important;font-size:13px!important;line-height:1.7!important}
+#thursdayApp #conversationView .welcome-message p{font-size:12px!important;line-height:1.7!important}
+#thursdayApp #conversationView .composer-shell{
+  flex:0 0 auto!important;align-self:center!important;width:100%!important;max-width:1040px!important;
+  margin:10px auto 3px!important;padding:11px 13px 8px!important;
+  border:1px solid rgba(137,174,207,.22)!important;border-radius:15px!important;
+  background:linear-gradient(145deg,rgba(12,24,39,.92),rgba(8,17,30,.94))!important;
+  box-shadow:0 12px 34px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.045)!important;
+}
+#thursdayApp #conversationView .compact-composer-tools{padding:0 2px 8px!important;gap:12px!important}
+#thursdayApp #conversationView .command-form{display:flex!important;align-items:end!important;gap:10px!important}
+#thursdayApp #conversationView .command-form textarea{
+  flex:1 1 auto!important;min-width:0!important;min-height:45px!important;max-height:130px!important;
+  padding:12px 10px!important;font-size:13px!important;line-height:1.5!important;
+}
+#thursdayApp #conversationView .command-form button{
+  flex:0 0 42px!important;width:42px!important;height:42px!important;border-radius:12px!important;font-size:20px!important;
+}
+#thursdayApp #conversationView .composer-foot{padding:7px 3px 0!important;font-size:7px!important}
+
+/* Other primary pages share the same available centre area. */
+#thursdayApp #systemsView.systems-view:not([hidden]),
+#thursdayApp .calendar-view:not([hidden]){flex:1 1 auto!important;min-height:0!important;width:100%!important;max-width:none!important;margin:0!important;overflow:auto!important}
+#thursdayApp #systemsView.systems-view:not([hidden]){padding:28px clamp(10px,2vw,28px)!important}
+#thursdayApp .calendar-view:not([hidden]){padding:22px clamp(8px,1.5vw,20px)!important}
+
+/* Keep the dock aligned to the wider desktop window. */
+.desktop-dock{bottom:20px!important;z-index:100500!important}
+.desktop-dock-item{min-width:56px!important;min-height:54px!important}
+.desktop-dock-item.active{box-shadow:inset 0 0 0 1px rgba(157,205,255,.12),0 0 22px rgba(100,156,230,.12)!important}
+
+@media(max-width:1120px) and (min-width:761px){
+  #thursdayApp.app-shell{width:calc(100vw - 40px)!important;grid-template-columns:220px minmax(0,1fr)!important}
+  #thursdayApp>.main-view{padding-inline:18px!important}
+  #thursdayApp .topbar{
+    grid-template-columns:minmax(120px,1fr) auto auto!important;
+    grid-template-areas:"brand provider provider" "meta greeting voice" "lock lock lock"!important;
+    min-height:112px!important;
+  }
+  #thursdayApp #lockButton{justify-self:start!important}
+  #thursdayApp #heroView:not([hidden]){grid-template-columns:minmax(0,1fr) minmax(250px,340px)!important}
+  #thursdayApp #heroView:not([hidden]) #coreWrap.core-wrap{width:clamp(250px,29vw,340px)!important;height:clamp(250px,29vw,340px)!important}
+}
+@media(max-width:760px){
+  #thursdayApp.app-shell{width:calc(100vw - 12px)!important;height:auto!important;min-height:calc(100vh - 150px)!important;margin:6px auto 112px!important;display:block!important;overflow:visible!important}
+  #thursdayApp>.rail{height:auto!important;min-height:0!important;width:100%!important;display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;padding:9px!important;overflow:visible!important}
+  #thursdayApp>.main-view{display:flex!important;width:100%!important;height:auto!important;min-height:650px!important;padding:0 12px 18px!important;overflow:visible!important}
+  #thursdayApp .topbar{
+    display:flex!important;flex-wrap:wrap!important;gap:9px!important;
+    height:auto!important;min-height:0!important;padding:12px 0!important;
+  }
+  #thursdayApp .topbar-center{display:none!important}
+  #thursdayApp .topbar-provider-control{order:20!important;width:100%!important;max-width:none!important;min-width:0!important}
+  #thursdayApp #greetingButton,#thursdayApp #lockButton{display:inline-flex!important}
+  #thursdayApp #heroView:not([hidden]){
+    display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+    grid-template-rows:auto minmax(230px,auto) auto!important;
+    min-height:0!important;height:auto!important;padding:22px 10px!important;gap:10px!important;overflow:visible!important;
+  }
+  #thursdayApp #heroView:not([hidden]) .hero-copy{grid-column:1!important;grid-row:1!important;text-align:center!important}
+  #thursdayApp #heroView:not([hidden]) #coreWrap.core-wrap{
+    grid-column:1!important;grid-row:2!important;width:min(78vw,350px)!important;height:min(78vw,350px)!important;
+  }
+  #thursdayApp #heroView:not([hidden]) #quickPrompts{grid-column:1!important;grid-row:3!important;justify-content:center!important}
+  #thursdayApp #conversationView.conversation:not([hidden]){min-height:620px!important;height:auto!important;padding:10px 0 14px!important;overflow:visible!important}
+  #thursdayApp #conversationView .chat-window{min-height:300px!important;max-height:none!important}
+  #thursdayApp #conversationView .composer-shell{position:sticky!important;bottom:6px!important}
+  #thursdayApp .calendar-view:not([hidden]){overflow:visible!important}
+  .desktop-dock{bottom:8px!important;gap:2px!important;max-width:calc(100vw - 12px)!important;overflow-x:auto!important}
+  .desktop-dock-item{min-width:44px!important;min-height:46px!important}
+}
+
+
+/* Compact chat identity mark: SVG intrinsic dimensions must not expand the Conversation header. */
+#thursdayApp #conversationView .conversation-head{min-height:62px!important}
+#thursdayApp #conversationView .conversation-brand{
+  display:flex!important;align-items:center!important;gap:10px!important;
+  min-width:0!important;flex:0 0 auto!important;
+}
+#thursdayApp #conversationView .conversation-brand>img{
+  display:block!important;width:30px!important;height:30px!important;
+  min-width:30px!important;min-height:30px!important;max-width:30px!important;max-height:30px!important;
+  flex:0 0 30px!important;object-fit:contain!important;border-radius:8px!important;
+}
+#thursdayApp #conversationView .conversation-brand>span{
+  display:flex!important;flex-direction:column!important;justify-content:center!important;gap:2px!important;
+}

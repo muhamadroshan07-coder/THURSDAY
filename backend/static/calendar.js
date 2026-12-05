@@ -375,6 +375,10 @@
       $("conversationView").hidden = true;
       $("systemsView").hidden = true;
       document.body.dataset.primaryView="calendar";
+      if(document.body.dataset.desktopDockView!=="calendar"){
+        window.THURSDAY_PREVIOUS_DOCK_VIEW=document.body.dataset.desktopDockView||previousPrimaryView;
+        window.THURSDAY_SET_DESKTOP_DOCK_VIEW?.("calendar");
+      }
       document.querySelector(".context-rail")?.setAttribute("hidden","");
       document.querySelector(".main-view")?.classList.add("calendar-main-view");
       document.body.classList.add("thursday-calendar-open");
@@ -387,6 +391,7 @@
       $("conversationView").hidden = restored!=="conversation";
       $("systemsView").hidden = restored!=="systems";
       document.body.dataset.primaryView=restored;
+      window.THURSDAY_SET_DESKTOP_DOCK_VIEW?.(window.THURSDAY_PREVIOUS_DOCK_VIEW||restored);
       document.querySelector(".context-rail")?.removeAttribute("hidden","");
       document.querySelector(".main-view")?.classList.remove("calendar-main-view");
       document.body.classList.remove("thursday-calendar-open");
@@ -635,7 +640,12 @@
   window.THURSDAY_CALENDAR = {
     open:() => window.THURSDAY_CALENDAR?.openFullScreen?.(),
     openFullScreen:async() => {const ok=await showCalendar(true);if(ok){$("calendarView").classList.add("is-fullscreen");const exit=$("calendarExitFullscreen");if(exit)exit.hidden=false;}return !!ok;},
-    exitFullScreen:async() => { $("calendarView").classList.remove("is-fullscreen"); const exit=$("calendarExitFullscreen");if(exit)exit.hidden=true;await showCalendar(false);return true; },
+    exitFullScreen:async() => {
+      const view=$("calendarView"),exit=$("calendarExitFullscreen");
+      if(!view||view.hidden){view?.classList.remove("is-fullscreen");if(exit)exit.hidden=true;return true;}
+      view.classList.remove("is-fullscreen");if(exit)exit.hidden=true;
+      await showCalendar(false);return true;
+    },
     refresh:async() => {state.events=await CalendarStore.list();render();return state.events;},
     getEvents:() => sortedEvents(state.events).map(event=>({...event})),
     focusDate:(value) => {
