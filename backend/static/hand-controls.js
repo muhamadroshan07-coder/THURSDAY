@@ -21,7 +21,7 @@ let voiceActive=false,voiceStarting=false,cameraStream=null,cameraVideo=null,lan
 let activeTab="assistant",handPinching=false,handGesture=null,smoothedHand=null;
 let wireMode=false,wireStartPart=null,selectedStudyContext=null,studyRows=[],studyProfile={classLevel:"Class 9",board:"CBSE",transitionMonth:"January 2027",dailyTargetMinutes:60};
 let space=null,spaceReady=false,spaceParts=[],spaceSelected=null,spacePointer=null,spaceDrag=false,spaceLoadPromise=null,twoHandGesture=null,spaceOrbit=null;
-let strokes=[],currentStroke=null;
+let strokes=[],currentStroke=null,stickyNotes=[],activeStickyNoteKey=null;
 const PROJECT_PREFIX="create-space:";
 const HANDWRITING_KEY="handwriting:board";
 function appendChat(kind,text){
@@ -48,6 +48,11 @@ function build(){
  '<section class="thursday-hand-pane thursday-calendar-pane" data-hand-pane="calendar" hidden><div class="thursday-create-head"><div><span class="thursday-create-kicker">PERSONAL TIME / SCHEDULE</span><h2>CALENDAR</h2><p>Your upcoming events and study blocks.</p></div><button id="thursdayOpenCalendar" type="button">OPEN FULL CALENDAR</button></div><div class="thursday-study-list" id="thursdayMiniCalendar">LOADING CALENDAR…</div><p class="thursday-hand-note" id="thursdayMiniCalendarStatus">CALENDAR EVENTS SYNC FROM SUPABASE</p></section>'+
  '<section class="thursday-hand-pane thursday-history-pane" data-hand-pane="history" hidden><div class="thursday-create-head"><div><span class="thursday-create-kicker">PRIVATE / CLOUD ARCHIVE</span><h2>CHAT HISTORY</h2><p>Past conversations stored in your THURSDAY Supabase project.</p></div><button id="thursdayRefreshHistory" type="button">REFRESH</button></div><div class="thursday-study-list" id="thursdayHistoryList">Unlock your private workspace to view saved conversations.</div><div class="thursday-history-messages" id="thursdayHistoryMessages" hidden></div><p class="thursday-hand-note" id="thursdayHistoryStatus">PRIVATE HISTORY REQUIRES YOUR THURSDAY PRIVATE SESSION</p></section>'+
  '<footer class="thursday-hand-footer"><span>THURSDAY / PERSONAL INTELLIGENCE</span><span id="thursdayHandPrivacy">NO VOICE PROFILE SAVED · CAMERA OFF</span></footer>';
+ const notesTab=document.createElement("button");notesTab.type="button";notesTab.dataset.handTab="notes";notesTab.textContent="NOTES";
+ panel.querySelector('[data-hand-tab="disk"]')?.after(notesTab);
+ const notesPane=document.createElement("section");notesPane.className="thursday-hand-pane thursday-notes-pane";notesPane.dataset.handPane="notes";notesPane.hidden=true;
+ notesPane.innerHTML='<div class="thursday-create-head"><div><span class="thursday-create-kicker">PERSONAL KNOWLEDGE / PRIVATE WORKSPACE</span><h2>NOTES</h2><p>Write ideas, class notes, plans and reminders. Save them to your private THURSDAY workspace.</p></div><span class="thursday-notes-live">PRIVATE NOTES / CLOUD SYNC</span></div><div class="thursday-notes-layout"><aside class="thursday-notes-library"><div class="thursday-notes-section-label">YOUR NOTEBOOK</div><div id="thursdayNotesList" class="thursday-notes-list" aria-live="polite"><p>Loading your notes…</p></div></aside><form id="thursdayNotesForm" class="thursday-notes-editor"><div class="thursday-notes-editor-head"><span>HOLOGRAPHIC NOTE EDITOR</span><span id="thursdayNoteUpdated">NEW NOTE</span></div><label class="thursday-note-title-label" for="thursdayNoteTitle">NOTE TITLE<input id="thursdayNoteTitle" maxlength="120" placeholder="Give this note a title" autocomplete="off"></label><label class="thursday-note-body-label" for="thursdayNoteBody">YOUR NOTES<textarea id="thursdayNoteBody" rows="12" maxlength="20000" placeholder="Start writing…"></textarea></label><div class="thursday-notes-editor-actions"><span id="thursdayNotesStatus" role="status">NOT SAVED YET</span><div><button id="thursdayNewNote" type="button">＋ NEW NOTE</button><button id="thursdaySaveNote" type="submit">SAVE NOTE ↗</button></div></div></form></div>';
+ panel.querySelector(".thursday-hand-footer")?.before(notesPane);
  const voiceCaption=document.createElement("div");voiceCaption.id="thursdayVoiceCaption";voiceCaption.className="thursday-voice-caption";voiceCaption.hidden=true;voiceCaption.setAttribute("role","status");voiceCaption.setAttribute("aria-live","polite");
  panel.append(voiceCaption);
  const cursor=document.createElement("div");cursor.id="thursdayHandCursor";cursor.className="thursday-hand-cursor";
@@ -95,6 +100,8 @@ function build(){
  $("thursdayHandStop").addEventListener("click",stopCamera);
  $("thursdayHandClear").addEventListener("click",clearWriting);
  $("thursdayHandSave").addEventListener("click",saveWriting);
+ $("thursdayNewNote")?.addEventListener("click",startNewStickyNote);
+ $("thursdayNotesForm")?.addEventListener("submit",saveStickyNote);
  $("thursdaySaveProject").addEventListener("click",saveProject);
  $("thursdayOpenComponents").addEventListener("click",()=>toggleComponentDrawer());
  $("thursdayComponentDrawerClose").addEventListener("click",()=>toggleComponentDrawer(false));
@@ -163,6 +170,13 @@ function build(){
  const updateDesktopClock=()=>{const el=$("desktopWindowClock");if(el)el.textContent=new Intl.DateTimeFormat("en-GB",{hour:"2-digit",minute:"2-digit"}).format(new Date());};
  updateDesktopClock();window.setInterval(updateDesktopClock,30000);
  installPanelPointerDrag();installWritingPointer();
+  panel.addEventListener("pointermove",event=>{
+   if(!document.body.classList.contains("thursday-workspace-fullscreen"))return;
+   const rect=panel.getBoundingClientRect(),x=Math.max(0,Math.min(100,(event.clientX-rect.left)/Math.max(1,rect.width)*100)),y=Math.max(0,Math.min(100,(event.clientY-rect.top)/Math.max(1,rect.height)*100));
+   panel.style.setProperty("--thursday-pointer-x",x.toFixed(2)+"%");
+   panel.style.setProperty("--thursday-pointer-y",y.toFixed(2)+"%");
+  });
+  panel.addEventListener("pointerleave",()=>{panel.style.setProperty("--thursday-pointer-x","50%");panel.style.setProperty("--thursday-pointer-y","45%");});
 }
 const COMPONENT_CATALOG=[
  ["arduino-uno","Arduino Uno","Boards"],["arduino-nano","Arduino Nano","Boards"],["arduino-mega","Arduino Mega","Boards"],["esp32","ESP32 DevKit","Boards"],["esp8266","ESP8266 NodeMCU","Boards"],["raspberry-pi-pico","Raspberry Pi Pico","Boards"],["stm32-board","STM32 development board","Boards"],["microcontroller","Microcontroller IC","Boards"],
@@ -335,12 +349,12 @@ function addEngineeringPlanToWorkbench(plan){
  return (async()=>{for(const item of plan.components.slice(0,24)){const key=String(item.type||item.name||"").toLowerCase().replace(/[^a-z0-9-]/g,"");const type=map[key]||map[String(item.name||"").toLowerCase().replace(/[^a-z0-9-]/g,"")];if(!type)continue;const qty=Math.max(1,Math.min(6,Number(item.quantity)||1));for(let i=0;i<qty;i++){const part=await addPart(type);if(part){part.userData.label=String(item.name||type).slice(0,60);part.userData.description=String(item.purpose||"").slice(0,180);added.push(part);}}}setCreateStatus("ADDED "+added.length+" VISUAL PARTS · CHECK THE DESIGN REVIEW");return added;})();
 }
 function openPanel(){if(!panel)return;panel.hidden=false;document.body.classList.add("thursday-panel-open");setStandby("THURSDAY ACTIVE");syncCentreOrb();}
-function closePanel(){if(!panel)return;panel.hidden=true;document.body.classList.remove("thursday-panel-open");setCreatorFullscreen(false);if(cameraStream)stopCamera();setStandby("STANDING BY");finishHandGesture();syncCentreOrb();}
+function closePanel(){if(!panel)return;panel.hidden=true;document.body.classList.remove("thursday-panel-open","thursday-workspace-fullscreen");setCreatorFullscreen(false);if(cameraStream)stopCamera();setStandby("STANDING BY");finishHandGesture();syncCentreOrb();}
 window.addEventListener("thursday:double-clap",()=>{if(!panel)return;if(panel.hidden)openPanel();else closePanel();});
 function setCreatorFullscreen(enabled){const on=Boolean(enabled)&&activeTab==="creator";document.body.classList.toggle("thursday-creator-fullscreen",on);const b=$("thursdayCreatorFullscreen");if(b){b.textContent=on?"EXIT FULL SCREEN":"FULL SCREEN";b.setAttribute("aria-pressed",String(on));}}
 function toggleCreatorFullscreen(){setCreatorFullscreen(!document.body.classList.contains("thursday-creator-fullscreen"));}
-function showTab(name){const next=["assistant","hands","write","creator","study","calendar","history","disk","cyber"].includes(name)?name:"assistant";
-if(next==="calendar"){closePanel();window.THURSDAY_CALENDAR?.openFullScreen?.();return;}if(panel?.hidden)openPanel();activeTab=next;panel.querySelectorAll("[data-hand-tab]").forEach(b=>{const yes=b.dataset.handTab===next;b.classList.toggle("active",yes);b.setAttribute("aria-pressed",String(yes));});panel.querySelectorAll("[data-hand-pane]").forEach(p=>p.hidden=p.dataset.handPane!==next);setCreatorFullscreen(next==="creator");if(next==="creator"){placeHandPreview("creator");initSpace().catch(e=>setCreateStatus("3D ENGINE UNAVAILABLE · "+(e.message||"TRY AGAIN")));}else if(next==="hands"){placeHandPreview("hands");}else{placeHandPreview("hands");if(cameraStream)stopCamera();}if(next==="write")drawSavedStrokes();if(next==="study")loadStudy();if(next==="history")loadHistory();}
+function showTab(name){const next=["assistant","hands","write","creator","study","calendar","history","disk","cyber","notes"].includes(name)?name:"assistant";
+if(next==="calendar"){closePanel();window.THURSDAY_CALENDAR?.openFullScreen?.();return;}if(panel?.hidden)openPanel();activeTab=next;document.body.classList.toggle("thursday-workspace-fullscreen",next!=="assistant");panel.querySelectorAll("[data-hand-tab]").forEach(b=>{const yes=b.dataset.handTab===next;b.classList.toggle("active",yes);b.setAttribute("aria-pressed",String(yes));});panel.querySelectorAll("[data-hand-pane]").forEach(p=>p.hidden=p.dataset.handPane!==next);setCreatorFullscreen(next==="creator");if(next==="creator"){placeHandPreview("creator");initSpace().catch(e=>setCreateStatus("3D ENGINE UNAVAILABLE · "+(e.message||"TRY AGAIN")));}else if(next==="hands"){placeHandPreview("hands");}else{placeHandPreview("hands");if(cameraStream)stopCamera();}if(next==="write")drawSavedStrokes();if(next==="study")loadStudy();if(next==="history")loadHistory();if(next==="notes")loadStickyNotes();}
 
 const thursdayCyberRules=[
  {id:"private-key",severity:"critical",title:"Private key material in source",pattern:/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/i,why:"Private key material should never be committed to application source.",fix:"Remove the key from the repository, revoke or rotate it, and keep replacement credentials in a protected secret store."},
@@ -696,7 +710,7 @@ function finishHandGesture(){
 }
 function installPanelPointerDrag(){
  const bar=$("thursdayHandTitlebar");let drag=null;
- bar.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;const r=panel.getBoundingClientRect();drag={x:e.clientX,y:e.clientY,left:r.left,top:r.top};bar.setPointerCapture?.(e.pointerId);});
+ bar.addEventListener("pointerdown",e=>{if(document.body.classList.contains("thursday-workspace-fullscreen")||e.target.closest("button"))return;const r=panel.getBoundingClientRect();drag={x:e.clientX,y:e.clientY,left:r.left,top:r.top};bar.setPointerCapture?.(e.pointerId);});
  bar.addEventListener("pointermove",e=>{if(!drag)return;panel.style.left=Math.max(8,Math.min(innerWidth-150,drag.left+e.clientX-drag.x))+"px";panel.style.top=Math.max(8,Math.min(innerHeight-100,drag.top+e.clientY-drag.y))+"px";panel.style.right="auto";});
  ["pointerup","pointercancel","lostpointercapture"].forEach(n=>bar.addEventListener(n,()=>drag=null));
 }
@@ -717,6 +731,52 @@ function clearWriting(){strokes=[];const c=$("thursdayHandCanvas");if(c){const c
 function drawSavedStrokes(){
  const c=$("thursdayHandCanvas");if(!c)return;const ctx=c.getContext("2d");ctx.clearRect(0,0,c.width,c.height);
  strokes.forEach(s=>{if(!s.points?.length)return;ctx.beginPath();ctx.moveTo(s.points[0].x,s.points[0].y);s.points.slice(1).forEach(p=>ctx.lineTo(p.x,p.y));ctx.lineWidth=s.width||7;ctx.strokeStyle=s.color||"#c9ffff";ctx.lineCap="round";ctx.lineJoin="round";ctx.stroke();});
+}
+function startNewStickyNote(){
+ activeStickyNoteKey=null;$("thursdayNoteTitle").value="";$("thursdayNoteBody").value="";
+ $("thursdayNoteUpdated").textContent="NEW NOTE";$("thursdayNotesStatus").textContent="NEW NOTE · NOT SAVED";
+ document.querySelectorAll(".thursday-note-entry").forEach(item=>item.classList.remove("active"));$("thursdayNoteTitle")?.focus();
+}
+function selectStickyNote(note){
+ if(!note)return;activeStickyNoteKey=note.record_key;
+ $("thursdayNoteTitle").value=String(note.payload?.title||"");$("thursdayNoteBody").value=String(note.payload?.content||"");
+ $("thursdayNoteUpdated").textContent="UPDATED "+(note.updated_at?new Date(note.updated_at).toLocaleString():"");
+ $("thursdayNotesStatus").textContent="EDITING SAVED NOTE";
+ document.querySelectorAll(".thursday-note-entry").forEach(item=>item.classList.toggle("active",item.dataset.noteKey===note.record_key));
+}
+function renderStickyNotes(){
+ const host=$("thursdayNotesList");if(!host)return;host.replaceChildren();
+ if(!stickyNotes.length){const empty=document.createElement("p");empty.className="thursday-notes-empty";empty.textContent="No saved notes yet. Start a new note on the right.";host.append(empty);return;}
+ stickyNotes.forEach(note=>{
+  const button=document.createElement("button");button.type="button";button.className="thursday-note-entry";button.dataset.noteKey=note.record_key;
+  const title=document.createElement("strong");title.textContent=String(note.payload?.title||"Untitled note");
+  const preview=document.createElement("span");preview.textContent=String(note.payload?.content||"").replace(/\s+/g," ").slice(0,110)||"No text yet";
+  const date=document.createElement("small");date.textContent=note.updated_at?new Date(note.updated_at).toLocaleDateString():"";
+  button.append(title,preview,date);button.addEventListener("click",()=>selectStickyNote(note));host.append(button);
+ });
+ if(activeStickyNoteKey)host.querySelectorAll(".thursday-note-entry").forEach(item=>item.classList.toggle("active",item.dataset.noteKey===activeStickyNoteKey));
+}
+async function loadStickyNotes(){
+ const host=$("thursdayNotesList"),status=$("thursdayNotesStatus");if(!host)return;host.textContent="SYNCING PRIVATE NOTES…";
+ try{
+  const {client}=await cloudClient();
+  const {data,error}=await client.from("thursday_workspace").select("record_key,payload,updated_at").eq("record_type","note").like("record_key","sticky-note:%").order("updated_at",{ascending:false}).limit(100);
+  if(error)throw error;stickyNotes=(data||[]).filter(row=>row?.payload?.kind==="sticky-note-v1");renderStickyNotes();
+  if(activeStickyNoteKey){const current=stickyNotes.find(note=>note.record_key===activeStickyNoteKey);if(current)selectStickyNote(current);}
+  else if(stickyNotes.length)selectStickyNote(stickyNotes[0]);else startNewStickyNote();
+  if(status&&!activeStickyNoteKey)status.textContent=stickyNotes.length?"NOTES READY":"NO SAVED NOTES YET";
+ }catch(error){host.textContent="Private notes are unavailable: "+(error.message||"Check your THURSDAY private session.");if(status)status.textContent="PRIVATE NOTE SYNC UNAVAILABLE";}
+}
+async function saveStickyNote(event){
+ event?.preventDefault();const title=$("thursdayNoteTitle")?.value.trim()||"Untitled note",content=$("thursdayNoteBody")?.value.trim()||"",status=$("thursdayNotesStatus");
+ if(!content){if(status)status.textContent="WRITE SOMETHING BEFORE SAVING";$("thursdayNoteBody")?.focus();return;}
+ const previous=stickyNotes.find(note=>note.record_key===activeStickyNoteKey);
+ const key=activeStickyNoteKey||("sticky-note:"+(window.crypto?.randomUUID?.()||Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,8))),now=new Date().toISOString();
+ try{
+  if(status)status.textContent="SAVING TO PRIVATE WORKSPACE…";
+  await saveWorkspaceRecord(key,{kind:"sticky-note-v1",title,content,createdAt:previous?.payload?.createdAt||now,updatedAt:now},"note");
+  activeStickyNoteKey=key;await loadStickyNotes();if(status)status.textContent="SAVED TO YOUR PRIVATE THURSDAY WORKSPACE";
+ }catch(error){if(status)status.textContent=error.message||"Could not save this note.";}
 }
 async function cloudClient(){
  if(window.THURSDAY_SUPABASE_READY)await window.THURSDAY_SUPABASE_READY;

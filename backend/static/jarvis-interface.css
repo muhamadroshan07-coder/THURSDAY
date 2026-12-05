@@ -564,3 +564,133 @@ html body.jarvis-hud-active #thursdayStandby #thursdayCentreOrb[data-orb-state="
     animation: none !important;
   }
 }
+
+
+/* Full-viewport holographic workspaces: Creator, Disk, Study, Write, Hands, History and Notes. */
+body.jarvis-hud-active.thursday-workspace-fullscreen #desktopWindowBar,
+body.jarvis-hud-active.thursday-workspace-fullscreen #desktopBrowserChrome,
+body.jarvis-hud-active.thursday-workspace-fullscreen #desktopDock,
+body.jarvis-hud-active.thursday-workspace-fullscreen .desktop-bottom-status {display:none!important}
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-panel {
+ position:fixed!important;inset:0!important;left:0!important;right:0!important;top:0!important;bottom:0!important;
+ z-index:100600!important;display:flex!important;flex-direction:column!important;width:100vw!important;max-width:none!important;
+ height:100vh!important;height:100dvh!important;max-height:none!important;margin:0!important;padding:0!important;
+ border:0!important;border-radius:0!important;overflow:hidden!important;
+ background:radial-gradient(ellipse at 50% 48%,rgba(8,79,108,.22),transparent 55%),radial-gradient(ellipse at 12% 6%,rgba(25,134,165,.12),transparent 32%),linear-gradient(145deg,#020810 0%,#031522 54%,#020912 100%)!important;
+ box-shadow:none!important;backdrop-filter:none!important;
+}
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-panel::before {
+ content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.42;
+ background:linear-gradient(rgba(77,191,221,.075) 1px,transparent 1px),linear-gradient(90deg,rgba(77,191,221,.075) 1px,transparent 1px),radial-gradient(circle at 50% 50%,transparent 0 36%,rgba(24,123,158,.08) 70%,transparent 100%);
+ background-size:42px 42px,42px 42px,100% 100%;mask-image:linear-gradient(180deg,rgba(0,0,0,.48),#000 22%,#000 84%,rgba(0,0,0,.55));
+}
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-panel>* {position:relative;z-index:1}
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-titlebar {
+ min-height:58px!important;flex:0 0 58px!important;padding:9px clamp(14px,2.3vw,34px)!important;
+ background:rgba(2,13,23,.84)!important;border-bottom:1px solid rgba(99,220,246,.2)!important;
+ box-shadow:0 8px 26px rgba(0,0,0,.2)!important;backdrop-filter:blur(18px)!important;
+}
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-tabs {
+ display:flex!important;flex:0 0 auto!important;gap:5px!important;justify-content:flex-start!important;
+ padding:9px clamp(12px,2vw,30px)!important;overflow-x:auto!important;background:rgba(2,10,19,.76)!important;
+ border-bottom:1px solid rgba(91,190,224,.14)!important;
+}
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-tabs button {
+ flex:0 0 auto!important;min-height:34px!important;padding:8px 13px!important;border:1px solid rgba(113,203,237,.15)!important;
+ border-radius:4px 11px 4px 11px!important;background:rgba(7,29,44,.48)!important;color:#89b7cc!important;
+ font-size:8px!important;letter-spacing:1.05px!important;transition:background .18s,border-color .18s,box-shadow .18s!important;
+}
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-tabs button.active,
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-tabs button:hover {
+ border-color:rgba(88,220,246,.55)!important;background:rgba(13,85,111,.34)!important;color:#e5fbff!important;
+ box-shadow:inset 0 0 18px rgba(46,189,222,.12),0 0 16px rgba(35,166,201,.08)!important;
+}
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-pane:not([hidden]) {
+ display:flex!important;flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow:auto!important;
+ padding:clamp(14px,2vw,30px)!important;background:transparent!important;
+}
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-footer {
+ flex:0 0 26px!important;min-height:26px!important;margin:0!important;padding:5px clamp(14px,2vw,30px)!important;
+ border-top:1px solid rgba(95,190,220,.12)!important;background:rgba(1,8,15,.72)!important;color:rgba(134,190,210,.56)!important;font-size:7px!important;
+}
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-create-head {width:100%;flex:0 0 auto!important;align-items:center!important;gap:16px!important}
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-disk-pane {flex-direction:column!important;gap:10px!important;overflow:hidden!important}
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-disk-pane .thursday-create-head {padding-bottom:10px;border-bottom:1px solid rgba(97,199,226,.16)}
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-disk-layout {
+ flex:1 1 auto!important;min-height:0!important;max-height:none!important;height:100%!important;
+ grid-template-columns:minmax(250px,.72fr) minmax(0,1.65fr)!important;gap:14px!important;
+}
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-disk-list,
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-disk-preview {
+ min-height:0!important;max-height:none!important;padding:16px!important;border-color:rgba(89,191,222,.25)!important;
+ border-radius:5px 15px 5px 15px!important;background:rgba(2,15,27,.64)!important;
+ box-shadow:inset 0 0 38px rgba(19,120,151,.06),0 12px 36px rgba(0,0,0,.12)!important;
+}
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-disk-entry {padding:11px 12px!important;font-size:11px!important}
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-disk-toolbar {margin:8px 0!important}
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-disk-toolbar button {padding:10px 14px!important;font-size:9px!important}
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-create-pane {gap:12px!important;padding:clamp(12px,1.6vw,24px)!important;overflow:hidden!important}
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-create-stage {flex:1 1 auto!important;width:100%!important;min-height:260px!important;height:auto!important;margin:0!important}
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-create-toolbar {flex:0 0 auto!important;flex-wrap:wrap!important}
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-study-pane,
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-history-pane,
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-pane[data-hand-pane="hands"],
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-pane[data-hand-pane="write"] {gap:14px!important}
+body.jarvis-hud-active.thursday-workspace-fullscreen #thursdayHandCanvas {
+ flex:1 1 auto!important;width:100%!important;height:auto!important;max-height:none!important;min-height:320px!important;
+ border:1px solid rgba(91,206,232,.26)!important;background:rgba(2,17,28,.7)!important;
+}
+.thursday-notes-pane {flex-direction:column!important;gap:14px!important}
+.thursday-notes-live {color:#79c8df;font:600 8px "Space Grotesk",sans-serif;letter-spacing:1.2px}
+.thursday-notes-layout {display:grid;grid-template-columns:minmax(230px,.62fr) minmax(0,1.7fr);gap:14px;flex:1 1 auto;min-height:0;width:100%}
+.thursday-notes-library,.thursday-notes-editor {
+ min-width:0;min-height:0;border:1px solid rgba(89,191,222,.24);background:linear-gradient(145deg,rgba(4,25,39,.76),rgba(2,12,23,.72));
+ box-shadow:inset 0 0 38px rgba(19,120,151,.06),0 12px 36px rgba(0,0,0,.12);
+}
+.thursday-notes-library {display:flex;flex-direction:column;overflow:hidden;padding:15px}
+.thursday-notes-section-label,.thursday-notes-editor-head {color:#80cde4;font:600 8px "Space Grotesk",sans-serif;letter-spacing:1.25px}
+.thursday-notes-list {display:grid;align-content:start;gap:8px;min-height:0;overflow:auto;margin-top:12px}
+.thursday-notes-list>p,.thursday-notes-empty {margin:0;padding:12px;color:#7f9cad;font:11px/1.6 "DM Sans",sans-serif}
+.thursday-note-entry {
+ display:grid;gap:6px;width:100%;padding:12px;text-align:left;cursor:pointer;border:1px solid rgba(107,191,219,.15);
+ border-radius:3px 11px 3px 11px;background:rgba(5,33,49,.58);color:#cdebf5;
+}
+.thursday-note-entry:hover,.thursday-note-entry.active {border-color:rgba(91,216,241,.55);background:rgba(11,79,101,.38);box-shadow:inset 0 0 20px rgba(50,177,208,.08),0 0 16px rgba(31,149,182,.08)}
+.thursday-note-entry strong {font:600 11px "DM Sans",sans-serif}
+.thursday-note-entry span {overflow:hidden;color:#8db1c1;font:10px/1.45 "DM Sans",sans-serif}
+.thursday-note-entry small {color:#5e91a6;font:8px "Space Grotesk",sans-serif}
+.thursday-notes-editor {display:flex;flex-direction:column;gap:15px;padding:clamp(14px,2vw,26px)}
+.thursday-notes-editor-head {display:flex;justify-content:space-between;gap:12px}
+.thursday-notes-editor-head span:last-child {color:#609ab0;font-size:7px}
+.thursday-notes-editor label {display:grid;gap:8px;color:#8fcde0;font:600 8px "Space Grotesk",sans-serif;letter-spacing:1px}
+.thursday-notes-editor input,.thursday-notes-editor textarea {
+ box-sizing:border-box;width:100%;border:1px solid rgba(104,190,220,.2);border-radius:4px 10px 4px 10px;outline:none;
+ padding:12px 14px;background:rgba(1,12,22,.76);color:#e0f7ff;font:13px/1.6 "DM Sans",sans-serif;letter-spacing:0;
+}
+.thursday-notes-editor input:focus,.thursday-notes-editor textarea:focus {border-color:rgba(91,216,241,.62);box-shadow:0 0 0 3px rgba(39,166,194,.1)}
+.thursday-note-title-label {flex:0 0 auto}
+.thursday-note-body-label {flex:1 1 auto;min-height:160px}
+.thursday-notes-editor textarea {height:100%;min-height:220px;resize:vertical}
+.thursday-notes-editor-actions {display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.thursday-notes-editor-actions>span {color:#75b8ca;font:8px "Space Grotesk",sans-serif;letter-spacing:.7px}
+.thursday-notes-editor-actions>div {display:flex;gap:8px;flex-wrap:wrap}
+.thursday-notes-editor-actions button {padding:10px 14px;border:1px solid rgba(104,202,231,.34);border-radius:4px 10px 4px 10px;background:rgba(9,67,88,.44);color:#d8f7ff;font:600 8px "Space Grotesk",sans-serif;letter-spacing:.9px;cursor:pointer}
+.thursday-notes-editor-actions button[type="submit"] {border-color:rgba(93,223,243,.66);background:rgba(12,113,137,.34);box-shadow:0 0 18px rgba(36,177,205,.1)}
+@media(max-width:760px){
+ body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-titlebar {min-height:52px!important;flex-basis:52px!important;padding:8px 12px!important}
+ body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-pane:not([hidden]) {padding:12px!important}
+ body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-disk-layout,.thursday-notes-layout {grid-template-columns:1fr!important;grid-template-rows:minmax(150px,.75fr) minmax(0,1.35fr)!important}
+ body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-disk-list {max-height:34vh!important}
+ .thursday-notes-library {max-height:32vh}.thursday-notes-editor textarea {min-height:150px}
+}
+@media(prefers-reduced-motion:reduce){body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-tabs button {transition:none!important}}
+
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-panel::before {
+ background-image:
+  radial-gradient(560px circle at var(--thursday-pointer-x,50%) var(--thursday-pointer-y,45%),rgba(46,197,228,.17),transparent 68%),
+  linear-gradient(rgba(77,191,221,.075) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(77,191,221,.075) 1px,transparent 1px),
+  radial-gradient(circle at 50% 50%,transparent 0 36%,rgba(24,123,158,.08) 70%,transparent 100%);
+ background-size:auto,42px 42px,42px 42px,100% 100%;
+ transition:background-position .12s linear;
+}
