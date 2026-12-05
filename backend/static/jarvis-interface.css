@@ -507,7 +507,6 @@ html body.jarvis-hud-active #thursdayStandby #thursdayCentreOrb[data-orb-state="
   inset: -9px !important;
   border: 1px solid rgba(190, 231, 255, .78) !important;
   border-radius: 50% !important;
-  opacity: 0 !important;
   pointer-events: none !important;
   z-index: 0 !important;
   animation: thursdayOrbRipple 1.45s ease-out infinite !important;
