@@ -613,7 +613,7 @@ function addMessage(role,text,error=false){
     tools.append(copy);chat.append(tools);
   }
   chat.scrollTop=chat.scrollHeight;
-  if(role==="assistant"&&!error)window.THURSDAY_HANDS?.appendAssistantReply?.(chartText);
+  if(role==="assistant")window.THURSDAY_HANDS?.appendAssistantReply?.(chartText);
   return row;
 }
 function refreshCount(){if($("messageCounter"))$("messageCounter").textContent=messages.length+" MESSAGES";}
@@ -1251,7 +1251,7 @@ async function sendMessage(content){
         reply="I couldn't add that calendar block: "+(result.error||"please check the date and time")+".";
       }
     }
-    messages.push({role:"assistant",content:reply});const assistantRow=addMessage("assistant",reply);window.THURSDAY_HANDS?.appendAssistantReply?.(reply);refreshCount();
+    messages.push({role:"assistant",content:reply});const assistantRow=addMessage("assistant",reply);refreshCount();
     const engineeringPlan=renderEngineeringPlanMarker(reply);if(engineeringPlan.rendered){window.THURSDAY_HANDS?.showEngineeringPlan?.(engineeringPlan.plan);window.THURSDAY_HANDS?.addEngineeringPlanToWorkbench?.(engineeringPlan.plan);}
     if(inspectionAction)renderInspectionAction(assistantRow,inspectionAction);
     if(activeTabInspectionAction)renderActiveTabInspectionAction(assistantRow);
@@ -1326,10 +1326,15 @@ function stopVoice(){
   setState("idle","READY");
   updateVoiceTranscript("","PAUSED");
 }
+function reportVoiceProblem(message){
+  const value=String(message||"VOICE INPUT FAILED.");
+  if($("micHint"))$("micHint").textContent=value;
+  try{window.dispatchEvent(new CustomEvent("thursday:voice-error",{detail:{message:value}}));}catch(_){}
+}
 async function toggleVoice(){
-  if(!recognition){$("micHint").textContent="VOICE INPUT IS NOT SUPPORTED IN THIS BROWSER. TRY THE LATEST CHROME OR EDGE.";return;}
+  if(!recognition){reportVoiceProblem("VOICE INPUT IS NOT SUPPORTED IN THIS BROWSER. TRY THE LATEST CHROME OR EDGE.");return;}
   if(voiceSessionActive){stopVoice();return;}
-  if(!window.isSecureContext){$("micHint").textContent="MICROPHONE NEEDS A SECURE HTTPS CONNECTION.";return;}
+  if(!window.isSecureContext){reportVoiceProblem("MICROPHONE NEEDS A SECURE HTTPS CONNECTION.");return;}
   voiceSessionActive=true;speakingEnabled=true;notifyThursdayVoiceState();
   updateVoiceTranscript("","REQUESTING MICROPHONE");
   $("speakToggle").classList.add("active");$("speakToggle").setAttribute("aria-pressed","true");
@@ -1354,13 +1359,14 @@ async function toggleVoice(){
     $("micButton").querySelector(".mic-label").textContent="START VOICE SESSION";
     $("voiceState").textContent="VOICE STANDBY";
     const name=error?.name||"";
-    $("micHint").textContent=name==="NotAllowedError"||name==="SecurityError"
+    const message=name==="NotAllowedError"||name==="SecurityError"
       ?"MICROPHONE ACCESS BLOCKED · ALLOW IT IN THE ADDRESS-BAR SITE SETTINGS."
       :name==="NotFoundError"||name==="DevicesNotFoundError"
       ?"NO MICROPHONE FOUND · CONNECT OR SELECT AN INPUT DEVICE."
       :name==="NotReadableError"||name==="TrackStartError"
       ?"MICROPHONE IS BUSY · CLOSE OTHER APPS USING IT AND TRY AGAIN."
       :error?.message||"COULD NOT START THE MICROPHONE · CHECK BROWSER PERMISSIONS.";
+    reportVoiceProblem(message);
     setState("idle","READY");
   }
 }
@@ -1429,7 +1435,7 @@ if(SpeechRecognition){
         "language-not-supported":"THIS SPEECH LANGUAGE IS NOT AVAILABLE IN YOUR BROWSER.",
         "network":"SPEECH SERVICE NETWORK ERROR · CHECK INTERNET AND TRY AGAIN."
       };
-      $("micHint").textContent=messages[event.error]||"VOICE INPUT STOPPED · TRY AGAIN.";
+      reportVoiceProblem(messages[event.error]||"VOICE INPUT STOPPED · TRY AGAIN.");
       updateVoiceTranscript(messages[event.error]||"Voice input stopped. Try again.","MICROPHONE");
       setState("idle","READY");
     }else if(event.error==="no-speech"){
