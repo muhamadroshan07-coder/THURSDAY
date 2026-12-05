@@ -1252,6 +1252,7 @@ async function sendMessage(content){
       }
     }
     messages.push({role:"assistant",content:reply});const assistantRow=addMessage("assistant",reply);window.THURSDAY_HANDS?.appendAssistantReply?.(reply);refreshCount();
+    const engineeringPlan=renderEngineeringPlanMarker(reply);if(engineeringPlan.rendered){window.THURSDAY_HANDS?.showEngineeringPlan?.(engineeringPlan.plan);window.THURSDAY_HANDS?.addEngineeringPlanToWorkbench?.(engineeringPlan.plan);}
     if(inspectionAction)renderInspectionAction(assistantRow,inspectionAction);
     if(activeTabInspectionAction)renderActiveTabInspectionAction(assistantRow);
     if(websiteAction)renderWebsiteAction(assistantRow,websiteAction);
