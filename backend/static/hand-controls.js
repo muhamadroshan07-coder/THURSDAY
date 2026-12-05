@@ -99,6 +99,24 @@ function build(){
  panel.querySelector(".thursday-create-palette")?.addEventListener("click",event=>{const button=event.target.closest("[data-add-part]");if(button)addPart(button.dataset.addPart);});
  panel.querySelector("#thursdayComponentResults")?.addEventListener("click",event=>{const button=event.target.closest("[data-add-part]");if(button)addPart(button.dataset.addPart);});
  const componentSearch=$("thursdayComponentSearch");if(componentSearch)componentSearch.addEventListener("input",()=>renderComponentCatalog(componentSearch.value));renderComponentCatalog("");
+
+ // Desktop window controls and dock: all actions route into the existing app views.
+ const desktopHome=$("desktopWindowHome"),desktopMin=$("desktopWindowMinimize"),desktopMax=$("desktopWindowMaximize");
+ desktopHome?.addEventListener("click",()=>{document.body.classList.remove("desktop-window-minimized");window.THURSDAY_CALENDAR?.exitFullScreen?.();closePanel();document.querySelector('[data-view="home"]')?.click();});
+ desktopMin?.addEventListener("click",()=>{document.body.classList.add("desktop-window-minimized");$("desktopDockRestore")?.removeAttribute("hidden");});
+ desktopMax?.addEventListener("click",()=>document.body.classList.toggle("desktop-window-expanded"));
+ $("desktopDockRestore")?.addEventListener("click",()=>{document.body.classList.remove("desktop-window-minimized");$("desktopDockRestore").hidden=true;});
+ panel.querySelectorAll("[data-desktop-view]").forEach(button=>button.addEventListener("click",()=>{
+  document.body.classList.remove("desktop-window-minimized");const view=button.dataset.desktopView;
+  if(view==="calendar"){window.THURSDAY_CALENDAR?.openFullScreen?.();return;}
+  if(view==="home"){window.THURSDAY_CALENDAR?.exitFullScreen?.();closePanel();document.querySelector('[data-view="home"]')?.click();return;}
+  openPanel();showTab(view==="conversation"?"assistant":view);
+ }));
+ $("desktopDock")?.querySelectorAll("[data-desktop-view]").forEach(button=>button.addEventListener("click",()=>{
+  $("desktopDock").querySelectorAll("[data-desktop-view]").forEach(item=>item.classList.toggle("active",item===button));
+ }));
+ const updateDesktopClock=()=>{const el=$("desktopWindowClock");if(el)el.textContent=new Intl.DateTimeFormat("en-GB",{hour:"2-digit",minute:"2-digit"}).format(new Date());};
+ updateDesktopClock();window.setInterval(updateDesktopClock,30000);
  installPanelPointerDrag();installWritingPointer();startStarfield();startOrbRenderer();
 }
 const COMPONENT_CATALOG=[
