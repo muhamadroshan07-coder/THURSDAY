@@ -26,6 +26,8 @@ body.jarvis-hud-active::after {
   background:radial-gradient(ellipse at center,transparent 35%,rgba(0,0,0,.34) 100%);
 }
 /* The old simulated laptop frame, browser chrome, app rail and dock are not part of this design. */
+/* Override the high-specificity #thursdayApp grid layout from the legacy shell. */
+body.jarvis-hud-active #thursdayApp.app-shell { display:none!important; }
 body.jarvis-hud-active .app-shell,
 body.jarvis-hud-active .desktop-window-bar,
 body.jarvis-hud-active .desktop-browser-chrome,
