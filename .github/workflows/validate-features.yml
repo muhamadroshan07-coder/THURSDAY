@@ -27,6 +27,7 @@ jobs:
           node --check backend/static/creator-mechanical-lab.js
           node --check backend/static/csv-analysis.js
           node --check backend/static/csv-analysis-worker.js
+          node --check tests/csv-analysis-smoke.cjs
           node --check backend/static/sonar-interface.js
           node --check backend/static/calendar.js
           node --check backend/static/premium-controls.js
@@ -89,6 +90,7 @@ jobs:
       - name: Run browser-level smoke tests
         run: |
           python3 -m http.server 4173 --directory _site > /tmp/thursday-preview.log 2>&1 &
+          node tests/csv-analysis-smoke.cjs
           node tests/ui-smoke.cjs
           node tests/technical-studio-smoke.cjs
       - name: Upload desktop screenshot
