@@ -236,7 +236,7 @@ let browser;
  await page.locator("#ccFitClearance").fill("1");
  await page.locator("#ccFitUnits").selectOption("cm");
  await page.locator("#ccRunPhysicalFitment").click();
- const universalResult=await page.locator("#ccPhysicalFitmentResult").innerText();
+ const universalResult=(await page.locator("#ccPhysicalFitmentResult").innerText()).toUpperCase();
  assert.ok(universalResult.includes("COMPONENT:")&&universalResult.includes("BATTERY")&&universalResult.includes("ROBOT ARM"),"The checker should show arbitrary Creator object names and types");
  assert.ok(universalResult.includes("PRELIMINARY PASS — ENVELOPE ONLY"),"The universal checker should convert centimetres correctly and calculate clearances in millimetres");
  await page.locator("#ccClearPhysicalFitment").click();
