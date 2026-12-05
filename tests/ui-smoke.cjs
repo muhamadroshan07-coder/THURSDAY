@@ -166,7 +166,7 @@ let browser;
  for(const expected of ["Test whether a live website is vulnerable","Scan Wi-Fi networks or connected devices","Perform penetration testing","Detect every security vulnerability","Certify that an application is secure","first version of a defensive cybersecurity workspace","not yet a complete cybersecurity platform"]){assert.ok(cyberLimits.includes(expected),"Cyber Defence limitations note should include: "+expected);}
  await page.waitForSelector("#thursdayNetworkCentre",{timeout:10000});
  const networkCentre=await page.locator("#thursdayNetworkCentre").innerText();
- for(const expected of ["NETWORK & FIREWALL CENTRE","THURSDAY WEB SERVICE ORIGINS","FIND A SAVED WI-FI PASSWORD ON YOUR OWN MAC","Keychain","Browser boundary","No network password has been retrieved"]){assert.ok(networkCentre.toLowerCase().includes(expected.toLowerCase()),"Network Centre should explain: "+expected);}
+ for(const expected of ["NETWORK & FIREWALL CENTRE","THURSDAY WEB SERVICE ORIGINS","FIND A SAVED WI-FI PASSWORD ON YOUR OWN MAC","VERIFY YOUR MACOS FIREWALL","Keychain","Browser boundary","No network password has been retrieved"]){assert.ok(networkCentre.toLowerCase().includes(expected.toLowerCase()),"Network Centre should explain: "+expected);}
  await page.locator("#thursdayNetworkCentre button").click();
  await page.waitForFunction(()=>document.querySelector("#thursdayNetworkStatus")?.textContent.includes("No Wi-Fi scan was run"),{timeout:5000});
  await page.locator("#thursdayCyberDemo").click();
