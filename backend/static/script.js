@@ -762,7 +762,6 @@ function renderProviderStatus(){
       list.append(pill);
     });
   }
-  const ready=Object.entries(providerStatus).filter(([key,value])=>key!=="ollama"&&value?.configured).length;
   const openRouterReady=Boolean(providerStatus.openrouter?.configured);
   if($("providerSummary"))$("providerSummary").textContent=apiOnline
     ?(openRouterReady?"OPENROUTER DEFAULT · KEY CONFIGURED":"OPENROUTER DEFAULT · KEY MISSING")
