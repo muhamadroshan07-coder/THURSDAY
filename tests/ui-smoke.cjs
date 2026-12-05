@@ -124,6 +124,22 @@ let browser;
   assert.equal(await page.locator("#heroView").isVisible(),false,"The globe overview should not cover the default chat workspace");
   assert.equal(await page.locator('[data-view="conversation"]').isVisible(), true, "Conversation must remain accessible from the left sidebar");
 
+  const initialLayout=await page.evaluate(()=>{
+    const rect=id=>document.querySelector(id)?.getBoundingClientRect().toJSON()||null;
+    const main=rect(".main-view"),chat=rect("#conversationView"),composer=rect("#conversationView .composer-shell");
+    const orb=document.querySelector("#coreWrap");
+    return {
+      main,chat,composer,orbHidden:orb?getComputedStyle(orb).display==="none":true,
+      composerVisible:!!composer&&composer.height>0,
+      dockActive:document.querySelector('#desktopDock [data-desktop-view="conversation"]')?.getAttribute("aria-pressed")
+    };
+  });
+  assert.equal(initialLayout.orbHidden,true,"The Overview hologram must not leak into Conversation");
+  assert.equal(initialLayout.composerVisible,true,"The chat composer must be visible at startup");
+  assert.ok(initialLayout.chat.width>initialLayout.main.width*0.88,"Conversation should use nearly the full central workspace width");
+  assert.ok(initialLayout.chat.height>initialLayout.main.height*0.65,"Conversation should fill the available central workspace height");
+  assert.equal(initialLayout.dockActive,"true","Assistant should be the selected dock destination");
+
   const shell = await page.locator("#thursdayApp").evaluate(el => ({
     columns:getComputedStyle(el).gridTemplateColumns.split(" ").length,
     backdrop:getComputedStyle(document.body).backgroundImage
@@ -139,6 +155,19 @@ let browser;
   await page.waitForFunction(() => document.body.classList.contains("desktop-window-expanded"));
   await page.locator("#desktopWindowHome").click();
   await page.waitForFunction(() => !document.body.classList.contains("desktop-window-expanded"));
+  await page.locator('[data-desktop-view="home"]').click();
+  await page.waitForFunction(() => !document.querySelector("#heroView").hidden);
+  const orbGeometry=await page.evaluate(()=>{
+    const rect=id=>document.querySelector(id)?.getBoundingClientRect().toJSON();
+    return {orb:rect("#coreWrap"),main:rect(".main-view"),rail:rect("#thursdayApp>.rail")};
+  });
+  assert.ok(orbGeometry.orb.left>=orbGeometry.rail.right+8,"Overview globe must stay to the right of the sidebar");
+  assert.ok(orbGeometry.orb.right<=orbGeometry.main.right-8,"Overview globe must remain inside the central workspace");
+  assert.ok(orbGeometry.orb.top>=orbGeometry.main.top+8&&orbGeometry.orb.bottom<=orbGeometry.main.bottom-8,"Overview globe must remain vertically contained in its workspace");
+
+  await page.locator('[data-desktop-view="conversation"]').click();
+  await page.waitForFunction(() => !document.querySelector("#conversationView").hidden);
+  assert.equal(await page.locator("#heroView").isVisible(),false,"Assistant should hide the Overview globe");
 
   await page.evaluate(() => { window.THURSDAY_REQUIRE_PRIVATE = async () => true; });
   await page.locator('[data-desktop-view="calendar"]').click();
@@ -147,14 +176,19 @@ let browser;
   await page.waitForFunction(() => document.querySelector("#calendarView").hidden);
   assert.equal(await page.locator("#conversationView").isVisible(),true,"Conversation should return after Calendar closes");
   assert.equal(await page.locator("#heroView").isVisible(),false,"Overview should remain hidden when Calendar was opened from Conversation");
+  assert.equal(await page.locator('#desktopDock [data-desktop-view="conversation"]').getAttribute("aria-pressed"),"true","Calendar exit should restore the Assistant dock selection");
 
   await page.locator('[data-desktop-view="study"]').click();
+  await page.waitForSelector('#thursdayHandPanel:not([hidden])',{timeout:15000});
   await page.waitForSelector('[data-hand-pane="study"]:not([hidden])',{timeout:15000});
+  assert.equal(await page.locator('#desktopDock [data-desktop-view="study"]').getAttribute("aria-pressed"),"true","Study dock should select Study");
   await page.locator('[data-desktop-view="disk"]').click();
   await page.waitForSelector('[data-hand-pane="disk"]:not([hidden])',{timeout:15000});
+  assert.equal(await page.locator('#desktopDock [data-desktop-view="disk"]').getAttribute("aria-pressed"),"true","Disk dock should select Disk");
 
   await page.locator('[data-desktop-view="creator"]').click();
   await page.waitForSelector('[data-hand-pane="creator"]:not([hidden])',{timeout:15000});
+  assert.equal(await page.locator('#desktopDock [data-desktop-view="creator"]').getAttribute("aria-pressed"),"true","Creator dock should select Creator");
   await page.waitForSelector("#thursdayAssetSearchButton",{state:"visible"});
   await page.waitForSelector("#thursdayLocalModelInput");
   await page.waitForFunction(() => window.THURSDAY_HANDS && document.querySelector("#thursdayCreateStatus"));
@@ -170,6 +204,8 @@ let browser;
 
   const png=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/lQAAAABJRU5ErkJggg==","base64");
   await page.locator('[data-desktop-view="conversation"]').click();
+  await page.waitForFunction(() => !document.querySelector("#conversationView").hidden);
+  assert.equal(await page.locator('#desktopDock [data-desktop-view="conversation"]').getAttribute("aria-pressed"),"true","Assistant dock should return to the main chat");
   await page.locator("#chatImageInput").setInputFiles({name:"smoke.png",mimeType:"image/png",buffer:png});
   await page.waitForFunction(() => /READY TO ANALYSE/i.test(document.querySelector("#chatImageStatus")?.textContent || ""),{timeout:10000});
 
