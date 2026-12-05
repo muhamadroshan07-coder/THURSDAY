@@ -582,6 +582,15 @@ function stripThursdayChartMarker(raw){
  if(end<0)return source;
  return (source.slice(0,marker)+source.slice(end)).trim();
 }
+function renderEngineeringPlanMarker(raw){
+ const source=String(raw||""),marker="THURSDAY_ENGINEERING_PLAN:";const at=source.indexOf(marker);
+ if(at<0)return {text:source,rendered:false};
+ const start=source.indexOf("{",at);if(start<0)return {text:source,rendered:false};
+ let depth=0,inString=false,escaped=false,end=-1;
+ for(let i=start;i<source.length;i++){const ch=source[i];if(inString){if(escaped)escaped=false;else if(ch==="\\\\")escaped=true;else if(ch==='"')inString=false;continue;}if(ch==='"'){inString=true;continue;}if(ch==="{")depth++;else if(ch==="}"){depth--;if(depth===0){end=i+1;break;}}}
+ if(end<0)return {text:source,rendered:false};
+ try{const plan=JSON.parse(source.slice(start,end));if(!plan||plan.schemaVersion!==1||!Array.isArray(plan.components)||!Array.isArray(plan.connections))return {text:source,rendered:false};return {text:(source.slice(0,at)+source.slice(end)).trim(),plan,rendered:true};}catch(_){return {text:source,rendered:false};}
+}
 function addMessage(role,text,error=false){
   const chat=$("chat"),welcome=chat.querySelector(".welcome-message");
   if(welcome)welcome.remove();
@@ -590,10 +599,12 @@ function addMessage(role,text,error=false){
   if(role==="assistant"){const img=document.createElement("img");img.src="static/thursday-icon.svg";img.alt="THURSDAY";avatar.append(img);}
   else avatar.textContent="YOU";
   const bubble=document.createElement("div");bubble.className="message-bubble";
-  const chartRendered=role==="assistant"&&!error?renderThursdayChart(bubble,String(text)):false;
-  const chartText=stripThursdayChartMarker(text);
+  const engineering=role==="assistant"&&!error?renderEngineeringPlanMarker(String(text)):{text:String(text),rendered:false};
+  const chartRendered=role==="assistant"&&!error?renderThursdayChart(bubble,engineering.text):false;
+  const chartText=stripThursdayChartMarker(engineering.text);
   const hasCode=!chartRendered&&role==="assistant"&&!error?renderCodeBlocks(bubble,chartText):false;
   if(!chartRendered&&!hasCode)bubble.textContent=chartText;
+  if(engineering.rendered){const open=document.createElement("button");open.type="button";open.className="code-lab-open";open.textContent="OPEN ENGINEERING DESIGN";open.addEventListener("click",()=>window.THURSDAY_HANDS?.showEngineeringPlan?.(engineering.plan));bubble.append(open);}
   row.append(avatar,bubble);chat.append(row);
   if(role==="assistant"&&!error){
     const tools=document.createElement("div");tools.className="message-tools";
