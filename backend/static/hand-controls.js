@@ -1106,7 +1106,8 @@ async function restoreProject(payload){
  selectPart(null);refreshPartCount();setCreateStatus("PROJECT LOADED FROM SUPABASE");
 }
 function installHotkeys(){addEventListener("keydown",e=>{if(e.key==="Escape"&&!panel.hidden)closePanel();});}
-build();installHotkeys();window.THURSDAY_HANDS={handleVoiceCommand,appendAssistantReply,open:openPanel,close:closePanel,showTab,stopCamera,stopVoice,saveProject,syncVoiceUi,showVisualSearchResults,getStudyContext};syncVoiceUi();
+function showEngineeringPlan(plan){openPanel();showTab("creator");window.THURSDAY_ENGINEERING_STUDIO?.renderPlan?.(plan);}
+build();installHotkeys();window.THURSDAY_HANDS={handleVoiceCommand,appendAssistantReply,open:openPanel,close:closePanel,showTab,stopCamera,stopVoice,saveProject,syncVoiceUi,showVisualSearchResults,getStudyContext,showEngineeringPlan};syncVoiceUi();
 // Try to start the microphone on page entry. Browsers that require a manual gesture keep a fallback button.
 // Voice starts only after the user activates the floating globe or microphone.
 window.addEventListener("thursday:unlocked",()=>loadWriting());
