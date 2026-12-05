@@ -789,7 +789,65 @@ function makePart(type){
  for(const x of [-1.28,1.28])for(const z of [-.86,.86]){const wheel=new T.Mesh(new T.CylinderGeometry(.42,.42,.24,32),tyre);wheel.rotation.x=Math.PI/2;wheel.position.set(x,.42,z);wheel.name="Tyre / wheel";g.add(wheel);const hub=new T.Mesh(new T.CylinderGeometry(.22,.22,.255,24),rim);hub.rotation.x=Math.PI/2;hub.position.set(x,.42,z);hub.name="Wheel hub";g.add(hub);}
  for(const z of [-.56,.56]){const head=new T.Mesh(new T.BoxGeometry(.12,.16,.25),lamp);head.position.set(1.98,.91,z);head.name="Headlight";g.add(head);}
  const label=createLabel(T,"CAR MODEL · CHASSIS / BODY / CABIN / WHEELS");label.position.set(0,2.02,0);label.scale.set(2.7,.42,1);g.add(label);g.userData.subparts=["Chassis","Body shell","Cabin","Windscreen","Rear window","Side windows","Tyres / wheels","Wheel hubs","Headlights","Bumpers"];
-}else if(type==="cube"||type==="sphere"||type==="cylinder"||type==="torus"||type==="cone"){let geo;if(type==="cube")geo=new T.BoxGeometry(.9,.9,.9);else if(type==="sphere")geo=new T.SphereGeometry(.52,32,24);else if(type==="cylinder")geo=new T.CylinderGeometry(.45,.45,.9,32);else if(type==="cone")geo=new T.ConeGeometry(.58,1.35,48,1,false);else geo=new T.TorusGeometry(.42,.13,16,48);const shape=new T.Mesh(geo,m.glow);shape.position.y=type==="cone"?.91:.72;g.add(shape);}
+}else if(type==="resistor"||type==="potentiometer"||type==="thermistor"){
+ const bodyMat=new T.MeshStandardMaterial({color:type==="resistor"?0xd4b17a:0x263b4c,metalness:.24,roughness:.55});
+ const body=new T.Mesh(new T.CylinderGeometry(.17,.17,.72,24),bodyMat);body.rotation.z=Math.PI/2;body.position.y=.48;g.add(body);
+ for(const x of [-.62,.62]){const lead=new T.Mesh(new T.CylinderGeometry(.025,.025,.48,8),m.metal);lead.rotation.z=Math.PI/2;lead.position.set(x,.48,0);g.add(lead);}
+ if(type==="resistor")for(let i=0;i<4;i++){const band=new T.Mesh(new T.CylinderGeometry(.176,.176,.065,24),new T.MeshBasicMaterial({color:[0x7b4022,0xd7a72d,0x292929,0xc96b2c][i]}));band.rotation.z=Math.PI/2;band.position.set(-.23+i*.15,.48,0);g.add(band);}
+ if(type==="potentiometer"){const shaft=new T.Mesh(new T.CylinderGeometry(.09,.09,.25,20),m.metal);shaft.position.set(0,.75,0);g.add(shaft);}
+}
+else if(type==="capacitor"||type==="electrolytic-capacitor"){
+ const cap=new T.Mesh(new T.CylinderGeometry(.27,.27,.68,32),new T.MeshStandardMaterial({color:0x315a9a,metalness:.38,roughness:.35}));cap.position.y=.65;g.add(cap);
+ const top=new T.Mesh(new T.CircleGeometry(.255,32),m.metal);top.rotation.x=-Math.PI/2;top.position.y=1.0;g.add(top);
+ for(const x of [-.12,.12]){const lead=new T.Mesh(new T.CylinderGeometry(.025,.025,.35,8),m.metal);lead.position.set(x,.18,0);g.add(lead);}
+}
+else if(type==="inductor"){
+ const core=new T.Mesh(new T.CylinderGeometry(.2,.2,.5,20),m.chip);core.position.y=.55;g.add(core);
+ for(let i=0;i<7;i++){const coil=new T.Mesh(new T.TorusGeometry(.23,.035,8,28),m.glow);coil.rotation.x=Math.PI/2;coil.position.y=.32+i*.075;g.add(coil);}
+ for(const x of [-.13,.13]){const lead=new T.Mesh(new T.CylinderGeometry(.02,.02,.3,8),m.metal);lead.position.set(x,.15,0);g.add(lead);}
+}
+else if(type==="diode"||type==="zener-diode"||type==="schottky-diode"){
+ const body=new T.Mesh(new T.CylinderGeometry(.13,.13,.64,20),new T.MeshStandardMaterial({color:0x202b37,metalness:.4,roughness:.4}));body.rotation.z=Math.PI/2;body.position.y=.48;g.add(body);
+ const band=new T.Mesh(new T.CylinderGeometry(.137,.137,.07,20),m.metal);band.rotation.z=Math.PI/2;band.position.set(.2,.48,0);g.add(band);
+ for(const x of [-.58,.58]){const lead=new T.Mesh(new T.CylinderGeometry(.022,.022,.4,8),m.metal);lead.rotation.z=Math.PI/2;lead.position.set(x,.48,0);g.add(lead);}
+}
+else if(type==="transistor"||type==="mosfet"||type==="voltage-regulator"||type==="op-amp"||type==="logic-ic"||type==="microcontroller"){
+ const chip=new T.Mesh(new T.BoxGeometry(type==="microcontroller"?1.05:.68,.32,.56),m.chip);chip.position.y=.58;g.add(chip);
+ const pinCount=type==="microcontroller"?7:3;
+ for(const side of [-1,1])for(let i=0;i<pinCount;i++){const pin=new T.Mesh(new T.CylinderGeometry(.022,.022,.32,8),m.metal);pin.position.set((i-(pinCount-1)/2)*.13,.23,side*.25);g.add(pin);}
+ if(type==="transistor"){const dome=new T.Mesh(new T.SphereGeometry(.25,24,16),m.chip);dome.scale.set(1,.8,.7);dome.position.y=.78;g.add(dome);}
+}
+else if(type==="arduino-uno"||type==="arduino-nano"||type==="arduino-mega"||type==="esp8266"||type==="raspberry-pi-pico"||type==="stm32-board"){
+ const dims=type==="arduino-mega"?[3.5,.12,1.75]:type==="arduino-uno"?[2.9,.12,1.55]:type==="arduino-nano"?[1.65,.1,.7]:type==="raspberry-pi-pico"?[2.05,.11,.95]:[2.25,.12,1.05];
+ box(dims[0],dims[1],dims[2],m.board,0,.3,0);box(type==="arduino-nano"?.48:.75,.16,.62,m.chip,0,.43,0);
+ const rows=type==="arduino-nano"?8:12;
+ for(const side of [-1,1])for(let i=0;i<rows;i++){const pin=new T.Mesh(new T.CylinderGeometry(.025,.025,.22,8),m.metal);pin.position.set((i-(rows-1)/2)*Math.min(.16,dims[0]/(rows+1)),.22,side*(dims[2]/2-.08));g.add(pin);}
+ const port=new T.Mesh(new T.BoxGeometry(.28,.2,.42),m.metal);port.position.set(-dims[0]/2+.2,.4,0);g.add(port);
+}
+else if(type==="lcd"||type==="tft-display"||type==="seven-segment"){
+ box(1.65,.14,1.05,m.board,0,.3,0);
+ const screen=new T.Mesh(new T.BoxGeometry(1.35,.035,.72),new T.MeshBasicMaterial({color:type==="seven-segment"?0x3a0909:0x062d38}));screen.position.y=.4;g.add(screen);
+ const edge=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(1.38,.04,.75)),m.glow);edge.position.y=.4;g.add(edge);
+ for(let i=0;i<6;i++){const pin=new T.Mesh(new T.CylinderGeometry(.02,.02,.24,8),m.metal);pin.position.set((i-2.5)*.18,.19,.5);g.add(pin);}
+}
+else if(type==="rgb-led"){
+ const lens=new T.Mesh(new T.SphereGeometry(.25,24,18),new T.MeshStandardMaterial({color:0x72cfff,emissive:0x318fff,emissiveIntensity:1.1,transparent:true,opacity:.9}));lens.scale.y=1.2;lens.position.y=.65;g.add(lens);
+ for(let i=0;i<4;i++){const pin=new T.Mesh(new T.CylinderGeometry(.02,.02,.34,8),m.metal);pin.position.set((i-1.5)*.13,.17,0);g.add(pin);}
+}
+else if(type==="dc-motor"||type==="stepper-motor"){
+ const motor=new T.Mesh(new T.CylinderGeometry(.34,.34,.9,32),m.chip);motor.rotation.z=Math.PI/2;motor.position.set(0,.62,0);g.add(motor);
+ const shaft=new T.Mesh(new T.CylinderGeometry(.07,.07,.55,16),m.metal);shaft.rotation.z=Math.PI/2;shaft.position.set(.68,.62,0);g.add(shaft);
+ if(type==="stepper-motor"){const face=new T.Mesh(new T.BoxGeometry(.75,.7,.12),m.board);face.position.set(.45,.62,0);g.add(face);}
+}
+else if(type==="relay"){
+ box(.85,.48,.72,m.chip,0,.55,0);for(let i=0;i<5;i++){const pin=new T.Mesh(new T.CylinderGeometry(.025,.025,.3,8),m.metal);pin.position.set((i-2)*.15,.16,.28);g.add(pin);}
+}
+else if(type==="gps-module"||type==="bluetooth-module"||type==="wifi-module"||type==="lora-module"||type==="can-module"||type==="sd-module"||type==="rtc-module"){
+ box(1.2,.12,.8,m.board,0,.3,0);box(.48,.15,.42,m.chip,0,.42,0);
+ const antenna=new T.Mesh(new T.BoxGeometry(.78,.025,.12),m.metal);antenna.position.set(.12,.42,-.29);g.add(antenna);
+ for(let i=0;i<6;i++){const pin=new T.Mesh(new T.CylinderGeometry(.02,.02,.2,8),m.metal);pin.position.set((i-2.5)*.16,.2,.37);g.add(pin);}
+}
+else if(type==="cube"||type==="sphere"||type==="cylinder"||type==="torus"||type==="cone"){let geo;if(type==="cube")geo=new T.BoxGeometry(.9,.9,.9);else if(type==="sphere")geo=new T.SphereGeometry(.52,32,24);else if(type==="cylinder")geo=new T.CylinderGeometry(.45,.45,.9,32);else if(type==="cone")geo=new T.ConeGeometry(.58,1.35,48,1,false);else geo=new T.TorusGeometry(.42,.13,16,48);const shape=new T.Mesh(geo,m.glow);shape.position.y=type==="cone"?.91:.72;g.add(shape);}
  else {box(1.2,.12,1,m.board,0,.27,0);box(.5,.2,.5,m.chip,0,.42,0);}
  const catalogEntry=COMPONENT_CATALOG.find(item=>item[0]===type);const partLabel=catalogEntry?.[1]||(type==="mcu"?"MICROCONTROLLER":type==="oled"?"OLED DISPLAY":String(type).replace(/-/g," ").toUpperCase());const label=createLabel(T,partLabel,g);label.position.set(0,1.25,0);g.add(label);
  g.userData.kind=type;g.userData.id="part-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
