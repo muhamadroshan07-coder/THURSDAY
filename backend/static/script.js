@@ -294,6 +294,41 @@ function parseMediaCommand(input){
   const target=spotify?"spotify":youtube?"youtube":playlistIntent?"spotify":null,name=target==="spotify"?"Spotify":"YouTube";
   if(/(?:connect|link|pair)\s+spotify/i.test(text))return {kind:"spotify-connect",message:"Use the Connect Spotify button below to securely link your account, Boss."};
   if(/(?:disconnect|unlink)\s+spotify/i.test(text))return {kind:"spotify-disconnect",message:"Disconnecting Spotify from THURSDAY, Boss."};
+  const openWebsiteMatch=text.match(/^(?:hey\s+)?(?:thursday[, ]*)?(?:please\s+)?(?:open|launch|visit|go to|navigate to)\s+(?:(?:the|a)\s+)?(?:website\s+)?(.+?)(?:\s+in (?:a )?new tab)?[.!?]*$/i);
+  if(openWebsiteMatch){
+    const rawTarget=String(openWebsiteMatch[1]||"").trim().replace(/[.!?]+$/,"");
+    const aliasKey=rawTarget.toLowerCase().trim();
+    const target=rawTarget.replace(/^https?:\/\//i,"").replace(/^www\./i,"").replace(/\s+/g,"");
+    const aliases={
+      youtube:"https://www.youtube.com/", "youtube.com":"https://www.youtube.com/",
+      "you tube":"https://www.youtube.com/", spotify:"https://open.spotify.com/",
+      google:"https://www.google.com/", "google.com":"https://www.google.com/",
+      gmail:"https://mail.google.com/", "gmail.com":"https://mail.google.com/",
+      drive:"https://drive.google.com/", "google drive":"https://drive.google.com/",
+      classroom:"https://classroom.google.com/", "google classroom":"https://classroom.google.com/",
+      github:"https://github.com/", "github.com":"https://github.com/",
+      chatgpt:"https://chatgpt.com/", "chatgpt.com":"https://chatgpt.com/",
+      wikipedia:"https://www.wikipedia.org/", "wikipedia.org":"https://www.wikipedia.org/",
+      "stack overflow":"https://stackoverflow.com/", "stackoverflow.com":"https://stackoverflow.com/",
+      mdn:"https://developer.mozilla.org/", "developer.mozilla.org":"https://developer.mozilla.org/"
+    };
+    let url=aliases[aliasKey]||"";
+    if(!url){
+      const candidate=/^https?:\/\//i.test(rawTarget)?rawTarget:"https://"+target;
+      try{
+        const parsed=new URL(candidate);
+        const host=parsed.hostname.toLowerCase();
+        const isIp=/^(?:\d{1,3}\.){3}\d{1,3}$/.test(host)||host.includes(":");
+        const privateHost=/^(localhost|127\.|0\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/.test(host);
+        if((parsed.protocol==="https:"||parsed.protocol==="http:")&&!parsed.username&&!parsed.password
+          &&!isIp&&!privateHost&&host.includes(".")){
+          parsed.hash="";url=parsed.href;
+        }
+      }catch(_){}
+    }
+    if(url)return {kind:"website-open",url,message:"Opening "+rawTarget+" in a new browser tab."};
+    return {kind:"need-target",message:"I couldn't recognise that website address. Say a site name such as Google, YouTube or GitHub, or give me a public domain such as example.com."};
+  }
   const pauseIntent=/(?:pause|stop|hold|mute|நிறுத்து|நிப்பாட்டு|பாஸ்)/i.test(text),resumeIntent=/(?:resume|unpause|continue|start music|play music|play it|தொடங்கு|மீண்டும் ப்ளே|ப்ளே பண்ணு)/i.test(text),nextIntent=/(?:next song|next track|skip|அடுத்த பாட்டு|அடுத்த பாடல்)/i.test(text),previousIntent=/(?:previous song|previous track|go back|முந்தைய பாட்டு)/i.test(text);
   if((pauseIntent||resumeIntent||nextIntent||previousIntent)&&/(?:music|song|audio|spotify|youtube|you tube|பாட்டு|பாடல்|ப்ளே)/i.test(text)){if(!target)return {kind:"need-target",message:"Which one should I control, Boss — Spotify or YouTube?"};return {kind:target==="spotify"?"spotify-control":"control",target,action:pauseIntent?"pause":nextIntent?"next":previousIntent?"previous":"play",message:"One moment, Boss."};}
   const videoMatch=text.match(/^(?:hey\s+)?(?:thursday[, ]*)?(?:please\s+)?(?:find|search for|play|watch|open|show me|select|choose)\s+(?:(?:a|the|me a)\s+)?(?:video|videos)\s+(?:about|on|for|of)\s+(.+?)(?:\s+(?:on|in)\s+youtube)?[.!?]*$/i)
@@ -357,6 +392,15 @@ async function handleMediaCommand(input){
   }
   if(action.kind==="spotify-disconnect"){
     clearSpotifySession();updateReply("Spotify is disconnected from THURSDAY, Boss.");return true;
+  }
+  if(action.kind==="website-open"){
+    const link=document.createElement("a");link.className="thursday-open-website";link.href=action.url;
+    link.target="_blank";link.rel="noopener noreferrer";link.textContent="↗ OPEN WEBSITE";
+    row.querySelector(".message-bubble")?.appendChild(link);
+    const opened=requestExtensionOpen(action.url);
+    if(!opened){try{window.open(action.url,"_blank","noopener,noreferrer");}catch(_){}}
+    updateReply(opened?"Sent "+new URL(action.url).hostname+" to the THURSDAY browser helper.":"Website link is ready. Click OPEN WEBSITE if the browser blocks automatic tabs.");
+    return true;
   }
   if(action.kind==="open"){
     const link=document.createElement("a");
