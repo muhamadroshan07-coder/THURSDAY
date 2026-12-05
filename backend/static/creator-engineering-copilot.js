@@ -52,6 +52,16 @@ const css=[
 '#thursdayCreatorCopilot .cc-fitment label{display:grid;gap:4px;color:#9fc5d2;font:700 8px "Space Grotesk",sans-serif;letter-spacing:.3px;min-width:0}',
 '#thursdayCreatorCopilot .cc-fitment input[type=number],#thursdayCreatorCopilot .cc-fitment input[type=text],#thursdayCreatorCopilot .cc-fitment select{width:100%;min-width:0;box-sizing:border-box;border:1px solid rgba(112,195,220,.23);border-radius:7px;padding:8px;background:rgba(0,7,15,.88);color:#e7faff;font:10px "DM Sans",sans-serif}',
 '#thursdayCreatorCopilot .cc-fit-subtitle{margin-top:10px;color:#72d8f1;font:700 8px "Space Grotesk",sans-serif;letter-spacing:1px}',
+'#thursdayCreatorCopilot .cc-solver{margin-top:10px;padding:10px;border:1px solid rgba(73,198,229,.3);border-radius:10px;background:linear-gradient(140deg,rgba(5,31,47,.82),rgba(2,11,22,.92))}',
+'#thursdayCreatorCopilot .cc-solver h4{margin:0 0 7px;color:#8fe8fa;font:700 10px "Space Grotesk",sans-serif;letter-spacing:1px}',
+'#thursdayCreatorCopilot .cc-solver-intro{margin:0 0 9px;color:#b9d6e0;font:10px/1.6 "DM Sans",sans-serif}',
+'#thursdayCreatorCopilot .cc-solver-diagnosis{margin:7px 0;padding:8px;border-left:2px solid rgba(255,177,95,.72);background:rgba(56,33,14,.22);color:#d7e9ef;font:10px/1.6 "DM Sans",sans-serif}',
+'#thursdayCreatorCopilot .cc-solver-option{margin:8px 0;padding:9px;border:1px solid rgba(112,195,220,.2);border-radius:8px;background:rgba(0,8,17,.68)}',
+'#thursdayCreatorCopilot .cc-solver-option h5{margin:0 0 5px;color:#e2faff;font:700 9px "Space Grotesk",sans-serif;letter-spacing:.5px}',
+'#thursdayCreatorCopilot .cc-solver-option p{margin:3px 0 8px;color:#a9c5d0;font:9px/1.55 "DM Sans",sans-serif}',
+'#thursdayCreatorCopilot .cc-solver-actions{display:flex;gap:6px;flex-wrap:wrap}',
+'#thursdayCreatorCopilot .cc-solver-actions button{font-size:8px;padding:8px 9px}',
+'#thursdayCreatorCopilot .cc-solver-note{color:#8faeba;font:9px/1.5 "DM Sans",sans-serif;margin-top:8px}',
 '#thursdayCreatorCopilot .cc-fit-status-guide{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:9px 0}',
 '#thursdayCreatorCopilot .cc-fit-status-card{border:1px solid rgba(125,159,180,.22);border-radius:8px;padding:8px;background:rgba(0,8,17,.68)}',
 '#thursdayCreatorCopilot .cc-fit-status-card b{display:block;font:700 9px "Space Grotesk",sans-serif;letter-spacing:.7px;margin-bottom:4px}',
@@ -111,7 +121,8 @@ function buildMarkup(){
  '<label>Component X-axis spacing<input id="ccFitObjectAxisX" type="number" min="0.001" max="10000" step="0.1" placeholder="Centre spacing"></label><label>Host X-axis spacing<input id="ccFitTargetAxisX" type="number" min="0.001" max="10000" step="0.1" placeholder="Centre spacing"></label><label>Component Y-axis spacing<input id="ccFitObjectAxisY" type="number" min="0.001" max="10000" step="0.1" placeholder="Centre spacing"></label><label>Host Y-axis spacing<input id="ccFitTargetAxisY" type="number" min="0.001" max="10000" step="0.1" placeholder="Centre spacing"></label><label>Allowed spacing difference<input id="ccFitPatternTolerance" type="number" min="0" max="10000" step="0.1" placeholder="Tolerance"></label></div>' +
  '<p class="cc-help">The optional pattern check compares two X/Y centre-to-centre spacings. It is a simple geometry check only; it does not validate connector type, pinout, voltage, polarity, threads, fasteners, material strength or load ratings.</p>' +
  '<div class="cc-actions"><button type="button" class="cc-primary" id="ccRunPhysicalFitment">RUN OBJECT FITMENT CHECK</button><button type="button" id="ccClearPhysicalFitment">CLEAR MEASUREMENTS</button></div>' +
- '<div class="cc-fit-result" id="ccPhysicalFitmentResult" aria-live="polite">No object fitment check has been run.</div></details>' +
+ '<div class="cc-fit-result" id="ccPhysicalFitmentResult" aria-live="polite">No object fitment check has been run.</div>' +
+ '<div id="ccProblemSolver" aria-live="polite"></div></details>' +
  '<div class="cc-label">03 / COMPLETE SCENE INVENTORY</div><div class="cc-inventory" id="ccInventory"><span class="cc-help">No parts in the workbench yet.</span></div>' +
  '<div class="cc-actions"><button type="button" id="ccArrange">ARRANGE VEHICLE CONCEPT</button><button type="button" id="ccHologram">TOGGLE HOLOGRAM VIEW</button></div><p class="cc-help">Arrangement is an optional visual layout only, not a measured physical-fit calculation.</p></section>' +
  '<section class="cc-card cc-review"><div class="cc-review-head"><span class="cc-label">04 / ENGINEERING REVIEW</span><span class="cc-status" id="ccStatus">AWAITING YOUR IDEA</span></div>' +
@@ -166,12 +177,14 @@ function fitmentLine(parent,label,value,kind=""){
 function runPhysicalFitment(){
  const host=document.getElementById("ccPhysicalFitmentResult");if(!host)return;
  host.replaceChildren();
+ const solverHost=document.getElementById("ccProblemSolver");if(solverHost)solverHost.replaceChildren();
  let inventory=[];try{inventory=api().getSceneInventory?.()||[];}catch(_){}
  const component=inventory.find(item=>item.id===document.getElementById("ccFitComponent")?.value);
  const target=inventory.find(item=>item.id===document.getElementById("ccFitTarget")?.value);
  if(!component||!target||component.id===target.id){
   renderFitmentStatus(host,"INSUFFICIENT DATA","Select two different objects from the current Creator scene before running the check.","warn");
   fitmentLine(host,"RESULT","Choose a component and a different host / target object.","warn");
+  renderSolverMissing(solverHost,"THURSDAY cannot calculate a fitment solution until both objects are selected.",["Select a component / object to place.","Select a different host / target object or available space."]);
   return;
  }
  const fields=[
@@ -184,6 +197,7 @@ function runPhysicalFitment(){
  if(errors.length){
   renderFitmentStatus(host,"INSUFFICIENT DATA","More measurements are required or incomplete. Enter the component and host dimensions, plus the required clearance.","warn");
   const list=document.createElement("ul");errors.forEach(error=>list.append(el("li","",error)));host.append(list);
+  renderSolverMissing(solverHost,"These exact inputs are missing or invalid. Supply source dimensions to unlock diagnosis and corrective calculations.",errors);
   return;
  }
  const m=Object.fromEntries(Object.entries(measurements).map(([id,item])=>[id,item.value]));
@@ -258,12 +272,181 @@ function runPhysicalFitment(){
   "Detailed CAD collision, irregular shapes, alignment offsets, connector and pin compatibility, electrical ratings, fluid ports, threads, fasteners, material strength, thermal limits, vibration, loads and service access are not validated."
  ];
  const notes=document.createElement("ul");caveats.forEach(note=>notes.append(el("li","",note)));host.append(notes);
+ if(solverHost){
+  renderEngineeringProblemSolver(solverHost,{
+   checks,patternStatus,
+   pattern:patternPass===false?[patternRead[0].value,patternRead[1].value,patternRead[2].value,patternRead[3].value]:null,
+   rotate,
+   clearance,
+   dimensions:{
+    length:rotate?m.ccFitComponentWidth:m.ccFitComponentLength,
+    width:rotate?m.ccFitComponentLength:m.ccFitComponentWidth,
+    height:m.ccFitComponentHeight,
+    hostLength:m.ccFitHostLength,hostWidth:m.ccFitHostWidth,hostHeight:m.ccFitHostHeight,
+    patternX:patternPass===false?[patternRead[0].value,patternRead[1].value]:null,
+    patternY:patternPass===false?[patternRead[2].value,patternRead[3].value]:null
+   }
+  });
+ }
+}
+function renderSolverMissing(host,title,details){
+ if(!host)return;
+ host.replaceChildren();
+ const box=el("section","cc-solver");
+ box.append(el("h4","","ENGINEERING PROBLEM SOLVER / INPUT DIAGNOSIS"));
+ box.append(el("p","cc-solver-intro",title));
+ if(Array.isArray(details)&&details.length){
+  const list=document.createElement("ul");
+  details.forEach(item=>list.append(el("li","",item)));
+  box.append(list);
+ }
+ box.append(el("p","cc-solver-note","The solver will calculate alternatives only after these source measurements or object selections are supplied. It will not guess real-world dimensions."));
+ const retry=el("button","","RECHECK AFTER ENTERING THE MISSING DATA");
+ retry.type="button";retry.addEventListener("click",runPhysicalFitment);
+ const actions=el("div","cc-solver-actions");actions.append(retry);box.append(actions);
+ host.append(box);
+}
+function toDisplayedUnit(mm){
+ const factor=fitmentUnitFactor();return Number((mm/factor).toFixed(3));
+}
+function setFitmentMeasurement(id,mm){
+ const input=document.getElementById(id);if(input)input.value=String(toDisplayedUnit(mm));
+}
+function makeEnvelopeConcept(name,componentDims,hostDims,description){
+ const max=Math.max(...componentDims,...hostDims,1),scale=3.15/max;
+ const h=hostDims.map(v=>Math.max(.12,v*scale)),p=componentDims.map(v=>Math.max(.08,v*scale));
+ const bar=.055,primitives=[];
+ const add=(label,size,position,color)=>primitives.push({shape:"box",name:label,size,position,rotation:[0,0,0],color});
+ const hx=h[0]/2,hy=h[1]/2,hz=h[2]/2;
+ for(const y of [-hy,hy])for(const z of [-hz,hz])add("Host X rail",[h[0],bar,bar],[0,y,z],"42c9ed");
+ for(const x of [-hx,hx])for(const z of [-hz,hz])add("Host Y rail",[bar,h[1],bar],[x,0,z],"42c9ed");
+ for(const x of [-hx,hx])for(const y of [-hy,hy])add("Host Z rail",[bar,bar,h[2]],[x,y,0],"42c9ed");
+ add("Component envelope",p,[0,0,0],"ffad62");
+ return {name,description:description+" Cyan frame = proposed host envelope; amber block = component bounding envelope. This is a visual concept only, not a CAD fitment validation.",primitives};
+}
+function makeAdapterConcept(xSpacing,ySpacing){
+ const max=Math.max(xSpacing,ySpacing,1),scale=2.5/max,x=Math.max(.3,xSpacing*scale),z=Math.max(.3,ySpacing*scale);
+ const plateX=Math.min(3.3,x+1),plateZ=Math.min(3.3,z+1),px=Math.min(x/2,plateX/2-.12),pz=Math.min(z/2,plateZ/2-.12);
+ const primitives=[
+  {shape:"box",name:"Interface adapter concept plate",size:[plateX,.12,plateZ],position:[0,0,0],rotation:[0,0,0],color:"42c9ed"}
+ ];
+ for(const a of [-1,1])for(const b of [-1,1])primitives.push({
+  shape:"box",name:"Interface reference pad",size:[.14,.08,.14],position:[a*px,.1,b*pz],rotation:[0,0,0],color:"ffad62"
+ });
+ return {name:"Universal interface adapter concept",description:"A conceptual bridge showing the target X/Y interface pattern. Pad markers are not drilled holes or specified fasteners; real connector, structural, material and load data are still required.",primitives};
+}
+function solverOption(host,{id,title,description,apply,model}){
+ const card=el("div","cc-solver-option");card.append(el("h5","",title),el("p","",description));
+ const actions=el("div","cc-solver-actions");
+ if(typeof apply==="function"){
+  const button=el("button","","USE PROPOSED MEASUREMENTS & RECHECK");button.type="button";button.id="ccSolver"+id+"Apply";
+  button.addEventListener("click",()=>{apply();runPhysicalFitment();});
+  actions.append(button);
+ }
+ if(model){
+  const button=el("button","","ADD 3D CONCEPT TO SCENE");button.type="button";button.id="ccSolver"+id+"Add";
+  button.addEventListener("click",async()=>{
+   button.disabled=true;button.textContent="CREATING USER-APPROVED CONCEPT…";
+   try{
+    const part=await api().addGeneratedModel(model);
+    if(!part)throw new Error("Creator did not add the concept model.");
+    button.textContent="CONCEPT ADDED";refreshInventory();
+   }catch(error){button.disabled=false;button.textContent="ADD 3D CONCEPT TO SCENE";card.append(el("p","cc-solver-note",error.message||"Could not create the concept model."));}
+  });
+  actions.append(button);
+ }
+ if(actions.children.length)card.append(actions);
+ host.append(card);
+}
+function renderEngineeringProblemSolver(host,report){
+ if(!host)return;
+ host.replaceChildren();
+ const box=el("section","cc-solver");
+ box.append(el("h4","","ENGINEERING PROBLEM SOLVER / DIAGNOSIS"));
+ const failures=report.checks.filter(item=>!item.pass);
+ const patternFailed=report.patternStatus==="PATTERN SPACING MISMATCH";
+ const patternIncomplete=report.patternStatus==="INSUFFICIENT DATA";
+ const intro=failures.length||patternFailed?
+  "THURSDAY found measurable conflicts. The calculations below identify the minimum envelope changes and available conceptual alternatives.":
+  patternIncomplete?"The main object envelope passes, but the optional interface pattern is incomplete.":
+  "No dimensional conflict was found in the supplied measurements. The result remains limited to the checks listed here.";
+ box.append(el("p","cc-solver-intro",intro));
+ if(failures.length){
+  const diagnosis=el("div","cc-solver-diagnosis");
+  diagnosis.append(el("b","","DIMENSIONAL DIAGNOSIS"));
+  const list=document.createElement("ul");
+  failures.forEach(item=>{
+   const shortfall=Math.max(0,item.required-item.host);
+   list.append(el("li","",item.name+": component "+item.component.toFixed(1)+" mm, required envelope "+item.required.toFixed(1)+" mm, available host "+item.host.toFixed(1)+" mm. Host is short by "+shortfall.toFixed(1)+" mm."));
+  });
+  diagnosis.append(list);box.append(diagnosis);
+ }
+ if(patternFailed){
+  const xDiff=Math.abs(report.pattern[0]-report.pattern[1]),yDiff=Math.abs(report.pattern[2]-report.pattern[3]);
+  box.append(el("div","cc-solver-diagnosis","INTERFACE DIAGNOSIS · X spacing differs by "+xDiff.toFixed(1)+" mm; Y spacing differs by "+yDiff.toFixed(1)+" mm."));
+ }
+ let options=0;
+ const d=report.dimensions,clearance=report.clearance,nextOrientation=!report.rotate;
+ const rotateChecks=[
+  {component:d.width,host:d.hostLength},
+  {component:d.length,host:d.hostWidth},
+  {component:d.height,host:d.hostHeight}
+ ].map(item=>({pass:(item.host-item.component)/2>=clearance}));
+ if(failures.length&&rotateChecks.every(item=>item.pass)){
+  const rotatedDims=[d.width,d.length,d.height];
+  solverOption(box,{
+   id:"Rotate",title:"ALTERNATIVE 1 · ROTATE THE COMPONENT 90°",
+   description:"The swapped length/width orientation meets the entered host envelope and requested per-side clearance. This is a dimensional alternative only; confirm orientation, connections and service access separately.",
+   apply:()=>{const select=document.getElementById("ccFitOrientation");if(select)select.value=nextOrientation?"rotate90":"normal";},
+   model:makeEnvelopeConcept("90-degree rotated envelope concept",rotatedDims,[d.hostLength,d.hostWidth,d.hostHeight],"Illustrates the component in the alternative in-plane orientation.")
+  });options++;
+ }
+ if(failures.length){
+  const hostDims=[Math.max(d.hostLength,d.length+2*clearance),Math.max(d.hostWidth,d.width+2*clearance),Math.max(d.hostHeight,d.height+2*clearance)];
+  const hostChanged=hostDims.some((v,i)=>v>[d.hostLength,d.hostWidth,d.hostHeight][i]+.001);
+  if(hostChanged){
+   const increments=hostDims.map((v,i)=>Math.max(0,v-[d.hostLength,d.hostWidth,d.hostHeight][i]));
+   solverOption(box,{
+    id:"Host",title:"ALTERNATIVE · INCREASE THE AVAILABLE HOST ENVELOPE",
+    description:"Minimum proposed usable host envelope: "+hostDims.map(v=>v.toFixed(1)).join(" × ")+" mm. Increase needed by X/Y/Z: "+increments.map(v=>v.toFixed(1)).join(" / ")+" mm. This is a design-space change, not an instruction to modify a real structure.",
+    apply:()=>{setFitmentMeasurement("ccFitHostLength",hostDims[0]);setFitmentMeasurement("ccFitHostWidth",hostDims[1]);setFitmentMeasurement("ccFitHostHeight",hostDims[2]);},
+    model:makeEnvelopeConcept("Expanded host envelope concept",[d.length,d.width,d.height],hostDims,"Illustrates the minimum rectangular host envelope calculated to include the component and clearance.")
+   });options++;
+  }
+  const maxComponent=[d.hostLength-2*clearance,d.hostWidth-2*clearance,d.hostHeight-2*clearance];
+  const resized=[Math.min(d.length,maxComponent[0]),Math.min(d.width,maxComponent[1]),Math.min(d.height,maxComponent[2])];
+  if(maxComponent.every(v=>v>0)&&resized.some((v,i)=>v<[d.length,d.width,d.height][i]-.001)){
+   solverOption(box,{
+    id:"Component",title:"ALTERNATIVE · REDESIGN THE COMPONENT ENVELOPE",
+    description:"Maximum rectangular component envelope for the current host and clearance: "+maxComponent.map(v=>v.toFixed(1)).join(" × ")+" mm. Proposed envelope: "+resized.map(v=>v.toFixed(1)).join(" × ")+" mm. This is a concept redesign constraint, not a suggestion to cut, grind or alter a real component.",
+    apply:()=>{setFitmentMeasurement("ccFitComponentLength",report.rotate?resized[1]:resized[0]);setFitmentMeasurement("ccFitComponentWidth",report.rotate?resized[0]:resized[1]);setFitmentMeasurement("ccFitComponentHeight",resized[2]);},
+    model:makeEnvelopeConcept("Reduced component envelope concept",resized,[d.hostLength,d.hostWidth,d.hostHeight],"Illustrates a proposed smaller bounding envelope inside the existing host space.")
+   });options++;
+  }
+ }
+ if(patternFailed){
+  const x=d.patternX,y=d.patternY;
+  solverOption(box,{
+   id:"Adapter",title:"ALTERNATIVE · EXPLORE AN INTERFACE ADAPTER CONCEPT",
+   description:"A visual bridge can illustrate how two different X/Y spacing patterns might be represented. The current spacing mismatch is not corrected by this model; detailed connector, hole, fastener, material and load specifications are still needed.",
+   model:makeAdapterConcept(x[1],y[1])
+  });options++;
+ }
+ if(!options){
+  const message=patternIncomplete?"Complete all five interface-pattern fields or clear them to skip that optional check. No adapter geometry can be justified from incomplete spacing data.":
+   failures.length?"No alternative orientation or positive component envelope can meet the current measurements. Revisit the design constraints or provide more accurate dimensions.":
+   "No corrective alternative is needed for the checks completed.";
+  box.append(el("p","cc-solver-note",message));
+ }
+ box.append(el("p","cc-solver-note","All proposed measurement changes affect this fitment calculation only. They do not resize, move, modify or certify the original Creator object. Generated concepts are separate visual references and require your explicit approval before insertion."));
+ host.append(box);
 }
 function clearPhysicalFitment(){
  document.querySelectorAll("#ccPhysicalFitment input").forEach(input=>input.value="");
  const orientation=document.getElementById("ccFitOrientation");if(orientation)orientation.value="normal";
  const units=document.getElementById("ccFitUnits");if(units)units.value="mm";
  const result=document.getElementById("ccPhysicalFitmentResult");if(result)result.textContent="Measurements cleared. No object fitment check has been run.";
+ const solver=document.getElementById("ccProblemSolver");if(solver)solver.replaceChildren();
 }
 function makePrompt(mode,ctx){
  return [

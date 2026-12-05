@@ -221,17 +221,52 @@ let browser;
  await page.locator("#ccFitPatternTolerance").fill("2");
  await page.locator("#ccRunPhysicalFitment").click();
  assert.ok((await page.locator("#ccPhysicalFitmentResult").innerText()).includes("FAIL — INTERFACE PATTERN SPACING MISMATCH"),"Mismatched generic interface spacing must fail");
+ assert.ok((await page.locator("#ccProblemSolver").innerText()).includes("INTERFACE DIAGNOSIS"),"Problem Solver should diagnose the interface pattern mismatch");
+ assert.ok(await page.locator("#ccSolverAdapterAdd").isVisible(),"Problem Solver should generate an optional adapter concept");
+ await page.locator("#ccSolverAdapterAdd").click();
+ await page.waitForFunction(()=>window.THURSDAY_HANDS.getSceneInventory().some(item=>item.type==="generated-assembly"),{timeout:10000});
+
  await page.locator("#ccFitObjectAxisX").fill("");await page.locator("#ccFitTargetAxisX").fill("");
  await page.locator("#ccFitObjectAxisY").fill("");await page.locator("#ccFitTargetAxisY").fill("");
  await page.locator("#ccFitPatternTolerance").fill("");
+ // A 90-degree alternative should pass when the original orientation fails.
+ await page.locator("#ccFitComponentLength").fill("700");
+ await page.locator("#ccFitComponentWidth").fill("800");
+ await page.locator("#ccFitHostLength").fill("900");
+ await page.locator("#ccFitHostWidth").fill("750");
+ await page.locator("#ccFitOrientation").selectOption("normal");
+ await page.locator("#ccRunPhysicalFitment").click();
+ assert.ok(await page.locator("#ccSolverRotateApply").isVisible(),"Problem Solver should find a viable 90-degree orientation");
+ await page.locator("#ccSolverRotateApply").click();
+ assert.equal(await page.locator("#ccFitOrientation").inputValue(),"rotate90","Selecting the rotation alternative should update only the analysis orientation");
+ assert.ok((await page.locator("#ccPhysicalFitmentResult").innerText()).includes("PRELIMINARY PASS — ENVELOPE ONLY"),"The rechecked 90-degree orientation should pass the supplied envelope data");
+ // Now test exact host expansion and component envelope redesign calculations.
+ await page.locator("#ccFitOrientation").selectOption("normal");
  await page.locator("#ccFitComponentLength").fill("1100");
+ await page.locator("#ccFitComponentWidth").fill("650");
+ await page.locator("#ccFitHostLength").fill("900");
+ await page.locator("#ccFitHostWidth").fill("850");
+ await page.locator("#ccFitHostHeight").fill("800");
  await page.locator("#ccRunPhysicalFitment").click();
  assert.ok((await page.locator("#ccPhysicalFitmentResult").innerText()).includes("FAIL — OBJECT ENVELOPE INTERFERENCE"),"An object larger than its host space must fail");
  assert.ok((await page.locator("#ccPhysicalFitmentResult").innerText()).includes("Dimensional interference or spacing mismatch."),"A FAIL result should show the plain-language explanation");
+ assert.ok((await page.locator("#ccProblemSolver").innerText()).includes("Host is short by 250.0 mm"),"Problem Solver should quantify the exact dimensional shortfall");
+ assert.ok(await page.locator("#ccSolverHostApply").isVisible(),"Problem Solver should propose a minimum enlarged host envelope");
+ await page.locator("#ccSolverHostApply").click();
+ assert.ok((await page.locator("#ccPhysicalFitmentResult").innerText()).includes("PRELIMINARY PASS — ENVELOPE ONLY"),"Applying the proposed host envelope should rerun the dimensional check and show its new measured result");
+ // Restore the original host limits and verify the alternative component-envelope redesign.
+ await page.locator("#ccFitHostLength").fill("900");
+ await page.locator("#ccFitComponentLength").fill("1100");
+ await page.locator("#ccRunPhysicalFitment").click();
+ assert.ok(await page.locator("#ccSolverComponentApply").isVisible(),"Problem Solver should calculate a smaller envelope that can meet the existing host limits");
+ await page.locator("#ccSolverComponentApply").click();
+ assert.ok((await page.locator("#ccPhysicalFitmentResult").innerText()).includes("PRELIMINARY PASS — ENVELOPE ONLY"),"Applying the proposed component envelope should re-run and pass the entered envelope constraints");
+
  await page.locator("#ccFitComponentLength").fill("");
  await page.locator("#ccRunPhysicalFitment").click();
  assert.ok((await page.locator("#ccPhysicalFitmentResult").innerText()).includes("INSUFFICIENT DATA"),"Missing dimensions must never be treated as a pass");
  assert.ok((await page.locator("#ccPhysicalFitmentResult").innerText()).includes("More measurements are required or incomplete."),"An INSUFFICIENT DATA result should explain what is needed");
+ assert.ok((await page.locator("#ccProblemSolver").innerText()).includes("These exact inputs are missing or invalid"),"Problem Solver should list missing inputs instead of guessing values");
  // Also verify non-engine object categories are selectable: battery into robot-arm host-space test fixture.
  await page.evaluate(async()=>{await window.THURSDAY_HANDS.addPart("battery");await window.THURSDAY_HANDS.addPart("robot-arm");});
  await page.locator("#ccRefreshInventory").click();
