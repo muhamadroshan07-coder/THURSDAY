@@ -58,10 +58,11 @@ function makeTriangleGlb(){
 let browser;
 (async()=>{
  browser=await chromium.launch({headless:true,args:["--no-sandbox","--enable-webgl","--use-gl=swiftshader","--use-angle=swiftshader","--ignore-gpu-blocklist","--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"]});
- const page=await browser.newPage({viewport:{width:1512,height:1000}}),errors=[];
+ const page=await browser.newPage({viewport:{width:1512,height:1000}}),errors=[],consoleErrors=[];
  page.on("pageerror",e=>errors.push({message:e.message,stack:e.stack||""}));
+ page.on("console",m=>{if(m.type()==="error")consoleErrors.push(m.text());});
  await page.addInitScript(()=>{localStorage.setItem("thursday.ai.provider-preference.v1","groq");window.__thursdayRuntimeErrors=[];window.addEventListener("error",e=>{if(e.target===window&&(e instanceof ErrorEvent||e.error||e.message))window.__thursdayRuntimeErrors.push({message:e.message,filename:e.filename,line:e.lineno,stack:e.error?.stack||""});},true);window.addEventListener("unhandledrejection",e=>window.__thursdayRuntimeErrors.push({message:e.reason?.message||String(e.reason)}));});
- const stub=["window.supabase={createClient:()=>({","auth:{getSession:async()=>({data:{session:{access_token:'test',user:{id:'test-user'}}},error:null}),signInAnonymously:async()=>({data:{session:{access_token:'test',user:{id:'test-user'}}},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},","functions:{invoke:async(_name,options={})=>({data:options.body?.action==='status'?{ok:true,providers:{openrouter:{configured:true,model:'test-model'}}}:options.body?.action==='chat'?{ok:true,reply:'THURSDAY test response',provider:'openrouter',model:'test-model'}:{ok:true,sessions:[],messages:[]},error:null})},","from:()=>{const result={data:[],error:null};let chain;chain=new Proxy({},{get(_t,p){if(p==='then')return(resolve,reject)=>Promise.resolve(result).then(resolve,reject);if(p==='maybeSingle')return async()=>({data:null,error:null});if(p==='single')return async()=>({data:{},error:null});return()=>chain;}});return chain;}","})};"].join("\n");
+ const stub=["window.supabase={createClient:()=>({","auth:{getSession:async()=>({data:{session:{access_token:'test',user:{id:'test-user'}}},error:null}),signInAnonymously:async()=>({data:{session:{access_token:'test',user:{id:'test-user'}}},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},","functions:{invoke:async(_name,options={})=>{window.__thursdayMockCalls=window.__thursdayMockCalls||[];window.__thursdayMockCalls.push({name:_name,body:options.body});return {data:options.body?.action==='status'?{ok:true,providers:{openrouter:{configured:true,model:'test-model'}}}:options.body?.action==='chat'?{ok:true,reply:'THURSDAY test response',provider:'openrouter',model:'test-model'}:{ok:true,sessions:[],messages:[]},error:null};}},","from:()=>{const result={data:[],error:null};let chain;chain=new Proxy({},{get(_t,p){if(p==='then')return(resolve,reject)=>Promise.resolve(result).then(resolve,reject);if(p==='maybeSingle')return async()=>({data:null,error:null});if(p==='single')return async()=>({data:{},error:null});return()=>chain;}});return chain;}","})};"].join("\n");
  await page.route("**/cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0",r=>r.fulfill({status:200,contentType:"application/javascript",body:stub}));
  await page.route("https://fonts.googleapis.com/**",r=>r.fulfill({status:200,contentType:"text/css",body:""}));
  await page.route("https://fonts.gstatic.com/**",r=>r.fulfill({status:204,body:""}));
@@ -94,7 +95,13 @@ let browser;
  assert.equal(await page.evaluate(()=>window.__thursdayVoiceStartCalls),1,"Orb activation should request voice only after opening the assistant panel");
  await page.locator("#thursdaySideInput").fill("Hello THURSDAY");
  await page.locator("#thursdaySideForm button[type=submit]").click();
- await page.waitForFunction(()=>document.querySelector("#chat")?.innerText.includes("THURSDAY test response"),{timeout:20000});
+ try{
+  await page.waitForFunction(()=>document.querySelector("#chat")?.innerText.includes("THURSDAY test response"),{timeout:20000});
+ }catch(error){
+  const diagnostics=await page.evaluate(()=>({chat:document.querySelector("#chat")?.innerText,sideChat:document.querySelector("#thursdaySideChat")?.innerText,micHint:document.querySelector("#micHint")?.textContent,apiDetail:document.querySelector("#apiDetail")?.textContent,connection:document.querySelector("#connectionLabel")?.textContent,sendDisabled:document.querySelector("#sendButton")?.disabled,formInput:document.querySelector("#thursdaySideInput")?.value,mockCalls:window.__thursdayMockCalls||[],runtimeErrors:window.__thursdayRuntimeErrors||[]}));
+  console.error("Assistant reply diagnostics "+JSON.stringify({diagnostics,pageErrors:errors,consoleErrors}));
+  throw error;
+ }
  const visibleReplyCount=await page.evaluate(()=>{const text=document.querySelector("#chat")?.innerText||"";return (text.match(/THURSDAY test response/g)||[]).length;});
  assert.equal(visibleReplyCount,1,"Assistant reply should appear once in the central conversation");
  await page.evaluate(()=>window.dispatchEvent(new CustomEvent("thursday:voice-error",{detail:{message:"TEST MICROPHONE ACCESS BLOCKED"}})));
