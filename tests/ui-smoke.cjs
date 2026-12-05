@@ -113,6 +113,8 @@ let browser;
  assert.ok(mobileNav.buttons.length===10&&mobileNav.buttons.every(b=>b.left>=mobileNav.left-1&&b.right<=mobileNav.right+1&&b.left>=0&&b.right<=mobileNav.viewport&&b.height>=38),"Mobile workspace tabs must all remain visible and tappable: "+JSON.stringify(mobileNav));
  await page.locator('[data-hand-tab="write"]').click();
  await page.waitForSelector('[data-hand-pane="write"]:not([hidden])',{timeout:10000});
+ await page.locator('[data-hand-tab="cyber"]').click();
+ await page.waitForSelector('[data-hand-pane="cyber"]:not([hidden])',{timeout:10000});
  await page.setViewportSize({width:1512,height:1000});
  const calendarSpacing=await page.evaluate(()=>{const view=document.querySelector("#calendarView");view.hidden=false;view.classList.add("is-fullscreen");const grid=document.querySelector("#calendarGrid"),workspace=document.querySelector(".calendar-workspace");const result={gridDisplay:getComputedStyle(grid).display,gridGap:parseFloat(getComputedStyle(grid).gap),columnRule:getComputedStyle(grid).gridTemplateColumns,workspaceGap:parseFloat(getComputedStyle(workspace).columnGap)};view.classList.remove("is-fullscreen");view.hidden=true;return result;});
  assert.equal(calendarSpacing.gridDisplay,"grid","Calendar should retain its independent grid layout");
