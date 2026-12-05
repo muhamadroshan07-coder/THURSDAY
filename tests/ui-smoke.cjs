@@ -126,14 +126,21 @@ let browser;
 
   const initialLayout=await page.evaluate(()=>{
     const rect=id=>document.querySelector(id)?.getBoundingClientRect().toJSON()||null;
-    const main=rect(".main-view"),chat=rect("#conversationView"),composer=rect("#conversationView .composer-shell");
-    const orb=document.querySelector("#coreWrap");
+    const mainEl=document.querySelector(".main-view"),chatEl=document.querySelector("#conversationView"),composerEl=document.querySelector("#conversationView .composer-shell");
+    const orb=document.querySelector("#coreWrap"),hero=document.querySelector("#heroView"),app=document.querySelector("#thursdayApp"),rail=document.querySelector("#thursdayApp>.rail");
+    const main=mainEl?.getBoundingClientRect().toJSON()||null,chat=chatEl?.getBoundingClientRect().toJSON()||null,composer=composerEl?.getBoundingClientRect().toJSON()||null;
+    const orbStyle=orb?getComputedStyle(orb):null,heroStyle=hero?getComputedStyle(hero):null,appStyle=app?getComputedStyle(app):null;
+    const parentChain=[];for(let node=orb;node&&parentChain.length<6;node=node.parentElement)parentChain.push({tag:node.tagName,id:node.id,className:node.className,hidden:node.hidden,display:getComputedStyle(node).display,position:getComputedStyle(node).position});
     return {
-      main,chat,composer,orbHidden:orb?getComputedStyle(orb).display==="none":true,
+      app:rect("#thursdayApp"),main,rail:rect("#thursdayApp>.rail"),chat,composer,
+      orbHidden:orb?orbStyle.display==="none":true,orbRect:orb?.getBoundingClientRect().toJSON()||null,
+      orbPosition:orbStyle?.position,orbLeft:orbStyle?.left,orbTop:orbStyle?.top,heroHidden:hero?.hidden,heroDisplay:heroStyle?.display,
+      appRows:appStyle?.gridTemplateRows,appColumns:appStyle?.gridTemplateColumns,parentChain,
       composerVisible:!!composer&&composer.height>0,
       dockActive:document.querySelector('#desktopDock [data-desktop-view="conversation"]')?.getAttribute("aria-pressed")
     };
   });
+  console.log("THURSDAY REFINED LAYOUT "+JSON.stringify(initialLayout));
   assert.equal(initialLayout.orbHidden,true,"The Overview hologram must not leak into Conversation");
   assert.equal(initialLayout.composerVisible,true,"The chat composer must be visible at startup");
   assert.ok(initialLayout.chat.width>initialLayout.main.width*0.88,"Conversation should use nearly the full central workspace width");
