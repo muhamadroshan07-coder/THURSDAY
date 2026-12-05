@@ -945,7 +945,7 @@ async function searchCreatorAssets(){
  }catch(error){if(list)list.textContent=error.message||"Web asset search failed.";setCreateStatus("WEB ASSET SEARCH UNAVAILABLE");}
  finally{if(button)button.disabled=false;}
 }
-async function loadGlbBytes(bytes,label,sourceUrl){
+async function loadGlbBytes(bytes,label,sourceUrl,modelUrl=""){
  if(!spaceReady)await initSpace();
  const T=space.THREE,{GLTFLoader}=await import("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js");
  const loader=new GLTFLoader();
@@ -961,7 +961,7 @@ async function loadGlbBytes(bytes,label,sourceUrl){
  const labelSprite=createLabel(T,String(label||"IMPORTED 3D MODEL").slice(0,40));labelSprite.position.set(0,Math.max(.7,size.y*scale*.65),0);labelSprite.scale.set(2.3,.42,1);group.add(labelSprite);
  group.userData.kind="imported-glb";group.userData.id="glb-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
  group.userData.label=String(label||"Imported GLB model").slice(0,100);group.userData.sourceUrl=String(sourceUrl||"").slice(0,1200);
- group.userData.modelUrl=String(sourceUrl||"")==="local-file"?"":String(sourceUrl||"");
+ group.userData.modelUrl=String(modelUrl||"").slice(0,2000);
  group.userData.modelFormat="glb";
  group.position.set(clamp((space.parts.length%3-1)*2,-2.6,2.6),0,clamp((Math.floor(space.parts.length/3)%2===0?-.6:.8),-1.3,1.3));
  space.scene.add(group);space.parts.push(group);spaceParts=space.parts;selectPart(group);refreshPartCount();
@@ -982,7 +982,7 @@ async function importRemoteGlb(url,label,sourceUrl){
  const response=await fetch(base.replace(/\/$/,"")+"/functions/v1/asset-proxy",{method:"POST",headers:{"Content-Type":"application/json","apikey":key,"Authorization":"Bearer "+token},body:JSON.stringify({url,kind:"model"})});
  if(!response.ok){const payload=await response.json().catch(()=>({}));throw new Error(payload.error||("Secure asset proxy returned HTTP "+response.status));}
  const bytes=await response.arrayBuffer();if(bytes.byteLength>24*1024*1024)throw new Error("Model exceeds the 24 MB limit.");
- return loadGlbBytes(bytes,label,sourceUrl);
+ return loadGlbBytes(bytes,label,sourceUrl,url);
 }
 async function addVisualReference(item,index=0){
  if(!item||typeof item.url!=="string"||!/^https:\/\//i.test(item.url))return null;
