@@ -324,7 +324,7 @@ html body.jarvis-hud-active #thursdayStandby #thursdayEnableVoice {
 }
 html body.jarvis-hud-active #thursdayStandby #thursdayCentreOrb {
   left: 50% !important;
-  top: 54% !important;
+  top: 56% !important;
   width: clamp(360px, 52vh, 540px) !important;
   height: clamp(360px, 52vh, 540px) !important;
   min-width: 0 !important;
