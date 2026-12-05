@@ -310,6 +310,10 @@ body.jarvis-hud-active.thursday-creator-fullscreen .thursday-create-pane > #thur
 /* REFERENCE MATCH — THURSDAY's opening screen follows the supplied monitor close-up.
    The reference is an almost-black screen with a large thin circular core, two rotating
    broken orbit arcs, sparse radial marks and a quiet blue halo. No surrounding HUD copy. */
+html body.jarvis-hud-active::before {
+  content: none !important;
+  display: none !important;
+}
 html body.jarvis-hud-active #thursdayStandby::after {
   content: none !important;
   display: none !important;
@@ -415,17 +419,25 @@ html body.jarvis-hud-active #thursdayStandby #thursdayCentreOrb .jarvis-orbit-ar
   filter: drop-shadow(0 0 3px rgba(114, 177, 238, .58)) !important;
 }
 html body.jarvis-hud-active #thursdayStandby #thursdayCentreOrb .jarvis-orbit-arc.arc-a {
-  stroke-dasharray: 112 548 !important;
-  animation: jarvisArc 27s linear infinite !important;
+  stroke-dasharray: 150 510 !important;
+  animation: jarvisArcLeft 36s linear infinite !important;
 }
 html body.jarvis-hud-active #thursdayStandby #thursdayCentreOrb .jarvis-orbit-arc.arc-b {
-  stroke-dasharray: 84 506 !important;
-  animation: jarvisArcReverse 34s linear infinite !important;
+  stroke-dasharray: 80 510 !important;
+  animation: jarvisArcLower 41s linear infinite !important;
 }
 html body.jarvis-hud-active #thursdayStandby #thursdayCentreOrb .jarvis-orbit-arc.arc-c {
-  stroke-dasharray: 34 688 !important;
-  opacity: .78 !important;
-  animation: jarvisArc 43s linear infinite !important;
+  stroke-dasharray: 28 695 !important;
+  opacity: .70 !important;
+  animation: jarvisArcLeft 48s linear infinite !important;
+}
+@keyframes jarvisArcLeft {
+  from { transform: rotate(180deg); }
+  to { transform: rotate(540deg); }
+}
+@keyframes jarvisArcLower {
+  from { transform: rotate(92deg); }
+  to { transform: rotate(-268deg); }
 }
 html body.jarvis-hud-active #thursdayStarfield {
   opacity: .22 !important;
