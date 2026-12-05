@@ -1,5 +1,11 @@
 const assert = require("node:assert/strict");
 const { chromium } = require("playwright");
+const fs = require("node:fs");
+const path = require("node:path");
+const assistantPromptSource = fs.readFileSync(path.join(__dirname, "..", "backend", "app.py"), "utf8");
+for (const expected of ["thoughtful modern butler", "love or relationship worries", "When the user is angry", "sober, serious, or emotionally heavy", "trusted adult"]) {
+ assert.ok(assistantPromptSource.includes(expected), "THURSDAY's assistant guidance should cover: " + expected);
+}
 function makeTriangleGlb(){
  const json={asset:{version:"2.0",generator:"THURSDAY UI smoke test"},scene:0,scenes:[{nodes:[0]}],nodes:[{mesh:0,name:"Test triangle"}],meshes:[{primitives:[{attributes:{POSITION:0},indices:1}]}],buffers:[{byteLength:44}],bufferViews:[{buffer:0,byteOffset:0,byteLength:36,target:34962},{buffer:0,byteOffset:36,byteLength:6,target:34963}],accessors:[{bufferView:0,componentType:5126,count:3,type:"VEC3",min:[-1,0,0],max:[1,1,0]},{bufferView:1,componentType:5123,count:3,type:"SCALAR"}]};
  const bytes=Buffer.from(JSON.stringify(json)),len=Math.ceil(bytes.length/4)*4,bin=Buffer.alloc(44);[0,0,0,1,0,0,0,1,0].forEach((v,i)=>bin.writeFloatLE(v,i*4));bin.writeUInt16LE(0,36);bin.writeUInt16LE(1,38);bin.writeUInt16LE(2,40);
@@ -85,6 +91,17 @@ let browser;
  await page.evaluate(()=>window.THURSDAY_HANDS.showTab("cyber"));await page.waitForSelector('[data-hand-pane="cyber"]:not([hidden])',{timeout:15000});
  const cyberLimits=await page.locator('[data-hand-pane="cyber"]').innerText();
  for(const expected of ["Test whether a live website is vulnerable","Scan Wi-Fi networks or connected devices","Perform penetration testing","Detect every security vulnerability","Certify that an application is secure","first version of a defensive cybersecurity workspace","not yet a complete cybersecurity platform"]){assert.ok(cyberLimits.includes(expected),"Cyber Defence limitations note should include: "+expected);}
+ const panelSpacing=await page.evaluate(()=>{const pane=document.querySelector('[data-hand-pane="cyber"]'),tabs=document.querySelector(".thursday-hand-tabs"),style=getComputedStyle(pane),tabStyle=getComputedStyle(tabs);return {display:style.display,direction:style.flexDirection,gap:parseFloat(style.rowGap),padding:parseFloat(style.paddingTop),tabGap:parseFloat(tabStyle.columnGap),tabFont:parseFloat(getComputedStyle(tabs.querySelector("button")).fontSize)};});
+ assert.equal(panelSpacing.display,"flex","Workspace pane should use its intended flex layout");
+ assert.equal(panelSpacing.direction,"column","Workspace sections must stack vertically instead of being crushed into a row");
+ assert.ok(panelSpacing.gap>=15,"Workspace sections should have visible separation: "+JSON.stringify(panelSpacing));
+ assert.ok(panelSpacing.padding>=16,"Workspace content should have comfortable padding: "+JSON.stringify(panelSpacing));
+ assert.ok(panelSpacing.tabFont>=8,"Workspace tab labels must remain readable: "+JSON.stringify(panelSpacing));
+ const calendarSpacing=await page.evaluate(()=>{const view=document.querySelector("#calendarView");view.hidden=false;view.classList.add("is-fullscreen");const grid=document.querySelector("#calendarGrid"),workspace=document.querySelector(".calendar-workspace");const result={gridDisplay:getComputedStyle(grid).display,gridGap:parseFloat(getComputedStyle(grid).gap),columns:getComputedStyle(grid).gridTemplateColumns.split(" ").length,workspaceGap:parseFloat(getComputedStyle(workspace).columnGap)};view.classList.remove("is-fullscreen");view.hidden=true;return result;});
+ assert.equal(calendarSpacing.gridDisplay,"grid","Calendar should retain its independent grid layout");
+ assert.equal(calendarSpacing.columns,7,"Calendar should display seven separate day columns");
+ assert.ok(calendarSpacing.gridGap>=5,"Calendar days should have clear gaps: "+JSON.stringify(calendarSpacing));
+ assert.ok(calendarSpacing.workspaceGap>=15,"Calendar board and agenda should be separated: "+JSON.stringify(calendarSpacing));
  await page.locator("#thursdayCyberDemo").click();
  await page.waitForFunction(()=>document.querySelector("#thursdayCyberResults")?.innerText.includes("Possible hard-coded credential")&&document.querySelector("#thursdayCyberResults")?.innerText.includes("HTML inserted"),{timeout:5000});
  const cyberReview=await page.evaluate(()=>({status:document.querySelector("#thursdayCyberStatus")?.textContent,findings:document.querySelectorAll(".thursday-cyber-finding").length,exportDisabled:document.querySelector("#thursdayCyberExport")?.disabled,source:document.querySelector("#thursdayCyberCode")?.value,tabActive:document.querySelector('[data-hand-tab="cyber"]')?.classList.contains("active")}));
