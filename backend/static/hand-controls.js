@@ -16,7 +16,7 @@ const WAKE_PATTERNS=[
  /\bindri\s+thursday\b/i,
  /\bthursday\s+(?:wake\s+up|are\s+you\s+there)\b/i
 ];
-let panel=null,standby=null,stream=null,recognition=null,cameraStarting=false,lastHandDetectAt=0;
+let panel=null,standby=null,stream=null,recognition=null,cameraStarting=false,cameraStartGeneration=0,lastHandDetectAt=0;
 let voiceActive=false,voiceStarting=false,cameraStream=null,cameraVideo=null,landmarker=null,handRaf=0,visionPromise=null,lastHandVideoTs=-1;
 let activeTab="assistant",handPinching=false,handGesture=null,smoothedHand=null;
 let wireMode=false,wireStartPart=null,selectedStudyContext=null,studyRows=[],studyProfile={classLevel:"Class 9",board:"CBSE",transitionMonth:"January 2027",dailyTargetMinutes:60};
@@ -609,45 +609,65 @@ function setHandStatus(message,state){const s=state||"idle";if($("thursdayHandSt
 async function loadVision(){if(!visionPromise)visionPromise=import(VISION_URL).then(async m=>({m,vision:await m.FilesetResolver.forVisionTasks(WASM_URL)})).catch(e=>{visionPromise=null;throw e;});return visionPromise;}
 function placeHandPreview(where){const preview=$("thursdayHandPreview");if(!preview||!panel)return;if(where==="creator"){const stage=panel.querySelector(".thursday-create-stage");if(stage&&preview.parentElement!==stage)stage.appendChild(preview);preview.classList.add("in-creator");}else{const handsPane=panel.querySelector("[data-hand-pane=hands]");const status=handsPane?.querySelector(".thursday-hand-status");if(handsPane&&preview.parentElement!==handsPane){if(status)status.after(preview);else handsPane.prepend(preview);}preview.classList.remove("in-creator");}}
 async function startCamera(){
- if(cameraStream||handRaf||cameraStarting)return;
- cameraStarting=true;placeHandPreview(activeTab==="creator"?"creator":"hands");
- setHandStatus("REQUESTING CAMERA PERMISSION…","loading");$("thursdayHandStart").disabled=true;
- try{
-  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw new Error("Camera access needs HTTPS and a browser camera permission.");
+  if(cameraStream||handRaf||cameraStarting)return;
+  cameraStarting=true;const startGeneration=++cameraStartGeneration;
+  const isCurrent=()=>startGeneration===cameraStartGeneration&&!document.hidden&&Boolean(panel&&!panel.hidden)&&(activeTab==="creator"||activeTab==="hands");
+  const abandon=()=>{
+   if(startGeneration===cameraStartGeneration){stopCamera();return;}
+   cameraStream?.getTracks().forEach(track=>track.stop());cameraStream=null;
+   if(cameraVideo)cameraVideo.srcObject=null;cameraVideo=null;
+  };
+  placeHandPreview(activeTab==="creator"?"creator":"hands");
+  setHandStatus("REQUESTING CAMERA PERMISSION…","loading");$("thursdayHandStart").disabled=true;
   try{
-   cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"user"},width:{ideal:480},height:{ideal:360},frameRate:{ideal:20,max:20}}});
-  }catch(error){
-   if(error?.name==="OverconstrainedError"||error?.name==="ConstraintNotSatisfiedError")cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:true});
-   else throw error;
-  }
-  cameraVideo=$("thursdayHandVideo");cameraVideo.muted=true;cameraVideo.autoplay=true;cameraVideo.playsInline=true;cameraVideo.srcObject=cameraStream;
-  if(!cameraVideo.videoWidth)await new Promise((resolve,reject)=>{
-   const timer=setTimeout(()=>reject(new Error("Camera opened but no video frames arrived. Check Chrome camera permission and close other camera apps.")),8000);
-   cameraVideo.onloadedmetadata=()=>{clearTimeout(timer);resolve();};
-  });
-  await cameraVideo.play();
-  if(!cameraVideo.videoWidth||!cameraVideo.videoHeight)throw new Error("Chrome opened the camera but no frames are arriving. Check site permissions and close apps using the camera.");
-  $("thursdayHandPlaceholder").hidden=true;lastHandVideoTs=-1;
-  setHandStatus("LOADING TWO-HAND MODEL…","loading");
-  const {m,vision}=await loadVision(),opts={runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:.55,minHandPresenceConfidence:.50,minTrackingConfidence:.45};
-  try{landmarker=await m.HandLandmarker.createFromOptions(vision,{...opts,baseOptions:{modelAssetPath:MODEL_URL,delegate:"GPU"}});}
-  catch(gpuError){landmarker=await m.HandLandmarker.createFromOptions(vision,{...opts,baseOptions:{modelAssetPath:MODEL_URL,delegate:"CPU"}});}
-  cameraStream.getVideoTracks().forEach(track=>track.addEventListener("ended",()=>{if(cameraStream)stopCamera();},{once:true}));
-  $("thursdayHandStart").disabled=true;$("thursdayHandStop").disabled=false;
-  setHandStatus("CAMERA ON · SHOW BOTH HANDS","live");handRaf=requestAnimationFrame(detectHands);
- }catch(e){
-  const message=e?.name==="NotAllowedError"||e?.name==="SecurityError"?"CAMERA BLOCKED · CLICK THE LOCK ICON IN CHROME AND ALLOW CAMERA.":
-   e?.name==="NotFoundError"?"NO CAMERA FOUND · CONNECT OR SELECT A WEBCAM.":
-   e?.name==="NotReadableError"?"CAMERA IS BUSY · CLOSE OTHER APPS USING IT AND RETRY.":e.message||"CAMERA COULD NOT START.";
-  stopCamera();setHandStatus(message,"error");
- }finally{cameraStarting=false;}
+   if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw new Error("Camera access needs HTTPS and a browser camera permission.");
+   try{
+    cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:"user"},width:{ideal:480},height:{ideal:360},frameRate:{ideal:20,max:20}}});
+   }catch(error){
+    if(error?.name==="OverconstrainedError"||error?.name==="ConstraintNotSatisfiedError")cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:true});
+    else throw error;
+   }
+   if(!isCurrent()){abandon();return;}
+   cameraVideo=$("thursdayHandVideo");cameraVideo.muted=true;cameraVideo.autoplay=true;cameraVideo.playsInline=true;cameraVideo.srcObject=cameraStream;
+   if(!cameraVideo.videoWidth)await new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(new Error("Camera opened but no video frames arrived. Check Chrome camera permission and close other camera apps.")),8000);
+    cameraVideo.onloadedmetadata=()=>{clearTimeout(timer);resolve();};
+   });
+   if(!isCurrent()){abandon();return;}
+   await cameraVideo.play();
+   if(!isCurrent()){abandon();return;}
+   if(!cameraVideo.videoWidth||!cameraVideo.videoHeight)throw new Error("Chrome opened the camera but no frames are arriving. Check site permissions and close apps using the camera.");
+   $("thursdayHandPlaceholder").hidden=true;lastHandVideoTs=-1;
+   setHandStatus("LOADING TWO-HAND MODEL…","loading");
+   const {m,vision}=await loadVision();
+   if(!isCurrent()){abandon();return;}
+   const opts={runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:.55,minHandPresenceConfidence:.50,minTrackingConfidence:.45};
+   let nextLandmarker=null;
+   try{nextLandmarker=await m.HandLandmarker.createFromOptions(vision,{...opts,baseOptions:{modelAssetPath:MODEL_URL,delegate:"GPU"}});}
+   catch(gpuError){
+    if(!isCurrent()){abandon();return;}
+    nextLandmarker=await m.HandLandmarker.createFromOptions(vision,{...opts,baseOptions:{modelAssetPath:MODEL_URL,delegate:"CPU"}});
+   }
+   if(!isCurrent()){try{nextLandmarker?.close();}catch(_){}abandon();return;}
+   landmarker=nextLandmarker;
+   cameraStream.getVideoTracks().forEach(track=>track.addEventListener("ended",()=>{if(cameraStream)stopCamera();},{once:true}));
+   $("thursdayHandStart").disabled=true;$("thursdayHandStop").disabled=false;
+   setHandStatus("CAMERA ON · SHOW BOTH HANDS","live");handRaf=requestAnimationFrame(detectHands);
+  }catch(e){
+   if(startGeneration!==cameraStartGeneration)return;
+   const message=e?.name==="NotAllowedError"||e?.name==="SecurityError"?"CAMERA BLOCKED · CLICK THE LOCK ICON IN CHROME AND ALLOW CAMERA.":
+    e?.name==="NotFoundError"?"NO CAMERA FOUND · CONNECT OR SELECT A WEBCAM.":
+    e?.name==="NotReadableError"?"CAMERA IS BUSY · CLOSE OTHER APPS USING IT AND RETRY.":e.message||"CAMERA COULD NOT START.";
+   stopCamera();setHandStatus(message,"error");
+  }finally{cameraStarting=false;}
 }
 function stopCamera(){
- if(handRaf)cancelAnimationFrame(handRaf);handRaf=0;twoHandGesture=null;spaceOrbit=null;lastHandVideoTs=-1;lastHandDetectAt=0;handPinching=false;smoothedHand=null;finishHandGesture();try{landmarker?.close();}catch(_){}landmarker=null;
- cameraStream?.getTracks().forEach(t=>t.stop());cameraStream=null;if(cameraVideo)cameraVideo.srcObject=null;cameraVideo=null;const overlay=$("thursdayHandOverlay");if(overlay){const ctx=overlay.getContext("2d");ctx?.clearRect(0,0,overlay.width,overlay.height);}if($("thursdayHandCount"))$("thursdayHandCount").textContent="0 / 2 HANDS";
- if($("thursdayHandPlaceholder"))$("thursdayHandPlaceholder").hidden=false;if($("thursdayHandStart"))$("thursdayHandStart").disabled=false;if($("thursdayHandStop"))$("thursdayHandStop").disabled=true;
- $("thursdayHandCursor")?.classList.remove("visible","pinched");setHandStatus("CAMERA OFF · READY","idle");
- if($("thursdayHandPrivacy"))$("thursdayHandPrivacy").textContent=voiceActive?"VOICE RECOGNITION ACTIVE · NO PROFILE SAVED":"NO VOICE PROFILE SAVED · CAMERA OFF";
+  cameraStartGeneration++;
+  if(handRaf)cancelAnimationFrame(handRaf);handRaf=0;twoHandGesture=null;spaceOrbit=null;lastHandVideoTs=-1;lastHandDetectAt=0;handPinching=false;smoothedHand=null;finishHandGesture();try{landmarker?.close();}catch(_){}landmarker=null;
+  cameraStream?.getTracks().forEach(t=>t.stop());cameraStream=null;if(cameraVideo)cameraVideo.srcObject=null;cameraVideo=null;const overlay=$("thursdayHandOverlay");if(overlay){const ctx=overlay.getContext("2d");ctx?.clearRect(0,0,overlay.width,overlay.height);}if($("thursdayHandCount"))$("thursdayHandCount").textContent="0 / 2 HANDS";
+  if($("thursdayHandPlaceholder"))$("thursdayHandPlaceholder").hidden=false;if($("thursdayHandStart"))$("thursdayHandStart").disabled=false;if($("thursdayHandStop"))$("thursdayHandStop").disabled=true;
+  $("thursdayHandCursor")?.classList.remove("visible","pinched");setHandStatus("CAMERA OFF · READY","idle");
+  if($("thursdayHandPrivacy"))$("thursdayHandPrivacy").textContent=voiceActive?"VOICE RECOGNITION ACTIVE · NO PROFILE SAVED":"NO VOICE PROFILE SAVED · CAMERA OFF";
 }
 function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
 function pinchRatio(hand){return distance(hand[4],hand[8])/Math.max(.001,distance(hand[5],hand[17]));}
@@ -1740,12 +1760,14 @@ function describeInspectedPart(part,node){
  return {name,facts,description};
 }
 function closeComponentInspection(){
- if(!inspectionPreview){if(inspectionPanel)inspectionPanel.hidden=true;return;}
- if(inspectionPreview.raf)cancelAnimationFrame(inspectionPreview.raf);
- if(inspectionPreview.resizeHandler)window.removeEventListener("resize",inspectionPreview.resizeHandler);
- const canvas=$("thursdayInspectionCanvas"),handlers=inspectionPreview.pointerHandlers||{};
- if(canvas){canvas.removeEventListener("pointerdown",handlers.down);canvas.removeEventListener("pointermove",handlers.move);canvas.removeEventListener("pointerup",handlers.up);canvas.removeEventListener("pointercancel",handlers.up);canvas.removeEventListener("lostpointercapture",handlers.up);canvas.removeEventListener("wheel",handlers.wheel);canvas.style.cursor="";}
- inspectionPreview.renderer.dispose();inspectionPreview=null;twoHandGesture=null;if(inspectionPanel)inspectionPanel.hidden=true;
+  if(!inspectionPreview){if(inspectionPanel)inspectionPanel.hidden=true;return;}
+  if(inspectionPreview.raf)cancelAnimationFrame(inspectionPreview.raf);
+  if(inspectionPreview.resizeHandler)window.removeEventListener("resize",inspectionPreview.resizeHandler);
+  const canvas=$("thursdayInspectionCanvas"),handlers=inspectionPreview.pointerHandlers||{},preview=inspectionPreview;
+  if(canvas){canvas.removeEventListener("pointerdown",handlers.down);canvas.removeEventListener("pointermove",handlers.move);canvas.removeEventListener("pointerup",handlers.up);canvas.removeEventListener("pointercancel",handlers.up);canvas.removeEventListener("lostpointercapture",handlers.up);canvas.removeEventListener("wheel",handlers.wheel);canvas.style.cursor="";}
+  preview.model?.traverse(object=>{if(!object.isMesh)return;const materials=Array.isArray(object.material)?object.material:[object.material];materials.forEach(material=>material?.dispose?.());});
+  if(preview.grid){preview.grid.geometry?.dispose?.();const gridMaterials=Array.isArray(preview.grid.material)?preview.grid.material:[preview.grid.material];gridMaterials.forEach(material=>material?.dispose?.());}
+  preview.renderer.renderLists?.dispose?.();preview.renderer.dispose();inspectionPreview=null;twoHandGesture=null;if(inspectionPanel)inspectionPanel.hidden=true;
 }
 function openComponentInspection(part,node){
  if(!spaceReady||!space||!inspectionPanel)return;closeComponentInspection();
@@ -1776,7 +1798,7 @@ function openComponentInspection(part,node){
   const wheel=e=>{e.preventDefault();const current=Math.max(model.scale.x,model.scale.y,model.scale.z),next=clamp(current*(e.deltaY>0?.92:1.08),.15,8);model.scale.multiplyScalar(next/current);};
   canvas.style.cursor="grab";
   canvas.addEventListener("pointerdown",down);canvas.addEventListener("pointermove",move);canvas.addEventListener("pointerup",up);canvas.addEventListener("pointercancel",up);canvas.addEventListener("lostpointercapture",up);canvas.addEventListener("wheel",wheel,{passive:false});
-  inspectionPreview={renderer,scene,camera,model,raf:0,resizeHandler:resize,pointerHandlers:{down,move,up,wheel}};window.addEventListener("resize",resize);resize();
+  inspectionPreview={renderer,scene,camera,model,grid,raf:0,resizeHandler:resize,pointerHandlers:{down,move,up,wheel}};window.addEventListener("resize",resize);resize();
   const draw=()=>{if(!inspectionPreview)return;inspectionPreview.raf=requestAnimationFrame(draw);if(!drag)model.rotation.y+=.0012;renderer.render(scene,camera);};
   inspectionPreview.raf=requestAnimationFrame(draw);$("thursdayInspectionStatus").textContent="LIVE PREVIEW · SELECT ANOTHER COMPONENT WITH A QUICK PINCH";
  }catch(error){$("thursdayInspectionStatus").textContent="3D PREVIEW UNAVAILABLE · "+(error?.message||"TRY AGAIN");}
@@ -1877,5 +1899,6 @@ build();installHotkeys();window.THURSDAY_HANDS={handleVoiceCommand,appendAssista
 // Try to start the microphone on page entry. Browsers that require a manual gesture keep a fallback button.
 // Voice starts only after the user activates the floating globe or microphone.
 window.addEventListener("thursday:unlocked",()=>loadWriting());
-window.addEventListener("pagehide",()=>{stopCamera();stopVoice();if(space?.raf)cancelAnimationFrame(space.raf);if(diskHologramObjectUrl)URL.revokeObjectURL(diskHologramObjectUrl);},{once:true});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stopCamera();});
+ window.addEventListener("pagehide",()=>{stopCamera();stopVoice();if(space?.raf)cancelAnimationFrame(space.raf);if(diskHologramObjectUrl)URL.revokeObjectURL(diskHologramObjectUrl);},{once:true});
 })();

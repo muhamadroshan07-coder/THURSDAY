@@ -52,6 +52,10 @@ assert.match(handsSource, /spacePointer\.inspect/, "Pinch gestures should manipu
 assert.match(handsSource, /pointerHandlers:\{down,move,up,wheel\}/, "The inspection preview should support direct mouse rotation and zoom");
 assert.match(handsSource, /function handIsFist/, "The camera loop should classify a closed-hand gesture");
 assert.match(handsSource, /TWO-HAND PINCH · MOVE \/ SCALE \/ ROTATE MODEL/, "Two-hand pinch mode should translate, scale and rotate the selected model");
+assert.match(handsSource, /cameraStartGeneration/, "Stopping or hiding the page should invalidate any pending camera startup");
+assert.match(handsSource, /document\.addEventListener\("visibilitychange"/, "The camera should stop when the browser tab becomes hidden");
+assert.match(handsSource, /preview\.model\?\.traverse/, "Closing an inspection preview should release its cloned mesh materials");
+assert.match(handsSource, /preview\.renderer\.renderLists\?\.dispose\?\.\(\)/, "Closing an inspection preview should release renderer-side render lists");
 
 const assetSearchSource = fs.readFileSync(path.join(__dirname, "..", "supabase", "functions", "asset-search", "index.ts"), "utf8");
 assert.match(assetSearchSource, /include_images:\s*mode === "images"/, "The secure asset search should request web image results");
