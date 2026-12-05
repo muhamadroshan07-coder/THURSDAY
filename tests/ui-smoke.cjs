@@ -42,8 +42,9 @@ let browser;
   const page = await browser.newPage({ viewport: { width: 1512, height: 1000 } });
   page.setDefaultTimeout(15000);
   page.setDefaultNavigationTimeout(15000);
-  const errors = [];
-  page.on("pageerror", error => errors.push(error.message));
+  const errors = [], consoleErrors = [];
+  page.on("pageerror", error => errors.push({ message: error.message, stack: error.stack || "" }));
+  page.on("console", message => { if (message.type() === "error") consoleErrors.push({ text: message.text(), location: message.location() }); });
 
   const supabaseStub = [
     "window.supabase = { createClient: () => ({",
@@ -125,7 +126,7 @@ let browser;
   await page.waitForFunction(() => /READY TO ANALYSE/i.test(document.querySelector("#chatImageStatus")?.textContent || ""),{timeout:10000});
 
   await page.screenshot({path:"thursday-desktop-smoke.png",fullPage:true});
-  assert.deepEqual(errors,[],"page should not emit uncaught JavaScript errors");
+  assert.deepEqual(errors,[],`uncaught browser errors: ${JSON.stringify(errors)}; console errors: ${JSON.stringify(consoleErrors)}`);
   await browser.close(); browser = null;
   process.stdout.write("THURSDAY UI smoke tests passed: desktop shell, window controls, Calendar exit, Creator, real GLB import, image attachment.\n");
 })().catch(async error => { console.error(error); if (browser) await browser.close().catch(() => {}); process.exitCode=1; });
