@@ -310,3 +310,5 @@ html body .thursday-standby::after{content:"";position:absolute;inset:0;z-index:
 .thursday-disk-preview-empty{display:grid;place-items:center;min-height:180px;color:#7997ae;font:8px "Space Grotesk",sans-serif;letter-spacing:1px}
 .thursday-disk-breadcrumb{color:#91cce9;font:8px "DM Sans",sans-serif}
 @media(max-width:640px){.thursday-disk-layout{grid-template-columns:1fr;max-height:none}.thursday-disk-list,.thursday-disk-preview{max-height:220px}}
+
+.thursday-standby[hidden]{display:none!important}
