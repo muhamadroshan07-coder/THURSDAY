@@ -134,9 +134,9 @@ function build(){
   setDesktopDockView(view);
   if(view==="home"||view==="conversation"){
    document.body.classList.remove("desktop-window-expanded");
-   window.THURSDAY_CALENDAR?.exitFullScreen?.();
+   if(!$("calendarView")?.hidden)window.THURSDAY_CALENDAR?.exitFullScreen?.();
    closePanel();
-   document.querySelector('[data-view="'+view+'"]')?.click();
+   document.querySelector('.rail-link[data-view="'+view+'"]')?.click();
    return true;
   }
   openPanel();
