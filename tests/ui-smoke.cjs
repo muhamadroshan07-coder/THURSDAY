@@ -43,6 +43,8 @@ let browser;
   await page.addInitScript(() => {
     window.__thursdayRuntimeErrors = [];
     window.addEventListener("error", event => {
+      // Resource load failures (for example, deliberately blocked remote fonts) are not JavaScript exceptions.
+      if (event.target !== window || (!(event instanceof ErrorEvent) && !event.error && !event.message)) return;
       window.__thursdayRuntimeErrors.push({ message:event.message, filename:event.filename, line:event.lineno, column:event.colno, stack:event.error?.stack || "" });
     }, true);
     window.addEventListener("unhandledrejection", event => {
