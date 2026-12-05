@@ -77,7 +77,7 @@ let browser;
   reply=JSON.stringify(review);
  }else if(last==="Render formatting check"){
   const chart={title:"Sample series",yLabel:"Value",points:[{label:"A",value:2},{label:"B",value:4}],source:"test.csv",note:"Sample values from the attached dataset."};
-  reply=["## Analysis summary","","**Strong relationship**","","- Full-file statistics","- Bounded-sample estimates","","| Metric | Value |","| --- | --- |","| Rows | 20 |","","The chart follows."].join("\n")+"\nTHURSDAY_DATA_CHART: "+JSON.stringify(chart);
+  reply=["## Analysis summary","","**Strong relationship**","","- Full-file statistics","- Bounded-sample estimates","","| Metric | Value |","| --- | --- |","| Rows | 20 |","","The chart follows."].join("\\n")+"\\nTHURSDAY_DATA_CHART: "+JSON.stringify(chart);
  }
  const data=options.body?.action==="status"
   ?{ok:true,providers:{openrouter:{configured:true,model:"test-model"}}}
