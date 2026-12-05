@@ -12,7 +12,7 @@
   function analyze(file, onProgress) {
     return new Promise((resolve, reject) => {
       if (!(file instanceof Blob)) return reject(new Error("This file cannot be read by the browser."));
-      const worker = new Worker("static/csv-analysis-worker.js");
+      const worker = new Worker("static/csv-analysis-worker.js?v=2");
       const jobId = ++jobCounter;
       worker.onmessage = (event) => {
         const message = event.data || {};
