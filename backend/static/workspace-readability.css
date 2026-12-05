@@ -315,3 +315,11 @@ body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-disk-pane{
   gap:8px!important;
   padding:10px!important;
 }
+
+/* Higher-specificity Disk override: the shared pane rule must not steal its file-browser height. */
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-pane.thursday-disk-pane:not([hidden]),
+.thursday-hand-panel.thursday-fullscreen-workspace .thursday-hand-pane.thursday-disk-pane:not([hidden]){
+  gap:8px!important;
+  padding:10px!important;
+  overflow:hidden!important;
+}
