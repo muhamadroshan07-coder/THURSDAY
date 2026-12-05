@@ -1464,8 +1464,8 @@ $("refreshBrowserTabs")?.addEventListener("click",loadBrowserTabs);
 $("browserTabSelect")?.addEventListener("change",()=>{$("readBrowserTab").disabled=!$("browserTabSelect").value;});
 $("readBrowserTab")?.addEventListener("click",readSelectedBrowserTab);
 function initChatDock(){
-  document.body.classList.add("thursday-chat-closed");
-  document.body.classList.remove("thursday-chat-open");
+  document.body.classList.remove("thursday-chat-closed");
+  document.body.classList.add("thursday-chat-open");
 }
 initChatDock();
 initChatImageAttachment();
