@@ -101,7 +101,7 @@ let browser;
  assert.ok(panelSpacing.tabFont>=8,"Workspace tab labels must remain readable: "+JSON.stringify(panelSpacing));
  const calendarSpacing=await page.evaluate(()=>{const view=document.querySelector("#calendarView");view.hidden=false;view.classList.add("is-fullscreen");const grid=document.querySelector("#calendarGrid"),workspace=document.querySelector(".calendar-workspace");const result={gridDisplay:getComputedStyle(grid).display,gridGap:parseFloat(getComputedStyle(grid).gap),columnRule:getComputedStyle(grid).gridTemplateColumns,workspaceGap:parseFloat(getComputedStyle(workspace).columnGap)};view.classList.remove("is-fullscreen");view.hidden=true;return result;});
  assert.equal(calendarSpacing.gridDisplay,"grid","Calendar should retain its independent grid layout");
- assert.match(calendarSpacing.columnRule,/repeat\\(7/,"Calendar should use a seven-column day grid: "+JSON.stringify(calendarSpacing));
+ assert.ok(calendarSpacing.columnRule.startsWith("repeat(7"),"Calendar should use a seven-column day grid: "+JSON.stringify(calendarSpacing));
  assert.ok(calendarSpacing.gridGap>=5,"Calendar days should have clear gaps: "+JSON.stringify(calendarSpacing));
  assert.ok(calendarSpacing.workspaceGap>=15,"Calendar board and agenda should be separated: "+JSON.stringify(calendarSpacing));
  const cyberLimits=await page.locator('[data-hand-pane="cyber"]').innerText();
