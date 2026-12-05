@@ -46,6 +46,13 @@ const { chromium } = require("playwright");
     const mlText = await page.locator("#mlResearchOutput").innerText();
     assert.ok(mlText.includes("FOLD-BY-FOLD PERFORMANCE"), "ML research should show fold metrics.");
     assert.ok(mlText.includes("BOOTSTRAP"), "ML research should show uncertainty estimates.");
+    assert.ok(mlText.includes("Selected model: Random forest"), "ML research should run the selected Random Forest model.");
+    await page.selectOption("#mlResearchModel", "boost");
+    await page.locator("#mlResearchRun").click();
+    await page.waitForFunction(() => document.querySelector("#mlResearchOutput")?.innerText.includes("Selected model: Gradient boosting"), { timeout: 15000 });
+    await page.selectOption("#mlResearchModel", "linear");
+    await page.locator("#mlResearchRun").click();
+    await page.waitForFunction(() => document.querySelector("#mlResearchOutput")?.innerText.includes("Selected model: Regularised linear / logistic"), { timeout: 15000 });
 
     await page.locator('[data-tab="deep-learning"]').click();
     await page.waitForSelector("#dlResearchRun", { state: "visible" });
