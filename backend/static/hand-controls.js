@@ -718,7 +718,7 @@ async function initSpace(){
   setCreateStatus("LOADING THREE.JS HOLOGRAM ENGINE…");
   const THREE=await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
   const canvas=$("thursdayCreateCanvas"),renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setClearColor(0x020712,1);
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));renderer.setClearColor(0x020712,0);
   const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x020712,.055);
   const camera=new THREE.PerspectiveCamera(42,1,.1,100);camera.position.set(6.4,6.4,8.2);camera.lookAt(0,.2,0);
   scene.add(new THREE.AmbientLight(0x89eaff,.7));
