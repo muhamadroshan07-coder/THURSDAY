@@ -286,3 +286,27 @@ html body .thursday-standby::after{content:"";position:absolute;inset:0;z-index:
 #thursdayCreateCanvas{position:relative;z-index:0}
 .thursday-voice-caption{position:fixed!important;right:24px!important;bottom:78px!important;z-index:9400!important;width:min(380px,calc(100vw - 32px))!important;max-height:28vh!important;overflow:auto!important;padding:13px 16px!important;border:1px solid rgba(83,218,245,.34)!important;border-radius:13px!important;background:rgba(2,13,25,.88)!important;color:#d6faff!important;box-shadow:0 0 28px rgba(27,158,220,.18),inset 0 0 20px rgba(36,157,200,.07)!important;font:500 12px/1.55 "DM Sans",sans-serif!important;backdrop-filter:blur(14px)!important}
 .thursday-voice-caption[hidden]{display:none!important}
+
+
+/* Searchable electronics component library */
+.thursday-component-catalog{display:grid;gap:8px;margin-top:12px;padding:13px;border:1px solid rgba(133,205,245,.2);border-radius:13px;background:linear-gradient(145deg,rgba(6,27,49,.72),rgba(4,16,32,.72));}
+.thursday-component-catalog>label{color:#9fdcf7;font:600 8px "Space Grotesk",sans-serif;letter-spacing:1.2px}
+#thursdayComponentSearch{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid rgba(133,205,245,.24);border-radius:9px;background:rgba(2,12,25,.8);color:#e6f5ff;font:10px "DM Sans",sans-serif;outline:none}
+#thursdayComponentSearch:focus{border-color:rgba(119,220,255,.7);box-shadow:0 0 0 3px rgba(61,164,220,.12)}
+.thursday-component-results{display:flex;flex-wrap:wrap;gap:7px;max-height:260px;overflow:auto}
+.thursday-component-results button{padding:8px 10px;border:1px solid rgba(126,203,241,.2);border-radius:8px;background:rgba(28,82,123,.24);color:#d8efff;font:600 8px "DM Sans",sans-serif;cursor:pointer}
+.thursday-component-results button:hover{border-color:rgba(134,222,255,.65);background:rgba(39,116,167,.38)}
+.thursday-component-count{flex:1 1 100%;padding-top:4px;color:#84a9c2;font:7px "Space Grotesk",sans-serif;letter-spacing:.8px}
+.thursday-component-catalog>p{margin:0;color:#809eb5;font:8px/1.5 "DM Sans",sans-serif}
+.thursday-disk-pane{display:flex;flex-direction:column;min-height:0}
+.thursday-disk-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0}
+.thursday-disk-toolbar button{padding:8px 10px;border:1px solid rgba(135,208,247,.25);border-radius:8px;background:rgba(29,86,130,.25);color:#e0f4ff;font:700 8px "Space Grotesk",sans-serif}
+.thursday-disk-toolbar button:disabled{opacity:.4}
+.thursday-disk-toolbar span{color:#91b7cd;font:8px "DM Sans",sans-serif}
+.thursday-disk-layout{display:grid;grid-template-columns:minmax(190px,.8fr) minmax(0,1.4fr);gap:10px;min-height:220px;max-height:48vh}
+.thursday-disk-list,.thursday-disk-preview{min-width:0;overflow:auto;padding:10px;border:1px solid rgba(135,205,247,.18);border-radius:10px;background:rgba(2,13,27,.48);color:#d6eaf7}
+.thursday-disk-entry{display:block;width:100%;padding:8px;text-align:left;border:0;border-radius:7px;background:transparent;color:#d4eafa;font:9px "DM Sans",sans-serif;cursor:pointer}
+.thursday-disk-entry:hover{background:rgba(65,144,193,.18)}
+.thursday-disk-preview-empty{display:grid;place-items:center;min-height:180px;color:#7997ae;font:8px "Space Grotesk",sans-serif;letter-spacing:1px}
+.thursday-disk-breadcrumb{color:#91cce9;font:8px "DM Sans",sans-serif}
+@media(max-width:640px){.thursday-disk-layout{grid-template-columns:1fr;max-height:none}.thursday-disk-list,.thursday-disk-preview{max-height:220px}}
