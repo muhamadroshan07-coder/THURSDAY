@@ -133,7 +133,8 @@ let browser;
     const parentChain=[];for(let node=orb;node&&parentChain.length<6;node=node.parentElement)parentChain.push({tag:node.tagName,id:node.id,className:node.className,hidden:node.hidden,display:getComputedStyle(node).display,position:getComputedStyle(node).position});
     return {
       app:rect("#thursdayApp"),main,rail:rect("#thursdayApp>.rail"),chat,composer,
-      orbHidden:orb?orbStyle.display==="none":true,orbRect:orb?.getBoundingClientRect().toJSON()||null,
+      orbHidden:!orb||Boolean(hero?.hidden&&orb.getBoundingClientRect().width===0&&orb.getBoundingClientRect().height===0),
+      orbInsideOverview:Boolean(orb&&hero&&orb.parentElement===hero),orbRect:orb?.getBoundingClientRect().toJSON()||null,
       orbPosition:orbStyle?.position,orbLeft:orbStyle?.left,orbTop:orbStyle?.top,heroHidden:hero?.hidden,heroDisplay:heroStyle?.display,
       appRows:appStyle?.gridTemplateRows,appColumns:appStyle?.gridTemplateColumns,parentChain,
       composerVisible:!!composer&&composer.height>0,
@@ -141,6 +142,7 @@ let browser;
     };
   });
   console.log("THURSDAY REFINED LAYOUT "+JSON.stringify(initialLayout));
+  assert.equal(initialLayout.orbInsideOverview,true,"The holographic globe must remain inside the Overview section");
   assert.equal(initialLayout.orbHidden,true,"The Overview hologram must not leak into Conversation");
   assert.equal(initialLayout.composerVisible,true,"The chat composer must be visible at startup");
   assert.ok(initialLayout.chat.width>initialLayout.main.width*0.88,"Conversation should use nearly the full central workspace width");
