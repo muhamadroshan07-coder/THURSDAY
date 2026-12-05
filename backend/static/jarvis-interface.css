@@ -789,3 +789,25 @@ body.thursday-workspace-fullscreen .desktop-bottom-status {display:none!importan
   grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(150px,.72fr) minmax(0,1.28fr)!important;
  }
 }
+
+
+/* Maximise the Disk canvas itself: keep controls in a slim header and reserve
+   nearly all remaining height for the file browser and preview panels. */
+.thursday-hand-panel.thursday-fullscreen-workspace .thursday-hand-pane:not([hidden]) {
+ padding:10px!important;
+}
+.thursday-hand-panel.thursday-fullscreen-workspace .thursday-disk-pane {gap:8px!important}
+.thursday-hand-panel.thursday-fullscreen-workspace .thursday-disk-pane .thursday-create-head {
+ flex:0 0 40px!important;min-height:40px!important;padding:0 0 6px!important;margin:0!important;
+}
+.thursday-hand-panel.thursday-fullscreen-workspace .thursday-disk-pane .thursday-create-head h2 {
+ margin:2px 0!important;font-size:17px!important;line-height:1.1!important;letter-spacing:2px!important;
+}
+.thursday-hand-panel.thursday-fullscreen-workspace .thursday-disk-pane .thursday-create-head p {display:none!important}
+.thursday-hand-panel.thursday-fullscreen-workspace .thursday-disk-toolbar {
+ min-height:34px!important;max-height:34px!important;
+}
+.thursday-hand-panel.thursday-fullscreen-workspace .thursday-disk-breadcrumb {
+ min-height:14px!important;max-height:14px!important;padding:0 2px!important;font-size:8px!important;line-height:14px!important;
+}
+.thursday-hand-panel.thursday-fullscreen-workspace .thursday-disk-pane>.thursday-hand-note {display:none!important}
