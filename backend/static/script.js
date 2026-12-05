@@ -938,6 +938,20 @@ async function checkStatus(){
   }
   renderProviderStatus();
 }
+function shouldAttachCalendarContext(command){
+ const text=String(command||"");
+ return /\b(calendar|schedule|appointment|meeting|event|reminder|time block|free time|availability|am i free|plan my day|what(?:'s| is) on my calendar)\b/i.test(text);
+}
+function shouldSearchImageReferences(command){
+ const text=String(command||"");
+ // A hologram or 3D model request belongs to the Creator asset pipeline, not image search.
+ if(/\b(?:create|make|build|generate|render|model)\b.{0,70}\b(?:hologram|holographic|3d|model|structure|assembly)\b/i.test(text))return false;
+ return /\b(?:find|search|look up|browse|show me)\b.{0,60}\b(?:images?|photos?|pictures?)\b/i.test(text)
+  || /\b(?:image|photo|picture)\s+(?:references?|results?)\b/i.test(text)
+  || /\b(?:images?|photos?|pictures?)\s+(?:of|for)\b/i.test(text);
+}
+
+window.THURSDAY_REQUEST_ROUTING=Object.freeze({shouldAttachCalendarContext,shouldSearchImageReferences});
 async function getCalendarContext(){
   const timezone=Intl.DateTimeFormat().resolvedOptions().timeZone||"Asia/Kolkata";
   let rawEvents=[];
@@ -1328,7 +1342,7 @@ async function sendMessage(content){
   messages.push({role:"user",content});addMessage("user",content);refreshCount();setState("thinking","THINKING");
   const waiting=addMessage("assistant","Thinking…");
   try{
-    const calendarContext=await getCalendarContext();
+    const calendarContext=shouldAttachCalendarContext(content)?await getCalendarContext():null;
     const weatherLocation=await getWeatherLocationForRequest(content);
     const imageForRequest=chatImageAttachment?.dataUrl||null;
     if(imageForRequest&&!["openrouter","aimlapi"].includes(provider))throw new Error("Image analysis needs a vision-capable model. Choose OpenRouter with a vision model or AI/ML API with GPT-4o.");
@@ -1336,7 +1350,7 @@ async function sendMessage(content){
       body:{
         action:"chat",provider,model,language:replyStyle,sessionId:conversationSessionId,
         spokenAnswer:voiceSessionActive,weatherLocation,
-        imageSearch:/\b(?:image|images|photo|photos|picture|pictures|hologram|holographic)\b/i.test(content),
+        imageSearch:shouldSearchImageReferences(content),
         imageDataUrl:imageForRequest,
         messages:buildRequestMessages(),calendarContext,
         datasetContext:uploadedDatasets.map(({fileName,summary})=>({fileName,summary})),

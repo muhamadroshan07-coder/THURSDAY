@@ -63,9 +63,9 @@ Deno.serve(async (request: Request) => {
       body: JSON.stringify({
         api_key: key,
         query: mode === "images" ? query : query + " downloadable GLB glTF 3D model",
-        search_depth: "advanced",
+        search_depth: "basic",
         topic: "general",
-        max_results: 8,
+        max_results: 6,
         include_answer: false,
         include_raw_content: mode !== "images",
         include_images: mode === "images",
