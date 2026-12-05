@@ -19,6 +19,7 @@ const WAKE_PATTERNS=[
 let panel=null,standby=null,stream=null,recognition=null,cameraStarting=false;
 let voiceActive=false,voiceStarting=false,cameraStream=null,cameraVideo=null,landmarker=null,handRaf=0,visionPromise=null,lastHandVideoTs=-1;
 let activeTab="assistant",handPinching=false,handGesture=null,smoothedHand=null;
+let wireMode=false,wireStartPart=null,selectedStudyContext=null,studyRows=[];
 let space=null,spaceReady=false,spaceParts=[],spaceSelected=null,spacePointer=null,spaceDrag=false,spaceLoadPromise=null,twoHandGesture=null,spaceOrbit=null;
 let strokes=[],currentStroke=null;
 const PROJECT_PREFIX="create-space:";
@@ -41,7 +42,7 @@ function build(){
  '<section class="thursday-hand-pane" data-hand-pane="hands" hidden><div class="thursday-hand-status"><i id="thursdayHandDot"></i><span id="thursdayHandState">CAMERA OFF · READY</span></div><div class="thursday-hand-preview" id="thursdayHandPreview"><video id="thursdayHandVideo" muted playsinline autoplay></video><canvas id="thursdayHandOverlay" aria-hidden="true"></canvas><span id="thursdayHandPlaceholder">CAMERA PREVIEW</span><span class="thursday-hand-count" id="thursdayHandCount">0 / 2 HANDS</span></div><div class="thursday-hand-buttons"><button id="thursdayHandStart" type="button">ENABLE HAND TRACKING</button><button id="thursdayHandStop" type="button" disabled>STOP CAMERA</button></div><div class="thursday-hand-help"><b>PINCH + DRAG</b><span>Grab and move the floating side panel or a 3D component</span><b>QUICK PINCH</b><span>Select a component or interact with a panel control</span><b>DOUBLE CLAP</b><span>Open the side panel when voice controls are active</span></div><p class="thursday-hand-note">Hand landmarks are processed in this browser. Video frames are not uploaded or saved.</p></section>'+
  '<section class="thursday-hand-pane" data-hand-pane="write" hidden><div class="thursday-hand-status">HANDWRITING / WHITEBOARD</div><p class="thursday-hand-note">Use your mouse, trackpad, or pinch your index finger to write. Save strokes to your THURSDAY Supabase workspace.</p><canvas id="thursdayHandCanvas" width="1200" height="720" aria-label="Handwriting canvas"></canvas><div class="thursday-hand-buttons"><button id="thursdayHandSave" type="button">SAVE TO SUPABASE</button><button id="thursdayHandClear" type="button">CLEAR</button></div><p class="thursday-hand-note" id="thursdayWritingStatus">NOT SAVED ON THIS DEVICE</p></section>'+
  '<section class="thursday-hand-pane thursday-create-pane" data-hand-pane="creator" hidden><div class="thursday-create-head"><div><span class="thursday-create-kicker">THURSDAY LAB / 3D ASSEMBLY</span><h2>CREATE SPACE</h2><p>Design products, gadgets and circuit prototypes on your interactive holographic workbench.</p></div><input id="thursdayProjectTitle" maxlength="80" value="Untitled prototype" aria-label="Project name"></div><div class="thursday-create-stage"><canvas id="thursdayCreateCanvas" aria-label="Interactive 3D electronic workbench"></canvas><div class="thursday-create-overlay"><span id="thursdayCreateStatus">INITIALISING 3D ENGINE…</span><span id="thursdayCreatorCameraStatus">CAMERA WAITING</span><div class="thursday-create-camera-controls"><button id="thursdayCreatorCameraStart" type="button">ENABLE CAMERA</button><button id="thursdayCreatorCameraStop" type="button" hidden>STOP CAMERA</button><button id="thursdayZoomOut" type="button" aria-label="Zoom out">−</button><button id="thursdayZoomIn" type="button" aria-label="Zoom in">＋</button><button id="thursdayResetView" type="button">RESET VIEW</button></div></div></div><div class="thursday-create-palette"><button type="button" data-add-part="esp32">＋ ESP32</button><button type="button" data-add-part="mcu">＋ MCU</button><button type="button" data-add-part="sensor">＋ SENSOR</button><button type="button" data-add-part="led">＋ LED</button><button type="button" data-add-part="oled">＋ OLED</button><button type="button" data-add-part="servo">＋ SERVO</button><button type="button" data-add-part="battery">＋ BATTERY</button><button type="button" data-add-part="distance">＋ DISTANCE</button><button type="button" data-add-part="temperature">＋ TEMP</button><button type="button" data-add-part="humidity">＋ HUMIDITY</button><button type="button" data-add-part="motion">＋ MOTION</button><button type="button" data-add-part="light">＋ LIGHT</button><button type="button" data-add-part="buzzer">＋ BUZZER</button><button type="button" data-add-part="button">＋ BUTTON</button><button type="button" data-add-part="breadboard">＋ BREADBOARD</button><button type="button" data-add-part="cube">＋ CUBE</button><button type="button" data-add-part="sphere">＋ SPHERE</button><button type="button" data-add-part="cylinder">＋ CYLINDER</button><button type="button" data-add-part="torus">＋ TORUS</button><button type="button" data-add-part="cone">＋ CONE</button></div><div class="thursday-create-toolbar"><span id="thursdayPartCount">0 COMPONENTS</span><button id="thursdayDeletePart" type="button" disabled>REMOVE SELECTED</button><button id="thursdayCreatorFullscreen" type="button" aria-pressed="true">EXIT FULL SCREEN</button><button id="thursdayLoadProjects" type="button">MY PROJECTS</button><button id="thursdaySaveProject" type="button">SAVE TO SUPABASE</button></div><div class="thursday-project-list" id="thursdayProjectList" hidden></div><p class="thursday-hand-note" id="thursdayProjectStatus">PROJECTS ARE SAVED TO SUPABASE, NOT LOCAL DEVICE STORAGE</p></section>'+
- '<section class="thursday-hand-pane thursday-study-pane" data-hand-pane="study" hidden><div class="thursday-create-head"><div><span class="thursday-create-kicker">LEARNING / PROGRESS</span><h2>STUDY MODE</h2><p>Track lessons, revision and completed study sessions.</p></div></div><form id="thursdayStudyForm" class="thursday-study-form"><input id="thursdayStudySubject" maxlength="80" placeholder="Subject (e.g. Mathematics)" required><input id="thursdayStudyLesson" maxlength="140" placeholder="Lesson or topic" required><input id="thursdayStudyMinutes" type="number" min="5" max="300" step="5" value="30" aria-label="Planned minutes"><button type="submit">ADD LESSON</button></form><div class="thursday-study-summary" id="thursdayStudySummary">LOADING YOUR STUDY PROGRESS…</div><div class="thursday-study-list" id="thursdayStudyList"></div><p class="thursday-hand-note" id="thursdayStudyStatus">LESSONS ARE SAVED TO YOUR PRIVATE SUPABASE WORKSPACE</p></section>'+
+ '<section class="thursday-hand-pane thursday-study-pane" data-hand-pane="study" hidden><div class="thursday-create-head"><div><span class="thursday-create-kicker">ACADEMIC TRACKER / DAILY REVISION</span><h2>STUDY COMMAND</h2><p>Class 9 now · prepare for Class 10 from January. Add the exact chapters your teachers cover and build your daily revision plan.</p></div></div><form id="thursdayStudyProfileForm" class="thursday-study-profile"><label>Current class<input id="thursdayStudyClass" maxlength="30" value="Class 9"></label><label>Board<select id="thursdayStudyBoard"><option value="CBSE" selected>CBSE</option><option value="ICSE">ICSE</option><option value="State Board">State Board</option><option value="Other">Other</option></select></label><label>Class 10 transition<input id="thursdayStudyTransition" maxlength="30" value="January"></label><label>Daily target (minutes)<input id="thursdayStudyDailyTarget" type="number" min="15" max="360" step="5" value="60"></label><button type="submit">SAVE STUDY PLAN</button></form><form id="thursdayStudyForm" class="thursday-study-form"><label>Subject<input id="thursdayStudySubject" maxlength="80" placeholder="e.g. Mathematics" required></label><label>Chapter / unit<input id="thursdayStudyChapter" maxlength="120" placeholder="e.g. Polynomials"></label><label>Lesson / exact topic<input id="thursdayStudyLesson" maxlength="140" placeholder="e.g. Remainder theorem" required></label><label>Revision due date<input id="thursdayStudyDueDate" type="date"></label><label>Planned minutes<input id="thursdayStudyMinutes" type="number" min="5" max="300" step="5" value="30"></label><label class="thursday-study-wide">Teacher notes / exercise numbers<textarea id="thursdayStudyNotes" rows="2" maxlength="1200" placeholder="Add textbook name, exercise, teacher notes or the lesson order."></textarea></label><button type="submit">ADD LESSON TO TRACKER</button></form><div class="thursday-study-summary" id="thursdayStudySummary">LOADING YOUR STUDY PROGRESS…</div><div class="thursday-study-list" id="thursdayStudyList"></div><form id="thursdayStudySessionForm" class="thursday-study-session-form"><label>Log a study session<select id="thursdayStudySessionLesson"><option value="">General study session</option></select></label><label>Minutes<input id="thursdayStudySessionMinutes" type="number" min="5" max="300" step="5" value="30"></label><label>What did you complete?<input id="thursdayStudySessionReflection" maxlength="250" placeholder="e.g. solved exercise 4.2"></label><button type="submit">LOG STUDY SESSION</button></form><div class="thursday-study-session-list" id="thursdayStudySessions"></div><div class="thursday-study-assistant"><span>LESSON RESEARCH / FORMULAS / PRACTICE</span><p>Select a lesson and ask THURSDAY to teach it, build a sourced formula sheet or quiz you.</p><p class="thursday-hand-note" id="thursdayStudyStatus">YOUR LESSONS AND PROGRESS SYNC TO YOUR PRIVATE SUPABASE WORKSPACE</p></div></section>'+
  '<section class="thursday-hand-pane thursday-calendar-pane" data-hand-pane="calendar" hidden><div class="thursday-create-head"><div><span class="thursday-create-kicker">PERSONAL TIME / SCHEDULE</span><h2>CALENDAR</h2><p>Your upcoming events and study blocks.</p></div><button id="thursdayOpenCalendar" type="button">OPEN FULL CALENDAR</button></div><div class="thursday-study-list" id="thursdayMiniCalendar">LOADING CALENDAR…</div><p class="thursday-hand-note" id="thursdayMiniCalendarStatus">CALENDAR EVENTS SYNC FROM SUPABASE</p></section>'+
  '<section class="thursday-hand-pane thursday-history-pane" data-hand-pane="history" hidden><div class="thursday-create-head"><div><span class="thursday-create-kicker">PRIVATE / CLOUD ARCHIVE</span><h2>CHAT HISTORY</h2><p>Past conversations stored in your THURSDAY Supabase project.</p></div><button id="thursdayRefreshHistory" type="button">REFRESH</button></div><div class="thursday-study-list" id="thursdayHistoryList">Unlock your private workspace to view saved conversations.</div><div class="thursday-history-messages" id="thursdayHistoryMessages" hidden></div><p class="thursday-hand-note" id="thursdayHistoryStatus">PRIVATE HISTORY REQUIRES YOUR THURSDAY PRIVATE SESSION</p></section>'+
  '<footer class="thursday-hand-footer"><span>THURSDAY / PERSONAL INTELLIGENCE</span><span id="thursdayHandPrivacy">NO VOICE PROFILE SAVED · CAMERA OFF</span></footer>';
@@ -70,7 +71,9 @@ function build(){
  });
  $("thursdayVoiceToggle").addEventListener("click",async()=>{if(window.THURSDAY_VOICE?.toggle)await window.THURSDAY_VOICE.toggle();else await startVoice();syncVoiceUi();});
  $("thursdayHandClose").addEventListener("click",closePanel);
+ $("thursdayStudyProfileForm").addEventListener("submit",event=>{event.preventDefault();saveStudyProfile();});
  $("thursdayStudyForm").addEventListener("submit",addStudyLesson);
+ $("thursdayStudySessionForm").addEventListener("submit",addStudySession);
  $("thursdayOpenCalendar").addEventListener("click",()=>window.THURSDAY_CALENDAR?.open?.());
  $("thursdayRefreshHistory").addEventListener("click",loadHistory);
  $("thursdayHandStart").addEventListener("click",startCamera);
@@ -508,9 +511,10 @@ async function cloudClient(){
  const {data,error}=await client.auth.getSession();if(error)throw error;if(!data.session?.user?.id)throw new Error("Supabase session is missing.");
  return {client,userId:data.session.user.id};
 }
-async function saveWorkspaceRecord(key,payload){
+async function saveWorkspaceRecord(key,payload,recordType="note"){
  const {client,userId}=await cloudClient();
- const row={user_id:userId,record_type:"note",record_key:key,payload,updated_at:new Date().toISOString()};
+ const allowedRecordType=["task","note","message","memory"].includes(recordType)?recordType:"note";
+ const row={user_id:userId,record_type:allowedRecordType,record_key:key,payload,updated_at:new Date().toISOString()};
  const {error}=await client.from("thursday_workspace").upsert(row,{onConflict:"user_id,record_type,record_key"});
  if(error)throw new Error("Supabase save failed: "+error.message);
 }
@@ -522,19 +526,123 @@ async function loadWriting(){
  try{const {client}=await cloudClient();const {data,error}=await client.from("thursday_workspace").select("payload").eq("record_type","note").eq("record_key",HANDWRITING_KEY).maybeSingle();if(error)throw error;if(data?.payload?.kind==="handwriting"){strokes=Array.isArray(data.payload.strokes)?data.payload.strokes:[];drawSavedStrokes();$("thursdayWritingStatus").textContent="LOADED FROM SUPABASE";}}
  catch(e){$("thursdayWritingStatus").textContent=e.message||"No cloud handwriting found.";}
 }
+function studyToday(){return new Date().toLocaleDateString("en-CA");}
+function selectedStudyProfile(){
+ return {
+  classLevel:$("thursdayStudyClass")?.value.trim()||"Class 9",
+  board:$("thursdayStudyBoard")?.value||"CBSE",
+  transitionMonth:$("thursdayStudyTransition")?.value.trim()||"January",
+  dailyTargetMinutes:Math.max(15,Math.min(360,Number($("thursdayStudyDailyTarget")?.value)||60))
+ };
+}
+async function saveStudyProfile(){
+ try{
+  studyProfile=selectedStudyProfile();
+  await saveWorkspaceRecord("study:profile",{kind:"study-profile-v1",...studyProfile,updatedAt:new Date().toISOString()},"note");
+  $("thursdayStudyStatus").textContent="STUDY PLAN SAVED TO YOUR PRIVATE SUPABASE WORKSPACE";
+ }catch(error){$("thursdayStudyStatus").textContent=error.message||"Could not save study plan.";}
+}
+function studyLessonContext(payload){
+ const p=payload||{},profile=selectedStudyProfile();
+ return {classLevel:p.classLevel||profile.classLevel,board:p.board||profile.board,subject:p.subject||"",chapter:p.chapter||"",lesson:p.lesson||"",dueDate:p.dueDate||null,teacherNotes:p.notes||"",level:"school curriculum",answerStyle:"step-by-step and age-appropriate"};
+}
+function sendStudyQuestion(payload,mode){
+ selectedStudyContext=studyLessonContext(payload);
+ const details=[selectedStudyContext.classLevel,selectedStudyContext.board,selectedStudyContext.subject,selectedStudyContext.chapter,selectedStudyContext.lesson].filter(Boolean).join(" · ");
+ const task=mode==="formula"
+  ?"Create an exam-ready formula and important-points sheet for this exact lesson. Include each formula, what every symbol means, units, when to use it, one worked example, common mistakes, and three quick practice questions. Clearly separate syllabus content from helpful extension material."
+  :mode==="quiz"
+  ?"Quiz me on this exact lesson one question at a time. Start at my class level, wait for my answer, then explain the correction and track the weak topic."
+  :"Teach me this exact lesson from the beginning. Explain the concepts in small steps, use a simple example, check my understanding, and give a short recap.";
+ sendToAssistant("Please help with my current school lesson. My class and course: "+details+". My teacher's notes: "+(selectedStudyContext.teacherNotes||"No teacher notes entered yet.")+". "+task+" Search relevant reputable educational sources for the exact syllabus/topic, prefer official NCERT and CBSE material when applicable, and cite the sources you actually used. Do not invent a textbook page or claim that a formula is in my syllabus unless the sources support it.");
+}
 async function loadStudy(){
  const list=$("thursdayStudyList");if(!list)return;
- try{const {client}=await cloudClient();const {data,error}=await client.from("thursday_workspace").select("record_key,payload,updated_at").eq("record_type","task").like("record_key","study:%").order("updated_at",{ascending:false}).limit(100);if(error)throw error;
- list.replaceChildren();const rows=data||[];const done=rows.filter(r=>r.payload?.done).length;
- $("thursdayStudySummary").textContent=rows.length+" LESSONS · "+done+" COMPLETED · "+(rows.reduce((n,r)=>n+(Number(r.payload?.minutes)||0),0))+" PLANNED MINUTES";
- if(!rows.length){list.textContent="No lessons yet. Add your first lesson above.";return;}
- rows.forEach(row=>{const item=document.createElement("article");item.className="thursday-study-item";const title=document.createElement("strong");title.textContent=row.payload?.lesson||"Untitled lesson";const meta=document.createElement("span");meta.textContent=(row.payload?.subject||"Study")+" · "+(row.payload?.minutes||30)+" min";const button=document.createElement("button");button.type="button";button.textContent=row.payload?.done?"COMPLETED · MARK AGAIN":"MARK COMPLETE";button.addEventListener("click",async()=>{try{await saveWorkspaceRecord(row.record_key,{...row.payload,done:!row.payload?.done,completedAt:!row.payload?.done?new Date().toISOString():null});loadStudy();}catch(err){$("thursdayStudyStatus").textContent=err.message;}});item.append(title,meta,button);list.append(item);});
- $("thursdayStudyStatus").textContent="SYNCED WITH SUPABASE";
+ try{
+  const {client}=await cloudClient();
+  const [taskResult,noteResult]=await Promise.all([
+   client.from("thursday_workspace").select("record_key,payload,updated_at,record_type").eq("record_type","task").like("record_key","study:%").order("updated_at",{ascending:false}).limit(150),
+   client.from("thursday_workspace").select("record_key,payload,updated_at,record_type").eq("record_type","note").like("record_key","study:%").order("updated_at",{ascending:false}).limit(100)
+  ]);
+  if(taskResult.error)throw taskResult.error;if(noteResult.error)throw noteResult.error;
+  const merged=new Map();[...(noteResult.data||[]),...(taskResult.data||[])].forEach(row=>merged.set(row.record_key,row));
+  studyRows=[...merged.values()].sort((a,b)=>new Date(b.updated_at)-new Date(a.updated_at));
+  const profile=studyRows.find(row=>row.payload?.kind==="study-profile-v1")?.payload;
+  if(profile){
+   if($("thursdayStudyClass"))$("thursdayStudyClass").value=profile.classLevel||"Class 9";
+   if($("thursdayStudyBoard"))$("thursdayStudyBoard").value=profile.board||"CBSE";
+   if($("thursdayStudyTransition"))$("thursdayStudyTransition").value=profile.transitionMonth||"January";
+   if($("thursdayStudyDailyTarget"))$("thursdayStudyDailyTarget").value=profile.dailyTargetMinutes||60;
+  }
+  const lessons=studyRows.filter(row=>row.payload?.kind==="study-lesson-v2"||row.payload?.kind==="study-lesson-v1"||(!row.payload?.kind&&!row.record_key.includes(":session:")));
+  const sessions=studyRows.filter(row=>row.payload?.kind==="study-session-v1");
+  const today=studyToday(),done=lessons.filter(row=>row.payload?.done).length;
+  const dueToday=lessons.filter(row=>!row.payload?.done&&row.payload?.dueDate===today).length;
+  const todayMinutes=sessions.filter(row=>(row.payload?.date||"")===today).reduce((sum,row)=>sum+(Number(row.payload?.minutes)||0),0);
+  const totalMinutes=sessions.reduce((sum,row)=>sum+(Number(row.payload?.minutes)||0),0);
+  $("thursdayStudySummary").textContent=lessons.length+" LESSONS · "+done+" COMPLETED · "+dueToday+" DUE TODAY · "+todayMinutes+" MIN TODAY / "+totalMinutes+" MIN TOTAL";
+  const sessionSelect=$("thursdayStudySessionLesson");
+  if(sessionSelect){
+   sessionSelect.replaceChildren();
+   const blank=document.createElement("option");blank.value="";blank.textContent="General study session";sessionSelect.append(blank);
+   lessons.forEach(row=>{const option=document.createElement("option");option.value=row.record_key;option.textContent=(row.payload?.subject||"Study")+" · "+(row.payload?.lesson||"Lesson");sessionSelect.append(option);});
+  }
+  list.replaceChildren();
+  if(!lessons.length){const empty=document.createElement("p");empty.className="thursday-study-empty";empty.textContent="No lessons yet. Add your first Class 9 lesson above. Your Class 10 transition plan can stay here too.";list.append(empty);}
+  lessons.forEach(row=>{
+   const payload=row.payload||{},item=document.createElement("article");item.className="thursday-study-item";
+   const details=document.createElement("div");details.className="thursday-study-item-copy";
+   const title=document.createElement("strong");title.textContent=payload.lesson||"Untitled lesson";
+   const meta=document.createElement("span");meta.textContent=[payload.subject,payload.chapter,payload.classLevel,payload.dueDate?"Due "+payload.dueDate:null,(payload.minutes||30)+" min planned"].filter(Boolean).join(" · ");
+   const notes=document.createElement("small");notes.textContent=payload.notes||"No teacher notes added.";
+   details.append(title,meta,notes);
+   const actions=document.createElement("div");actions.className="thursday-study-actions";
+   const ask=document.createElement("button");ask.type="button";ask.textContent="TEACH ME";ask.addEventListener("click",()=>sendStudyQuestion(payload,"teach"));
+   const formulas=document.createElement("button");formulas.type="button";formulas.textContent="FORMULAS";formulas.addEventListener("click",()=>sendStudyQuestion(payload,"formula"));
+   const quiz=document.createElement("button");quiz.type="button";quiz.textContent="QUIZ";quiz.addEventListener("click",()=>sendStudyQuestion(payload,"quiz"));
+   const complete=document.createElement("button");complete.type="button";complete.textContent=payload.done?"COMPLETED · MARK AGAIN":"MARK COMPLETE";
+   complete.addEventListener("click",async()=>{try{await saveWorkspaceRecord(row.record_key,{...payload,done:!payload.done,completedAt:!payload.done?new Date().toISOString():null},row.record_type||"task");await loadStudy();}catch(error){$("thursdayStudyStatus").textContent=error.message||"Could not update lesson."; }});
+   actions.append(ask,formulas,quiz,complete);item.append(details,actions);list.append(item);
+  });
+  const sessionList=$("thursdayStudySessions");if(sessionList){
+   sessionList.replaceChildren();
+   sessions.slice(0,6).forEach(row=>{const item=document.createElement("article");item.className="thursday-study-session";const title=document.createElement("strong");title.textContent=(row.payload?.subject||"Study")+" · "+(row.payload?.minutes||0)+" minutes";const meta=document.createElement("span");meta.textContent=(row.payload?.date||"")+(row.payload?.lesson?" · "+row.payload.lesson:"")+(row.payload?.reflection?" · "+row.payload.reflection:"");item.append(title,meta);sessionList.append(item);});
+   if(!sessions.length)sessionList.textContent="Your logged study sessions will appear here.";
+  }
+  if(!selectedStudyContext&&lessons.length)selectedStudyContext=studyLessonContext(lessons[0].payload);
+  $("thursdayStudyStatus").textContent="SYNCED WITH YOUR PRIVATE SUPABASE WORKSPACE · "+lessons.length+" LESSONS / "+sessions.length+" STUDY SESSIONS";
  }catch(error){$("thursdayStudyStatus").textContent=error.message||"Could not load study progress.";}
 }
 async function addStudyLesson(event){
- event.preventDefault();const subject=$("thursdayStudySubject").value.trim(),lesson=$("thursdayStudyLesson").value.trim(),minutes=Math.max(5,Math.min(300,Number($("thursdayStudyMinutes").value)||30));if(!subject||!lesson)return;
- const key="study:"+crypto.randomUUID();try{await saveWorkspaceRecord(key,{kind:"study-lesson-v1",subject,lesson,minutes,done:false,createdAt:new Date().toISOString()});$("thursdayStudyForm").reset();$("thursdayStudyMinutes").value="30";$("thursdayStudyStatus").textContent="LESSON SAVED TO SUPABASE";await loadStudy();}catch(error){$("thursdayStudyStatus").textContent=error.message||"Could not save lesson.";}
+ event.preventDefault();
+ const subject=$("thursdayStudySubject").value.trim(),chapter=$("thursdayStudyChapter").value.trim(),lesson=$("thursdayStudyLesson").value.trim();
+ if(!subject||!lesson)return;
+ const profile=selectedStudyProfile(),minutes=Math.max(5,Math.min(300,Number($("thursdayStudyMinutes").value)||30));
+ const dueDate=$("thursdayStudyDueDate").value||null,notes=$("thursdayStudyNotes").value.trim();
+ const key="study:lesson:"+crypto.randomUUID();
+ try{
+  await saveStudyProfile();
+  await saveWorkspaceRecord(key,{kind:"study-lesson-v2",...profile,subject,chapter,lesson,minutes,dueDate,notes,done:false,createdAt:new Date().toISOString()},"task");
+  $("thursdayStudyForm").reset();$("thursdayStudyMinutes").value="30";$("thursdayStudyStatus").textContent="LESSON ADDED TO YOUR STUDY PLAN";
+  selectedStudyContext=studyLessonContext({subject,chapter,lesson,notes,...profile});await loadStudy();
+ }catch(error){$("thursdayStudyStatus").textContent=error.message||"Could not save lesson.";}
+}
+async function addStudySession(event){
+ event.preventDefault();
+ const lessonKey=$("thursdayStudySessionLesson").value,lesson=studyRows.find(row=>row.record_key===lessonKey);
+ const payload=lesson?.payload||{},minutes=Math.max(5,Math.min(300,Number($("thursdayStudySessionMinutes").value)||30));
+ const reflection=$("thursdayStudySessionReflection").value.trim();
+ const key="study:session:"+crypto.randomUUID(),now=new Date();
+ try{
+  await saveWorkspaceRecord(key,{kind:"study-session-v1",date:studyToday(),subject:payload.subject||"",lesson:payload.lesson||"",minutes,reflection,startedAt:now.toISOString(),createdAt:now.toISOString()},"task");
+  $("thursdayStudySessionForm").reset();$("thursdayStudySessionMinutes").value="30";await loadStudy();
+  $("thursdayStudyStatus").textContent="STUDY SESSION LOGGED · "+minutes+" MINUTES";
+ }catch(error){$("thursdayStudyStatus").textContent=error.message||"Could not log study session.";}
+}
+function getStudyContext(){
+ if(activeTab!=="study")return null;
+ const profile=selectedStudyProfile();
+ return selectedStudyContext?{...profile,...selectedStudyContext}:{...profile};
 }
 async function loadMiniCalendar(){
  const list=$("thursdayMiniCalendar");if(!list)return;
