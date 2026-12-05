@@ -50,7 +50,7 @@ const css=[
 ].join("\n");
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n;}
 function styles(){if(document.getElementById("thursday-creator-copilot-style"))return;const s=document.createElement("style");s.id="thursday-creator-copilot-style";s.textContent=css;document.head.append(s);}
-function init(){
+function buildMarkup(){
  const host=document.getElementById("thursdayHandPanel"),toolbar=document.querySelector('[data-hand-pane="creator"] .thursday-create-toolbar');
  if(!host||!toolbar||document.getElementById(ROOT))return;
  const open=document.createElement("button");open.type="button";open.id="thursdayCreatorCopilotOpen";open.textContent="ENGINEERING CO-PILOT";open.title="Analyse your idea and current Creator parts";
