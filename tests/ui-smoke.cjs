@@ -141,6 +141,8 @@ let browser;
  assert.ok(diskLayout.holoWidth>=900&&diskLayout.holoHeight>=500,"The holographic projection should occupy most of the Disk view: "+JSON.stringify(diskLayout));
  assert.equal(diskLayout.search,true,"The Disk should include web image search");
  assert.equal(await page.locator("#thursdayDiskAddToCreator").isDisabled(),true,"Adding an image to Creator should require an image selection");
+ await page.evaluate(()=>window.THURSDAY_HANDS.showTab("creator"));
+ await page.waitForSelector('[data-hand-pane="creator"]:not([hidden])',{timeout:10000});
  await page.locator("#thursdayOpenComponents").click();assert.equal(await page.locator("#thursdayComponentDrawer").isVisible(),true);
  await page.locator("#thursdayComponentDrawerClose").click();assert.equal(await page.locator("#thursdayComponentDrawer").isHidden(),true);
  await page.locator("#thursdayLocalModelInput").setInputFiles({name:"smoke-test.glb",mimeType:"model/gltf-binary",buffer:makeTriangleGlb()});
