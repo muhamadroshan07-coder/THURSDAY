@@ -794,4 +794,5 @@
 
   updateReverseCount();
   loadDataset("THURSDAY sample · study performance.csv", SAMPLE_CSV);
+  window.THURSDAY_STUDIO_GET_DATASET = () => dataset;
 })();
