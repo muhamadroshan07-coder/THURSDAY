@@ -310,6 +310,11 @@ body.jarvis-hud-active.thursday-creator-fullscreen .thursday-create-pane > #thur
 /* REFERENCE MATCH — THURSDAY's opening screen follows the supplied monitor close-up.
    The reference is an almost-black screen with a large thin circular core, two rotating
    broken orbit arcs, sparse radial marks and a quiet blue halo. No surrounding HUD copy. */
+html body.jarvis-hud-active #thursdayStandby::after {
+  content: none !important;
+  display: none !important;
+  background: none !important;
+}
 html body.jarvis-hud-active #thursdayStandby {
   background:
     radial-gradient(ellipse at 50% 54%, rgba(13, 39, 67, .16), transparent 32%),
