@@ -961,6 +961,7 @@ async function loadGlbBytes(bytes,label,sourceUrl){
  const labelSprite=createLabel(T,String(label||"IMPORTED 3D MODEL").slice(0,40));labelSprite.position.set(0,Math.max(.7,size.y*scale*.65),0);labelSprite.scale.set(2.3,.42,1);group.add(labelSprite);
  group.userData.kind="imported-glb";group.userData.id="glb-"+Date.now()+"-"+Math.random().toString(36).slice(2,7);
  group.userData.label=String(label||"Imported GLB model").slice(0,100);group.userData.sourceUrl=String(sourceUrl||"").slice(0,1200);
+ group.userData.modelUrl=String(sourceUrl||"")==="local-file"?"":String(sourceUrl||"");
  group.userData.modelFormat="glb";
  group.position.set(clamp((space.parts.length%3-1)*2,-2.6,2.6),0,clamp((Math.floor(space.parts.length/3)%2===0?-.6:.8),-1.3,1.3));
  space.scene.add(group);space.parts.push(group);spaceParts=space.parts;selectPart(group);refreshPartCount();
@@ -1060,7 +1061,7 @@ function spacePointerUp(){spaceDrag=false;spacePointer=null;}
 function spaceHandDown(x,y){spacePointerDown(x,y);}
 function spaceHandMove(x,y){spacePointerMove(x,y);}
 function spaceHandUp(){spacePointerUp();}
-function serialiseProject(){return {kind:"thursday-create-space-v1",title:$("thursdayProjectTitle").value.trim()||"Untitled prototype",components:space.parts.map(p=>({type:p.userData.kind,id:p.userData.id,imageUrl:p.userData.imageUrl||null,description:p.userData.description||null,sourceUrl:p.userData.sourceUrl||null,wireFromId:p.userData.wireFromId||null,wireToId:p.userData.wireToId||null,position:{x:p.position.x,y:p.position.y,z:p.position.z},rotation:{x:p.rotation.x,y:p.rotation.y,z:p.rotation.z},scale:{x:p.scale.x,y:p.scale.y,z:p.scale.z}})),updatedAt:new Date().toISOString()};}
+function serialiseProject(){return {kind:"thursday-create-space-v1",title:$("thursdayProjectTitle").value.trim()||"Untitled prototype",components:space.parts.map(p=>({type:p.userData.kind,id:p.userData.id,imageUrl:p.userData.imageUrl||null,description:p.userData.description||null,sourceUrl:p.userData.sourceUrl||null,modelUrl:p.userData.modelUrl||null,label:p.userData.label||null,wireFromId:p.userData.wireFromId||null,wireToId:p.userData.wireToId||null,position:{x:p.position.x,y:p.position.y,z:p.position.z},rotation:{x:p.rotation.x,y:p.rotation.y,z:p.rotation.z},scale:{x:p.scale.x,y:p.scale.y,z:p.scale.z}})),updatedAt:new Date().toISOString()};}
 async function saveProject(){
  try{if(!spaceReady)await initSpace();const payload=serialiseProject(),key=PROJECT_PREFIX+slug(payload.title)+"-"+(payload.components.length?"active":"empty");
   await saveWorkspaceRecord(key,payload);setCreateStatus("SAVED TO SUPABASE · "+payload.components.length+" COMPONENTS");
@@ -1080,7 +1081,7 @@ async function restoreProject(payload){
  if(!spaceReady||payload?.kind!=="thursday-create-space-v1")return;
  space.parts.forEach(p=>space.scene.remove(p));space.parts=[];space.selected=null;
  $("thursdayProjectTitle").value=payload.title||"Untitled prototype";
- for(const item of (payload.components||[])){if(item.type==="wire")continue;const p=item.type==="image-reference"&&item.imageUrl?await addVisualReference({url:item.imageUrl,description:item.description,sourceUrl:item.sourceUrl},space.parts.length):makePart(item.type);if(!p)continue;p.userData.id=item.id||p.userData.id;if(item.position)p.position.set(item.position.x,item.position.y,item.position.z);if(item.rotation)p.rotation.set(item.rotation.x,item.rotation.y,item.rotation.z);if(item.scale)p.scale.set(item.scale.x,item.scale.y,item.scale.z);}
+ for(const item of (payload.components||[])){if(item.type==="wire")continue;let p=null;if(item.type==="image-reference"&&item.imageUrl)p=await addVisualReference({url:item.imageUrl,description:item.description,sourceUrl:item.sourceUrl},space.parts.length);else if(item.type==="imported-glb"&&item.modelUrl){try{p=await importRemoteGlb(item.modelUrl,item.label||item.description||"Imported GLB",item.sourceUrl);}catch(error){setCreateStatus("COULD NOT RESTORE "+(item.label||"3D MODEL")+" · "+(error.message||"CHECK SOURCE"));}}else if(item.type!=="imported-glb")p=makePart(item.type);if(!p)continue;p.userData.id=item.id||p.userData.id;if(item.position)p.position.set(item.position.x,item.position.y,item.position.z);if(item.rotation)p.rotation.set(item.rotation.x,item.rotation.y,item.rotation.z);if(item.scale)p.scale.set(item.scale.x,item.scale.y,item.scale.z);}
  for(const item of (payload.components||[])){if(item.type==="wire"){const from=space.parts.find(p=>p.userData.id===item.wireFromId),to=space.parts.find(p=>p.userData.id===item.wireToId);if(from&&to)connectComponents(from,to,{id:item.id});}}
  selectPart(null);refreshPartCount();setCreateStatus("PROJECT LOADED FROM SUPABASE");
 }
