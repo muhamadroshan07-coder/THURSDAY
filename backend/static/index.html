@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="dns-prefetch" href="//cdn.jsdelivr.net">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="static/auth-gate.css?v=2"><link rel="stylesheet" href="static/hand-controls.css?v=8"><link rel="stylesheet" href="static/style.css"><link rel="stylesheet" href="static/thursday-interface.css"><link rel="stylesheet" href="static/thursday-premium.css"><link rel="stylesheet" href="static/premium-controls.css"><link rel="stylesheet" href="static/signature-experience.css"><link rel="stylesheet" href="static/calendar.css?v=6"><link rel="stylesheet" href="static/sonar-interface.css?v=1"><link rel="stylesheet" href="static/workspace-refine.css?v=9"><link rel="stylesheet" href="static/embedded-panel.css?v=2">
+  <link rel="stylesheet" href="static/auth-gate.css?v=2"><link rel="stylesheet" href="static/hand-controls.css?v=8"><link rel="stylesheet" href="static/style.css"><link rel="stylesheet" href="static/thursday-interface.css"><link rel="stylesheet" href="static/thursday-premium.css"><link rel="stylesheet" href="static/premium-controls.css"><link rel="stylesheet" href="static/signature-experience.css"><link rel="stylesheet" href="static/calendar.css?v=6"><link rel="stylesheet" href="static/sonar-interface.css?v=1"><link rel="stylesheet" href="static/workspace-refine.css?v=9"><link rel="stylesheet" href="static/embedded-panel.css?v=2"><link rel="stylesheet" href="static/desktop-shell.css?v=1">
 </head>
 <body>
 
@@ -31,6 +31,15 @@
   </div>
 </div>
 <div class="app-shell" id="thursdayApp" aria-hidden="false">
+  <div class="desktop-window-bar" id="desktopWindowBar">
+    <div class="desktop-window-lights" aria-label="THURSDAY window controls">
+      <button type="button" class="desktop-window-light red" id="desktopWindowHome" aria-label="Return to overview" title="Return to overview"></button>
+      <button type="button" class="desktop-window-light yellow" id="desktopWindowMinimize" aria-label="Minimise THURSDAY" title="Minimise"></button>
+      <button type="button" class="desktop-window-light green" id="desktopWindowMaximize" aria-label="Toggle window size" title="Toggle window size"></button>
+    </div>
+    <div class="desktop-window-title"><img src="static/thursday-icon.svg" alt=""><span>THURSDAY</span><small>PERSONAL WORKSPACE</small></div>
+    <div class="desktop-window-tools"><span class="desktop-window-live"><i></i> LOCAL WORKSPACE</span><span class="desktop-window-separator"></span><span id="desktopWindowClock">--:--</span></div>
+  </div>
   <aside class="rail">
     <a class="brand-lockup" href="#" aria-label="THURSDAY home"><span class="monogram"><img src="static/thursday-icon.svg" alt="THURSDAY emblem"></span><span class="brand-copy"><strong>THURSDAY</strong><small>PERSONAL INTELLIGENCE</small></span></a>
     <div class="rail-section"><span class="rail-section-title">YOUR SPACE <i>01</i></span>
@@ -261,5 +270,15 @@
     </form>
   </section>
 </div>
-<script src="static/csv-analysis.js?v=1"></script><script src="static/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script><script src="static/auth-gate.js?v=9"></script><script src="static/script.js?v=38"></script><script src="static/premium-controls.js"></script><script src="static/sonar-interface.js?v=2"></script><script src="static/calendar.js?v=8"></script><script src="static/hand-controls.js?v=8"></script>
+<nav class="desktop-dock" id="desktopDock" aria-label="THURSDAY desktop dock">
+  <button type="button" data-desktop-view="home" class="desktop-dock-item active" title="Overview"><span class="dock-glyph">⌂</span><small>Home</small></button>
+  <button type="button" data-desktop-view="conversation" class="desktop-dock-item" title="Assistant"><span class="dock-glyph">◉</span><small>Assistant</small></button>
+  <button type="button" data-desktop-view="study" class="desktop-dock-item" title="Study"><span class="dock-glyph">▤</span><small>Study</small></button>
+  <button type="button" data-desktop-view="creator" class="desktop-dock-item" title="3D Creator"><span class="dock-glyph">◇</span><small>Creator</small></button>
+  <button type="button" data-desktop-view="disk" class="desktop-dock-item" title="Disk Explorer"><span class="dock-glyph">▱</span><small>Disk</small></button>
+  <button type="button" data-desktop-view="calendar" class="desktop-dock-item" title="Calendar"><span class="dock-glyph">▦</span><small>Calendar</small></button>
+  <button type="button" id="desktopDockRestore" class="desktop-dock-item desktop-dock-restore" title="Restore THURSDAY" hidden><span class="dock-glyph">↗</span><small>Restore</small></button>
+ </nav>
+ <div class="desktop-bottom-status" aria-hidden="true"><span>THURSDAY HOME OS</span><span>PRIVATE · LOCAL SESSION</span></div>
+ <script src="static/csv-analysis.js?v=1"></script><script src="static/config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.105.0"></script><script src="static/auth-gate.js?v=9"></script><script src="static/script.js?v=38"></script><script src="static/premium-controls.js"></script><script src="static/sonar-interface.js?v=2"></script><script src="static/calendar.js?v=8"></script><script src="static/hand-controls.js?v=8"></script>
 </body></html>
