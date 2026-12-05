@@ -17,7 +17,7 @@ from starlette.responses import JSONResponse
 MAX_API_BODY_BYTES = 1024 * 1024
 DEFAULT_API_LIMIT = (120, 60)
 ROUTE_LIMITS = {
-    "/api/chat": (8, 60),
+    "/api/chat": (12, 60),
     "/api/status": (30, 60),
 }
 
