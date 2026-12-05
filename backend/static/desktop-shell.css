@@ -3,9 +3,7 @@ html,body{min-height:100%;background:#170c14!important}
 body{
  min-height:100vh!important;overflow-x:hidden!important;
  background:
-  radial-gradient(ellipse at 18% 12%,rgba(255,118,124,.52),transparent 28%),
-  radial-gradient(ellipse at 82% 76%,rgba(91,30,52,.45),transparent 34%),
-  linear-gradient(132deg,#8e3545 0%,#552436 32%,#271b2c 68%,#151c2d 100%)!important;
+  linear-gradient(90deg,#cf142a 0%,#b20d21 49.5%,#17171b 50%,#0b0d12 100%)!important;
  background-attachment:fixed!important;
 }
 body:before{
@@ -14,10 +12,10 @@ body:before{
  background-size:4px 4px;mask-image:linear-gradient(135deg,#000,transparent 70%);
 }
 #thursdayApp.app-shell{
- position:relative;z-index:1;width:min(1540px,calc(100vw - 92px));
- min-height:calc(100vh - 174px);margin:48px auto 112px;
- display:grid;grid-template-columns:248px minmax(0,1fr) 286px;
- grid-template-rows:48px minmax(680px,1fr);align-items:stretch;
+ position:relative;z-index:1;width:min(1180px,75vw);
+ height:min(760px,calc(100vh - 162px));min-height:560px;margin:5.5vh auto 112px;
+ display:grid;grid-template-columns:220px minmax(0,1fr);
+ grid-template-rows:44px minmax(0,1fr);align-items:stretch;
  overflow:clip;border:1px solid rgba(255,255,255,.2);border-radius:21px;
  background:rgba(8,12,23,.78)!important;
  box-shadow:0 35px 100px rgba(0,0,0,.48),0 4px 18px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.13);
@@ -39,8 +37,8 @@ body:before{
 .desktop-window-live{display:flex;align-items:center;gap:6px}.desktop-window-live i{width:6px;height:6px;border-radius:50%;background:#69d8b1;box-shadow:0 0 9px #69d8b1}
 .desktop-window-separator{height:15px;width:1px;background:rgba(255,255,255,.13)}
 #thursdayApp>.rail{grid-column:1;grid-row:2;width:auto;height:auto;min-height:0;position:relative;top:auto;z-index:2;overflow-y:auto;border-right:1px solid rgba(166,189,220,.13);background:rgba(8,13,25,.78)!important;backdrop-filter:blur(18px)}
-#thursdayApp>.main-view{grid-column:2;grid-row:2;min-width:0;max-width:none;padding:0 clamp(20px,2.2vw,38px) 30px;background:rgba(7,12,23,.58);overflow:hidden}
-#thursdayApp>.context-rail{grid-column:3;grid-row:2;min-width:0;position:relative;top:auto;height:auto;max-height:none;overflow:auto;border-left:1px solid rgba(166,189,220,.11);background:rgba(9,15,28,.68)}
+#thursdayApp>.main-view{grid-column:2;grid-row:2;min-width:0;max-width:none;padding:0 clamp(20px,2.2vw,38px) 30px;background:rgba(7,12,23,.58);overflow:auto}
+#thursdayApp>.context-rail{display:none!important}
 #thursdayApp .topbar{min-width:0;gap:10px}
 #thursdayApp .topbar-center{gap:8px}
 #thursdayApp .provider-route-field label{font-size:7px}
@@ -87,12 +85,12 @@ body.thursday-calendar-open .desktop-dock{opacity:.65}
 #thursdayApp .main-view::-webkit-scrollbar{width:7px}
 #thursdayApp .main-view::-webkit-scrollbar-thumb{background:rgba(137,162,199,.28);border-radius:8px}
 @media(max-width:1250px){
- #thursdayApp.app-shell{width:calc(100vw - 36px);grid-template-columns:218px minmax(0,1fr);grid-template-rows:46px minmax(640px,1fr)}
+ #thursdayApp.app-shell{width:min(1180px,calc(100vw - 36px));height:min(760px,calc(100vh - 150px));min-height:540px;grid-template-columns:210px minmax(0,1fr);grid-template-rows:44px minmax(0,1fr)}
  #thursdayApp>.rail{width:auto;padding-inline:12px}
- #thursdayApp>.context-rail{display:none}
+ #thursdayApp>.context-rail{display:none!important}
 }
 @media(max-width:760px){
- #thursdayApp.app-shell{display:block;width:calc(100vw - 16px);min-height:calc(100vh - 150px);margin:8px auto 118px;border-radius:15px;overflow:visible}
+ #thursdayApp.app-shell{display:block;width:calc(100vw - 16px);height:auto;min-height:calc(100vh - 150px);margin:8px auto 118px;border-radius:15px;overflow:visible}
  #desktopWindowBar{height:43px;border-radius:15px 15px 0 0}
  .desktop-window-lights{min-width:60px}
  .desktop-window-title small,.desktop-window-live,.desktop-window-separator{display:none}
