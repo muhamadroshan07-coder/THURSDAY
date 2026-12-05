@@ -65,7 +65,25 @@ let browser;
  const stub=[
   "window.supabase={createClient:()=>({",
   "auth:{getSession:async()=>({data:{session:{access_token:'test',user:{id:'test-user'}}},error:null}),signInAnonymously:async()=>({data:{session:{access_token:'test',user:{id:'test-user'}}},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},",
-  "functions:{invoke:async(_name,options={})=>{\n window.__thursdayMockCalls=window.__thursdayMockCalls||[];\n window.__thursdayMockCalls.push({name:_name,body:options.body});\n const last=String(options.body?.messages?.at(-1)?.content||\"\");\n let reply=\"THURSDAY test response\";\n if(last===\"Render formatting check\"){\n  const chart={title:\"Sample series\",yLabel:\"Value\",points:[{label:\"A\",value:2},{label:\"B\",value:4}],source:\"test.csv\",note:\"Sample values from the attached dataset.\"};\n  reply=[\"## Analysis summary\",\"\",\"**Strong relationship**\",\"\",\"- Full-file statistics\",\"- Bounded-sample estimates\",\"\",\"| Metric | Value |\",\"| --- | --- |\",\"| Rows | 20 |\",\"\",\"The chart follows.\"].join(\"\\n\")+\"\\nTHURSDAY_DATA_CHART: \"+JSON.stringify(chart);\n }\n const data=options.body?.action===\"status\"\n  ?{ok:true,providers:{openrouter:{configured:true,model:\"test-model\"}}}\n  :options.body?.action===\"chat\"?{ok:true,reply,provider:\"openrouter\",model:\"test-model\"}:{ok:true,sessions:[],messages:[]};\n return {data,error:null};\n}},",
+  `functions:{invoke:async(_name,options={})=>{
+ window.__thursdayMockCalls=window.__thursdayMockCalls||[];
+ window.__thursdayMockCalls.push({name:_name,body:options.body});
+ const last=String(options.body?.messages?.at(-1)?.content||"");
+ let reply="THURSDAY test response";
+ if(last.includes("THURSDAY_CREATOR_ENGINEERING_REVIEW_REQUEST")){
+  window.__thursdayCopilotRequests=window.__thursdayCopilotRequests||[];
+  window.__thursdayCopilotRequests.push({prompt:last,mode:last.includes("CHECK_CURRENT_ASSEMBLY")?"assembly":"idea"});
+  const review={title:"V8 vehicle integration concept",executiveSummary:"A V8 vehicle integration is a multi-system concept; fit is not confirmed by the current data.",verdict:"INSUFFICIENT_DATA",confidence:"LOW",fitAssessment:"Physical fit is unknown until exact vehicle dimensions and mounting specifications are available.",compatibility:[{system:"Transmission",status:"UNKNOWN",reason:"The transmission interface is not specified.",dataNeeded:"Exact engine and transmission interface specifications."}],recommendedParts:[{name:"Vehicle chassis",type:"car-chassis",quantity:1,importance:"CRITICAL",purpose:"A conceptual frame reference for the vehicle layout."}],customModels:[{name:"Test concept model",description:"Mock AI-generated concept.",primitives:[{shape:"box",name:"Block",size:[1,0.5,0.8],position:[0,0.5,0],rotation:[0,0,0],color:"70dff5"}]}],missingSystems:[{name:"Cooling",importance:"IMPORTANT",reason:"Cooling integration has not been reviewed."}],risksAndConstraints:["Visual fit is not physical fit."],assumptions:[],verificationNeeded:["Vehicle and engine manufacturer dimensions."]};
+  reply=JSON.stringify(review);
+ }else if(last==="Render formatting check"){
+  const chart={title:"Sample series",yLabel:"Value",points:[{label:"A",value:2},{label:"B",value:4}],source:"test.csv",note:"Sample values from the attached dataset."};
+  reply=["## Analysis summary","","**Strong relationship**","","- Full-file statistics","- Bounded-sample estimates","","| Metric | Value |","| --- | --- |","| Rows | 20 |","","The chart follows."].join("\\n")+"\\nTHURSDAY_DATA_CHART: "+JSON.stringify(chart);
+ }
+ const data=options.body?.action==="status"
+  ?{ok:true,providers:{openrouter:{configured:true,model:"test-model"}}}
+  :options.body?.action==="chat"?{ok:true,reply,provider:"openrouter",model:"test-model"}:{ok:true,sessions:[],messages:[]};
+ return {data,error:null};
+}},`,
   "from:()=>{const result={data:[],error:null};let chain;chain=new Proxy({},{get(_t,p){if(p==='then')return(resolve,reject)=>Promise.resolve(result).then(resolve,reject);if(p==='maybeSingle')return async()=>({data:null,error:null});if(p==='single')return async()=>({data:{},error:null});return()=>chain;}});return chain;}",
   "})};"
  ].join("\n");
@@ -143,6 +161,40 @@ let browser;
  assert.ok((await page.locator("#thursdayMechanicalReal").textContent()).includes("compresses air"),"Turbofan entry should explain its real engineering principles");
  await page.locator("#thursdayMechanicalGuideToggle").click();
  assert.equal(await page.locator("#thursdayMechanicalLab").isVisible(),false,"Closing the guide should restore the whole 3D workbench");
+ assert.equal(await page.locator("#thursdayCreatorCopilotOpen").isVisible(),true,"Creator should expose the user-directed Engineering Co-pilot");
+ await page.locator("#thursdayCreatorCopilotOpen").click();
+ assert.equal(await page.locator("#thursdayCreatorCopilot").isVisible(),true,"Engineering Co-pilot should open over Creator");
+ await page.locator("#ccIdea").fill("Create a V8 engine concept and analyse how it could integrate into a car. Identify compatible systems and missing parts.");
+ await page.locator("#ccVehicle").fill("Example vehicle · specification not supplied");
+ await page.locator("#ccAnalyzeIdea").click();
+ await page.waitForFunction(()=>{const status=document.querySelector("#ccStatus")?.textContent||"";return status!=="AWAITING YOUR IDEA"&&status!=="THINKING THROUGH YOUR DESIGN…";},{timeout:25000});
+ const copilotState=await page.evaluate(()=>({status:document.querySelector("#ccStatus")?.textContent||"",results:document.querySelector("#ccResults")?.innerText||"",requests:window.__thursdayCopilotRequests?.length||0}));
+ assert.equal(copilotState.status,"REVIEW READY · AWAITING YOUR APPROVAL","Engineering review should complete from the supplied idea: "+JSON.stringify(copilotState));
+ assert.equal(await page.locator("#ccResults .cc-summary h3").textContent(),"V8 vehicle integration concept","The AI review should render its structured title");
+ assert.ok((await page.locator("#ccResults").innerText()).includes("UNKNOWN"),"Engineering review must communicate unknown fitment instead of inventing compatibility");
+ const proposedPart=page.locator('#ccResults input[data-part-index="0"]'),proposedModel=page.locator('#ccResults input[data-model-index="0"]');
+ assert.equal(await proposedPart.isChecked(),false,"Recommended parts must not be automatically selected");
+ assert.equal(await proposedModel.isChecked(),false,"Custom hologram models must not be automatically selected");
+ assert.equal(await page.locator("#ccAddApproved").isDisabled(),true,"The scene must not change before the user selects a proposal");
+ const beforeApproved=await page.evaluate(()=>window.THURSDAY_HANDS.getSceneInventory().length);
+ await proposedPart.check();
+ assert.equal(await page.locator("#ccAddApproved").isDisabled(),false,"The user's checked part should enable the explicit add action");
+ await page.locator("#ccAddApproved").click();
+ await page.waitForFunction(n=>window.THURSDAY_HANDS.getSceneInventory().length===n+1,beforeApproved,{timeout:10000});
+ assert.equal(await page.evaluate(()=>window.THURSDAY_HANDS.getSceneInventory().at(-1)?.type),"car-chassis","Only the user-approved chassis suggestion should be added");
+ assert.equal(await proposedModel.isChecked(),false,"An unchecked custom hologram model must remain outside the scene");
+ await page.locator("#ccHologram").click();
+ assert.equal(await page.locator("#thursdayCreatorHologramToggle").getAttribute("aria-pressed"),"true","Hologram mode should enable on user request");
+ await page.locator("#ccHologram").click();
+ assert.equal(await page.locator("#thursdayCreatorHologramToggle").getAttribute("aria-pressed"),"false","Hologram mode should restore materials on user request");
+ await page.locator("#ccAnalyzeAssembly").click();
+ await page.waitForFunction(()=>document.querySelector("#ccStatus")?.textContent==="REVIEW READY · AWAITING YOUR APPROVAL",{timeout:25000});
+ const assemblyRequest=await page.evaluate(()=>window.__thursdayCopilotRequests?.at(-1));
+ assert.equal(assemblyRequest?.mode,"assembly","Assembly analysis should have its own mode");
+ assert.ok(assemblyRequest.prompt.includes('"type":"car-chassis"'),"Assembly analysis must receive the actual Creator scene inventory");
+ await page.locator("#ccClose").click();
+ assert.equal(await page.locator("#thursdayCreatorCopilot").isVisible(),false,"Closing the review must not close Creator");
+
  await page.locator(".thursday-create-stage").dblclick({position:{x:500,y:300}});
  await page.waitForFunction(()=>Boolean(document.fullscreenElement)||document.body.classList.contains("thursday-native-fullscreen"),{timeout:5000});
  assert.ok(await page.evaluate(()=>Boolean(document.fullscreenElement)||document.body.classList.contains("thursday-native-fullscreen")),"Double-click should enter real or CSS full-screen mode");
