@@ -113,7 +113,7 @@ function build(){
  $("thursdayDiskImageSearch")?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();searchDiskImages();}});
  $("thursdayDiskAddToCreator")?.addEventListener("click",()=>{if(activeDiskImage)showVisualSearchResults([activeDiskImage],"NO IMAGE SELECTED");});
  $("thursdayMechanicalGuideToggle")?.addEventListener("click",()=>{
-  const pane=$('[data-hand-pane="creator"]');
+  const pane=document.querySelector('[data-hand-pane="creator"]');
   const open=pane?.classList.toggle("mechanical-guide-open");
   const guide=pane?.querySelector("#thursdayMechanicalLab");
   if(guide)guide.style.setProperty("display",open?"flex":"none","important");
