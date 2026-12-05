@@ -1625,7 +1625,7 @@ function setHologramMode(enabled){
  return creatorHologramEnabled;
 }
 function getSceneInventory(){
- return (space?.parts||[]).slice(0,60).map(part=>({
+ return (space?.parts||[]).map(part=>({
   id:part.userData.id||"",type:part.userData.kind||"unknown",
   name:part.userData.label||String(part.userData.kind||"component").replace(/-/g," "),
   description:part.userData.description||"",
