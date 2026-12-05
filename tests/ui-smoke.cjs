@@ -6,6 +6,30 @@ const assistantPromptSource = fs.readFileSync(path.join(__dirname, "..", "backen
 for (const expected of ["thoughtful modern butler", "love or relationship worries", "When the user is angry", "sober, serious, or emotionally heavy", "trusted adult"]) {
  assert.ok(assistantPromptSource.includes(expected), "THURSDAY's assistant guidance should cover: " + expected);
 }
+const voiceSource = fs.readFileSync(path.join(__dirname, "..", "backend", "static", "script.js"), "utf8");
+const voiceCssSource = fs.readFileSync(path.join(__dirname, "..", "backend", "static", "workspace-readability.css"), "utf8");
+const normaliseVoiceSource = voiceSource.match(/function normaliseVoiceMatch\(value\)\{[\s\S]*?\n\}/)?.[0];
+const echoVoiceSource = voiceSource.match(/function isAssistantSpeechEcho\(value\)\{[\s\S]*?\n\}/)?.[0];
+const interruptPhraseSource = voiceSource.match(/function canInterruptWithPhrase\(value\)\{[\s\S]*?\n\}/)?.[0];
+assert.ok(normaliseVoiceSource && echoVoiceSource && interruptPhraseSource, "Voice interruption matching helpers should exist");
+const normaliseVoiceMatch = new Function("return (" + normaliseVoiceSource + ");")();
+const makeEchoMatcher = new Function("activeSpeechText", "recentSpeechText", "recentSpeechUntil", "normaliseVoiceMatch", "return (" + echoVoiceSource + ");");
+const echoMatcher = makeEchoMatcher(
+ "THURSDAY's explanation: the assignment asks you to compare two fractions and show the steps.",
+ "", 0, normaliseVoiceMatch
+);
+assert.equal(echoMatcher("Thursdays explanation the assignment asks you to compare two fractions and show the steps"), true,
+ "Speech recognition should identify punctuation and apostrophe variations in THURSDAY's own audio");
+assert.equal(echoMatcher("Wait, can I ask something different?"), false,
+ "A genuinely different user phrase must not be mistaken for speaker echo");
+const canInterruptWithPhrase = new Function("return (" + interruptPhraseSource + ");")();
+assert.equal(canInterruptWithPhrase("no"), true, "Short natural interruptions such as 'no' should be accepted");
+assert.equal(canInterruptWithPhrase("Wait, one more thing"), true, "Full spoken interruptions should be accepted");
+assert.match(voiceSource, /interruptAssistantSpeech\(interim\)/, "Interim speech should stop THURSDAY's current playback");
+assert.match(voiceSource, /resumeVoice\(true\)/, "Microphone recognition should remain active while THURSDAY speaks");
+assert.match(voiceSource, /INTERRUPTED · LISTENING/, "The live transcript should show the interrupted listening state");
+assert.match(voiceCssSource, /white-space:normal!important/, "Voice transcript should wrap across lines instead of clipping");
+assert.match(voiceCssSource, /pointer-events:auto!important/, "Long voice transcripts should remain scrollable");
 function makeTriangleGlb(){
  const json={asset:{version:"2.0",generator:"THURSDAY UI smoke test"},scene:0,scenes:[{nodes:[0]}],nodes:[{mesh:0,name:"Test triangle"}],meshes:[{primitives:[{attributes:{POSITION:0},indices:1}]}],buffers:[{byteLength:44}],bufferViews:[{buffer:0,byteOffset:0,byteLength:36,target:34962},{buffer:0,byteOffset:36,byteLength:6,target:34963}],accessors:[{bufferView:0,componentType:5126,count:3,type:"VEC3",min:[-1,0,0],max:[1,1,0]},{bufferView:1,componentType:5123,count:3,type:"SCALAR"}]};
  const bytes=Buffer.from(JSON.stringify(json)),len=Math.ceil(bytes.length/4)*4,bin=Buffer.alloc(44);[0,0,0,1,0,0,0,1,0].forEach((v,i)=>bin.writeFloatLE(v,i*4));bin.writeUInt16LE(0,36);bin.writeUInt16LE(1,38);bin.writeUInt16LE(2,40);
