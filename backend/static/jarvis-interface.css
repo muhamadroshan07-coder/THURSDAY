@@ -1,386 +1,273 @@
-/* THURSDAY JARVIS HUD — full-screen holographic interface, not a simulated laptop shell. */
-:root {
-  --jarvis-cyan: #66eaff;
-  --jarvis-blue: #3299ed;
-  --jarvis-muted: rgba(153, 210, 232, .63);
-  --jarvis-line: rgba(90, 214, 244, .22);
-}
+/* THURSDAY opening HUD — based on the first JARVIS screen in the supplied recording.
+   This is an original THURSDAY interface, not a reproduction of JARVIS branding or voice. */
 html:has(body.jarvis-hud-active), body.jarvis-hud-active {
-  width: 100%;
-  min-width: 320px;
-  min-height: 100%;
-  margin: 0;
-  overflow: hidden;
-  background: #010711;
+  width:100%;min-width:320px;min-height:100%;margin:0;overflow:hidden;background:#000;
 }
 body.jarvis-hud-active {
-  color: #e4faff;
+  color:#e5faff;
   background:
-    radial-gradient(ellipse at 50% 43%, rgba(9, 61, 99, .26), transparent 34%),
-    radial-gradient(ellipse at 12% 82%, rgba(0, 115, 155, .13), transparent 28%),
-    radial-gradient(ellipse at 90% 18%, rgba(0, 72, 132, .16), transparent 32%),
-    linear-gradient(145deg, #01040b 0%, #03111f 48%, #010711 100%);
+    radial-gradient(ellipse at 50% 50%,rgba(12,35,55,.17),transparent 42%),
+    radial-gradient(ellipse at 50% 52%,rgba(15,74,112,.10),transparent 64%),
+    #000;
 }
 body.jarvis-hud-active::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 8998;
-  pointer-events: none;
-  opacity: .22;
-  background-image:
-    linear-gradient(rgba(68, 174, 221, .075) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(68, 174, 221, .075) 1px, transparent 1px);
-  background-size: 54px 54px;
-  mask-image: radial-gradient(ellipse at center, #000 12%, transparent 78%);
+  content:"";position:fixed;inset:0;z-index:8998;pointer-events:none;opacity:.25;
+  background:
+    radial-gradient(1px 1px at 13% 19%,rgba(182,225,255,.75) 45%,transparent 60%),
+    radial-gradient(1px 1px at 28% 76%,rgba(118,202,255,.55) 45%,transparent 60%),
+    radial-gradient(1.2px 1.2px at 72% 22%,rgba(206,238,255,.6) 45%,transparent 60%),
+    radial-gradient(1px 1px at 86% 67%,rgba(122,195,255,.5) 45%,transparent 60%),
+    radial-gradient(1px 1px at 55% 87%,rgba(200,235,255,.42) 45%,transparent 60%),
+    radial-gradient(1px 1px at 8% 55%,rgba(130,195,255,.42) 45%,transparent 60%),
+    radial-gradient(1px 1px at 91% 38%,rgba(178,220,255,.5) 45%,transparent 60%);
 }
 body.jarvis-hud-active::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 8999;
-  pointer-events: none;
-  background:
-    linear-gradient(90deg, transparent 0%, rgba(87, 219, 255, .04) 50%, transparent 100%),
-    repeating-linear-gradient(0deg, transparent 0 3px, rgba(126, 220, 255, .018) 4px);
-  mix-blend-mode: screen;
+  content:"";position:fixed;inset:0;z-index:8999;pointer-events:none;
+  background:radial-gradient(ellipse at center,transparent 35%,rgba(0,0,0,.34) 100%);
 }
-body.jarvis-hud-active .app-shell {
-  position: fixed !important;
-  inset: 0 !important;
-  width: 100% !important;
-  height: 100% !important;
-  max-width: none !important;
-  min-height: 100vh !important;
-  margin: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  background: transparent !important;
-  opacity: 0 !important;
-  visibility: hidden !important;
-  pointer-events: none !important;
-  transform: none !important;
-}
-/* The faux window, browser toolbar, desktop rail, chat shell and macOS dock are deliberately removed. */
+/* The old simulated laptop frame, browser chrome, app rail and dock are not part of this design. */
+body.jarvis-hud-active .app-shell,
 body.jarvis-hud-active .desktop-window-bar,
 body.jarvis-hud-active .desktop-browser-chrome,
 body.jarvis-hud-active .rail,
 body.jarvis-hud-active .main-view,
 body.jarvis-hud-active .desktop-dock,
-body.jarvis-hud-active .desktop-bottom-status,
-body.jarvis-hud-active .desktop-window-tools,
-body.jarvis-hud-active .desktop-window-title {
-  display: none !important;
+body.jarvis-hud-active .desktop-bottom-status {
+  display:none!important;
 }
 body.jarvis-hud-active #thursdayStandby {
-  display: block !important;
-  position: fixed !important;
-  inset: 0 !important;
-  z-index: 9000 !important;
-  width: 100vw !important;
-  height: 100dvh !important;
-  overflow: hidden !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background:
-    radial-gradient(ellipse at 50% 46%, rgba(7, 49, 82, .36), transparent 42%),
-    linear-gradient(135deg, rgba(1, 8, 17, .94), rgba(2, 15, 30, .96) 48%, rgba(0, 6, 15, .98)) !important;
-  color: #e5fbff !important;
+  display:block!important;position:fixed!important;inset:0!important;z-index:9000!important;
+  width:100vw!important;height:100vh!important;height:100dvh!important;overflow:hidden!important;
+  border:0!important;border-radius:0!important;background:transparent!important;color:#e5faff!important;
 }
-body.jarvis-hud-active #thursdayStandby[hidden] { display: block !important; }
+body.jarvis-hud-active #thursdayStandby[hidden] {display:block!important}
 body.jarvis-hud-active #thursdayStarfield {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: .7;
+  position:absolute;inset:0;width:100%;height:100%;opacity:.34;
 }
 body.jarvis-hud-active .thursday-standby-topline {
-  position: absolute;
-  z-index: 4;
-  top: 24px;
-  left: 34px;
-  right: 34px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border: 0;
-  padding: 0;
+  position:absolute;top:22px;left:28px;right:28px;z-index:4;
+  display:flex;align-items:center;justify-content:space-between;pointer-events:none;
 }
 body.jarvis-hud-active .thursday-standby-brand {
-  position: static;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: #d8f9ff;
-  font: 700 13px "Space Grotesk", sans-serif;
-  letter-spacing: 5px;
-  text-shadow: 0 0 24px rgba(68, 221, 255, .32);
-  transform: none;
+  position:static;display:flex;align-items:center;gap:10px;transform:none;
+  color:rgba(186,226,245,.62);font:600 10px "Space Grotesk",sans-serif;
+  letter-spacing:3.8px;text-shadow:0 0 18px rgba(70,181,236,.2);white-space:nowrap;
 }
 body.jarvis-hud-active .thursday-standby-mark {
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-  border: 1px solid rgba(118, 227, 255, .4);
-  border-radius: 50%;
-  color: #aaf5ff;
-  box-shadow: 0 0 20px rgba(67, 211, 255, .18), inset 0 0 14px rgba(67, 211, 255, .12);
+  width:22px;height:22px;display:grid;place-items:center;border-radius:50%;
+  border:1px solid rgba(108,205,241,.3);color:rgba(173,235,255,.74);
+  box-shadow:0 0 14px rgba(67,185,239,.12);font-size:9px;
 }
 body.jarvis-hud-active .thursday-standby-online {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 8px 12px;
-  border: 1px solid rgba(94, 218, 243, .2);
-  border-radius: 30px;
-  background: rgba(2, 24, 40, .55);
-  color: rgba(161, 227, 245, .78);
-  font: 700 8px "Space Grotesk", sans-serif;
-  letter-spacing: 2px;
+  display:flex;align-items:center;gap:8px;color:rgba(151,207,232,.47);
+  font:600 7px "Space Grotesk",sans-serif;letter-spacing:2px;
 }
 body.jarvis-hud-active .thursday-standby-online i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #6dffd9;
-  box-shadow: 0 0 12px #6dffd9;
+  width:5px;height:5px;border-radius:50%;background:#72e9d7;box-shadow:0 0 9px #72e9d7;
 }
-.jarvis-hud-layout {
-  position: absolute;
-  z-index: 2;
-  inset: 92px 34px 34px;
-  display: grid;
-  grid-template-columns: minmax(190px, 1fr) minmax(300px, 1.55fr) minmax(190px, 1fr);
-  align-items: center;
-  gap: clamp(12px, 2.1vw, 34px);
-  pointer-events: none;
-}
-.jarvis-hud-column {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  min-width: 0;
-}
-.jarvis-hud-card {
-  position: relative;
-  padding: 14px 15px;
-  border: 1px solid rgba(88, 204, 238, .20);
-  border-radius: 3px 13px 3px 13px;
-  background: linear-gradient(130deg, rgba(4, 28, 47, .60), rgba(3, 14, 28, .34));
-  box-shadow: inset 0 0 24px rgba(49, 183, 228, .035), 0 12px 36px rgba(0, 0, 0, .14);
-  backdrop-filter: blur(9px);
-}
-.jarvis-hud-card::before {
-  content: "";
-  position: absolute;
-  top: -1px;
-  left: 13px;
-  width: 32px;
-  height: 1px;
-  background: #72eaff;
-  box-shadow: 0 0 8px rgba(91, 227, 255, .8);
-}
-.jarvis-hud-label {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 10px;
-  color: #75dff4;
-  font: 700 8px "Space Grotesk", sans-serif;
-  letter-spacing: 1.7px;
-}
-.jarvis-hud-value {
-  color: #e1faff;
-  font: 500 15px "Space Grotesk", sans-serif;
-  letter-spacing: .6px;
-}
-.jarvis-hud-sub {
-  margin-top: 5px;
-  color: rgba(149, 197, 217, .67);
-  font: 8px/1.55 "DM Sans", sans-serif;
-  letter-spacing: .5px;
-}
-.jarvis-hud-meter {
-  height: 3px;
-  margin-top: 12px;
-  overflow: hidden;
-  background: rgba(96, 182, 216, .12);
-}
-.jarvis-hud-meter i {
-  display: block;
-  height: 100%;
-  width: 72%;
-  background: linear-gradient(90deg, #1579bd, #77efff);
-  box-shadow: 0 0 10px #45cfff;
-  animation: jarvisMeter 3.4s ease-in-out infinite alternate;
-}
-@keyframes jarvisMeter { from { width: 42%; } to { width: 86%; } }
-.jarvis-hud-action {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-  margin-top: 7px;
-  padding: 9px 10px;
-  border: 1px solid rgba(93, 202, 235, .18);
-  border-radius: 2px 8px;
-  background: rgba(5, 35, 56, .35);
-  color: #bceffd;
-  font: 700 8px "Space Grotesk", sans-serif;
-  letter-spacing: 1px;
-  cursor: pointer;
-  pointer-events: auto;
-  text-align: left;
-}
-.jarvis-hud-action:hover {
-  border-color: rgba(116, 236, 255, .6);
-  background: rgba(24, 114, 151, .22);
-  box-shadow: 0 0 18px rgba(62, 207, 245, .12);
-}
-.jarvis-hud-action span:last-child { color: #69dff5; }
 body.jarvis-hud-active .thursday-centre-orb {
-  position: absolute;
-  z-index: 5;
-  left: 50%;
-  top: 47%;
-  width: clamp(172px, 22vw, 270px);
-  height: clamp(172px, 22vw, 270px);
-  transform: translate(-50%, -50%);
-  pointer-events: auto;
+  position:absolute!important;z-index:5!important;left:50%!important;top:50%!important;
+  width:clamp(174px,18vh,264px)!important;height:clamp(174px,18vh,264px)!important;
+  transform:translate(-50%,-50%)!important;display:grid!important;place-items:center!important;
+  padding:0!important;border:0!important;border-radius:50%!important;background:transparent!important;
+  pointer-events:auto!important;isolation:isolate;filter:none!important;
 }
-body.jarvis-hud-active .thursday-orb-aura { inset: -42px; filter: blur(15px); }
-body.jarvis-hud-active .thursday-orb-ring { inset: 8px; border-color: rgba(103, 226, 255, .55); }
-body.jarvis-hud-active .thursday-orb-ring-two { inset: 27px; }
+body.jarvis-hud-active .thursday-orb-canvas {display:none!important}
+body.jarvis-hud-active .thursday-orb-aura {
+  position:absolute;inset:-55px;border-radius:50%;
+  background:radial-gradient(circle,rgba(44,156,229,.15) 0%,rgba(28,107,169,.08) 40%,transparent 73%);
+  filter:blur(16px);animation:jarvisHalo 5.6s ease-in-out infinite;
+}
+body.jarvis-hud-active .thursday-orb-ring {
+  position:absolute;inset:14%;border:1px solid rgba(133,218,255,.36);border-radius:50%;
+  background:transparent;box-shadow:0 0 18px rgba(55,165,230,.12),inset 0 0 12px rgba(57,164,222,.05);
+}
+body.jarvis-hud-active .thursday-orb-ring-one {
+  transform:none!important;animation:jarvisRing 36s linear infinite;
+}
+body.jarvis-hud-active .thursday-orb-ring-two {
+  inset:23%!important;border-color:rgba(164,225,255,.48);
+  transform:none!important;animation:jarvisRingReverse 48s linear infinite;
+}
 body.jarvis-hud-active .thursday-orb-core {
-  width: 112px;
-  height: 112px;
-  box-shadow: inset -12px -14px 28px rgba(0,0,0,.66), inset 7px 5px 18px rgba(238,255,255,.57), 0 0 30px rgba(38,205,241,.65), 0 0 75px rgba(32,139,213,.4);
+  position:relative;width:46%!important;height:46%!important;display:grid;place-items:center;
+  border:1.5px solid rgba(233,249,255,.94)!important;border-radius:50%!important;
+  background:radial-gradient(circle,rgba(2,7,13,.98),rgba(0,3,8,.94) 72%)!important;
+  box-shadow:0 0 9px rgba(129,220,255,.24),0 0 32px rgba(31,130,205,.19),
+    inset 0 0 18px rgba(71,168,220,.05)!important;animation:none!important;
 }
+body.jarvis-hud-active .thursday-orb-core::before {display:none!important}
 body.jarvis-hud-active .thursday-orb-center-label {
-  font-size: 7px;
-  letter-spacing: 1px;
+  position:relative!important;inset:auto!important;display:block!important;
+  color:#e7f6ff!important;font:600 clamp(8px,1vh,11px) "Space Grotesk",sans-serif!important;
+  letter-spacing:2.1px!important;text-shadow:0 0 12px rgba(156,223,255,.45);
+  opacity:.95!important;white-space:nowrap;
 }
+body.jarvis-hud-active .thursday-orb-core-light,
+body.jarvis-hud-active .thursday-orb-glint {display:none!important}
+body.jarvis-hud-active .jarvis-orbit-svg {
+  position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;
+}
+body.jarvis-hud-active .jarvis-orbit-ticks {
+  fill:none;stroke:rgba(174,224,249,.43);stroke-width:.75;stroke-linecap:round;
+}
+body.jarvis-hud-active .jarvis-orbit-dots {fill:#a7e4ff;opacity:.68;filter:drop-shadow(0 0 3px #52bfff)}
+body.jarvis-hud-active .jarvis-orbit-arc {
+  fill:none;stroke:url(#thursdayArcGradient);stroke-width:1.35;stroke-linecap:round;
+  filter:drop-shadow(0 0 3px rgba(90,185,255,.65));
+}
+body.jarvis-hud-active .jarvis-orbit-arc.arc-a {stroke-dasharray:44 250;animation:jarvisArc 13s linear infinite}
+body.jarvis-hud-active .jarvis-orbit-arc.arc-b {stroke-dasharray:27 267;animation:jarvisArcReverse 17s linear infinite}
+body.jarvis-hud-active .jarvis-orbit-arc.arc-c {stroke-dasharray:18 276;opacity:.68;animation:jarvisArc 22s linear infinite}
 body.jarvis-hud-active .thursday-standby-state {
-  position: absolute;
-  z-index: 5;
-  top: calc(47% + clamp(104px, 13vw, 151px));
-  left: 50%;
-  transform: translateX(-50%);
-  color: #91eaff;
-  font: 700 8px "Space Grotesk", sans-serif;
-  letter-spacing: 2.3px;
-  text-shadow: 0 0 14px rgba(77, 216, 255, .35);
-  white-space: nowrap;
+  position:absolute;z-index:6;top:calc(50% + clamp(112px,10vh,144px));left:50%;
+  transform:translateX(-50%);margin:0;color:rgba(144,205,233,.68);
+  font:600 8px "Space Grotesk",sans-serif;letter-spacing:2.7px;text-align:center;white-space:nowrap;
 }
 body.jarvis-hud-active .thursday-standby-hint {
-  position: absolute;
-  z-index: 5;
-  bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%);
-  color: rgba(134, 183, 201, .66);
-  font: 8px "Space Grotesk", sans-serif;
-  letter-spacing: 1.2px;
-  text-align: center;
-  white-space: nowrap;
+  position:absolute;z-index:6;left:50%;bottom:23px;transform:translateX(-50%);
+  width:min(90vw,620px);color:rgba(130,177,199,.42);
+  font:7px "Space Grotesk",sans-serif;letter-spacing:1.6px;text-align:center;
 }
 body.jarvis-hud-active #thursdayEnableVoice {
-  bottom: 52px;
-  z-index: 8;
-  pointer-events: auto;
-}
-body.jarvis-hud-active .jarvis-hud-clock {
-  font: 700 11px "Space Grotesk", sans-serif;
-  letter-spacing: 1.4px;
-  color: #c7f7ff;
+  z-index:8;bottom:58px;pointer-events:auto;border:1px solid rgba(105,207,241,.28);
+  background:rgba(4,18,32,.7);color:#c9f3ff;
 }
 body.jarvis-hud-active .thursday-hand-panel {
-  position: fixed !important;
-  z-index: 9500 !important;
-  top: 8vh !important;
-  right: 2.2vw !important;
-  bottom: 7vh !important;
-  left: auto !important;
-  width: min(520px, 43vw) !important;
-  max-width: none !important;
-  max-height: none !important;
-  border: 1px solid rgba(98, 222, 246, .34) !important;
-  border-radius: 3px 17px 3px 17px !important;
-  background: linear-gradient(145deg, rgba(3, 24, 42, .76), rgba(2, 10, 22, .78)) !important;
-  box-shadow: 0 0 42px rgba(22, 153, 206, .10), inset 0 0 36px rgba(64, 196, 233, .035) !important;
-  backdrop-filter: blur(18px) saturate(120%) !important;
+  position:fixed!important;z-index:9500!important;top:7vh!important;right:2.5vw!important;
+  bottom:7vh!important;left:auto!important;width:min(510px,42vw)!important;max-width:none!important;
+  max-height:none!important;border:1px solid rgba(101,206,246,.23)!important;
+  border-radius:3px 15px 3px 15px!important;
+  background:linear-gradient(150deg,rgba(3,18,31,.86),rgba(0,6,15,.9))!important;
+  box-shadow:0 0 40px rgba(25,148,205,.11),inset 0 0 34px rgba(51,169,213,.035)!important;
+  backdrop-filter:blur(18px) saturate(112%)!important;
 }
 body.jarvis-hud-active .thursday-hand-titlebar {
-  min-height: 54px;
-  border-bottom: 1px solid rgba(112, 217, 228, .16);
-  background: rgba(14, 73, 98, .12);
+  min-height:50px;border-bottom:1px solid rgba(112,217,228,.13);background:rgba(7,48,68,.12);
 }
-body.jarvis-hud-active .thursday-hand-tabs {
-  gap: 3px;
-  padding: 7px 8px;
-  border-bottom: 1px solid rgba(123, 220, 225, .12);
-}
-body.jarvis-hud-active .thursday-hand-tabs button {
-  min-width: 0;
-  padding: 9px 6px;
-  font-size: 7px;
-}
-body.jarvis-hud-active .thursday-hand-pane { padding: 13px; }
-body.jarvis-hud-active .thursday-side-chat {
-  min-height: 0;
-  max-height: none;
-  height: calc(100% - 60px);
-  flex: 1 1 auto;
-}
-body.jarvis-hud-active .thursday-hand-pane[data-hand-pane="assistant"] {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  height: 100%;
-}
-body.jarvis-hud-active .thursday-side-composer {
-  flex: 0 0 auto;
-  padding-bottom: 4px;
-}
-body.jarvis-hud-active .thursday-create-stage { height: min(42vh, 430px); }
-body.jarvis-hud-active .thursday-create-pane { max-height: calc(86vh - 112px); }
-body.jarvis-hud-active .thursday-hand-panel .thursday-creator-guide { margin-top: 11px; }
+body.jarvis-hud-active .thursday-hand-tabs {gap:3px;padding:7px 8px;border-bottom:1px solid rgba(123,220,225,.10)}
+body.jarvis-hud-active .thursday-hand-tabs button {min-width:0;padding:8px 5px;font-size:7px}
+body.jarvis-hud-active .thursday-hand-pane {padding:12px;min-height:0}
+body.jarvis-hud-active .thursday-side-chat {min-height:0;max-height:none;height:calc(100% - 55px);flex:1}
+body.jarvis-hud-active .thursday-hand-pane[data-hand-pane="assistant"] {display:flex;flex-direction:column;height:100%;min-height:0}
+body.jarvis-hud-active .thursday-side-composer {flex:0 0 auto}
+body.jarvis-hud-active .thursday-voice-caption {z-index:9800}
+body.jarvis-hud-active .thursday-global-voice {z-index:9700}
+body.jarvis-hud-active .thursday-hand-cursor {z-index:9900}
+@keyframes jarvisHalo {0%,100%{opacity:.62;transform:scale(.96)}50%{opacity:1;transform:scale(1.04)}}
+@keyframes jarvisRing {to{transform:rotate(360deg)}}
+@keyframes jarvisRingReverse {to{transform:rotate(-360deg)}}
+@keyframes jarvisArc {to{transform:rotate(360deg)}}
+@keyframes jarvisArcReverse {to{transform:rotate(-360deg)}}
+
+/* Full-page Creator: the 3D workbench is the workspace, not a short card. */
 body.jarvis-hud-active.thursday-creator-fullscreen .thursday-hand-panel {
-  top: 2vh !important;
-  right: 1.5vw !important;
-  bottom: 2vh !important;
-  left: 1.5vw !important;
-  width: auto !important;
+  inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;
+  border:0!important;border-radius:0!important;background:
+   radial-gradient(ellipse at 50% 46%,rgba(7,54,78,.20),transparent 55%),
+   linear-gradient(145deg,rgba(1,7,14,.98),rgba(2,14,25,.98))!important;
+  box-shadow:none!important;backdrop-filter:none!important;
 }
-body.jarvis-hud-active.thursday-creator-fullscreen .thursday-create-stage { height: min(48vh, 520px); }
-body.jarvis-hud-active .thursday-voice-caption { z-index: 9800; }
-body.jarvis-hud-active .thursday-global-voice { z-index: 9700; }
-body.jarvis-hud-active .thursday-hand-cursor { z-index: 9900; }
-body.jarvis-hud-active #thursdayEngineeringPlan { scroll-margin-top: 10px; }
-@media (max-width: 900px) {
-  .jarvis-hud-layout { inset: 82px 18px 62px; grid-template-columns: minmax(140px, 1fr) minmax(170px, 1fr); }
-  .jarvis-hud-column-left { display: none; }
-  body.jarvis-hud-active .thursday-centre-orb { left: 34%; }
-  body.jarvis-hud-active .thursday-hand-panel { width: min(490px, 58vw) !important; }
+body.jarvis-hud-active.thursday-creator-fullscreen .thursday-hand-titlebar {
+  min-height:49px;flex:0 0 49px;padding:8px 18px;background:rgba(4,18,30,.86);
+  border-bottom:1px solid rgba(102,213,242,.16);
 }
-@media (max-width: 640px) {
-  body.jarvis-hud-active .thursday-standby-topline { top: 15px; left: 16px; right: 16px; }
-  .jarvis-hud-layout { inset: 76px 12px 58px; display: block; }
-  .jarvis-hud-column { display: none; }
-  body.jarvis-hud-active .thursday-centre-orb { top: 36%; left: 50%; width: 180px; height: 180px; }
-  body.jarvis-hud-active .thursday-standby-state { top: calc(36% + 105px); }
-  body.jarvis-hud-active .thursday-hand-panel {
-    top: 10vh !important; right: 3vw !important; bottom: 3vh !important; left: 3vw !important;
-    width: auto !important;
-  }
-  body.jarvis-hud-active .thursday-standby-hint { bottom: 15px; width: 94vw; white-space: normal; }
+body.jarvis-hud-active.thursday-creator-fullscreen .thursday-hand-tabs {
+  flex:0 0 auto;padding:5px 12px;background:rgba(3,12,21,.72);
 }
-@media (prefers-reduced-motion: reduce) {
-  .jarvis-hud-meter i { animation: none !important; }
-  .thursday-orb-ring-one, .thursday-orb-ring-two, .thursday-orb-core, .thursday-orb-aura { animation: none !important; }
+body.jarvis-hud-active.thursday-creator-fullscreen .thursday-hand-tabs button {
+  padding:7px 10px;font-size:7px;letter-spacing:1px;
+}
+body.jarvis-hud-active.thursday-creator-fullscreen .thursday-create-pane {
+  position:relative;display:flex!important;flex:1;min-height:0;flex-direction:column;
+  gap:10px;overflow:hidden;padding:12px 18px 14px;
+}
+body.jarvis-hud-active.thursday-creator-fullscreen .thursday-create-head {
+  flex:0 0 auto;align-items:center;padding:1px 1px 8px;
+  border-bottom:1px solid rgba(93,189,221,.12);
+}
+body.jarvis-hud-active.thursday-creator-fullscreen .thursday-create-head h2 {
+  margin:3px 0;font-size:16px;letter-spacing:2.6px;
+}
+body.jarvis-hud-active.thursday-creator-fullscreen .thursday-create-head p {font-size:9px}
+body.jarvis-hud-active.thursday-creator-fullscreen .thursday-create-head input {width:210px}
+body.jarvis-hud-active.thursday-creator-fullscreen .thursday-create-stage {
+  position:relative;flex:1 1 auto;min-height:260px;height:auto;width:100%;margin:0;
+  overflow:hidden;border:1px solid rgba(78,196,229,.24);border-radius:4px 18px 4px 18px;
+  background:
+   radial-gradient(ellipse at 50% 45%,rgba(8,57,80,.24),transparent 64%),
+   linear-gradient(145deg,#020a13,#020711);
+  box-shadow:inset 0 0 90px rgba(20,131,167,.08),0 12px 46px rgba(0,0,0,.2);
+}
+body.jarvis-hud-active.thursday-creator-fullscreen #thursdayCreateCanvas {width:100%;height:100%}
+body.jarvis-hud-active.thursday-creator-fullscreen .thursday-create-overlay {
+  top:10px;left:14px;right:14px;bottom:10px;align-items:flex-start;
+  color:rgba(136,207,231,.68);font-size:8px;pointer-events:none;
+}
+body.jarvis-hud-active.thursday-creator-fullscreen .thursday-create-camera-controls {
+  position:absolute;right:0;bottom:0;pointer-events:auto;
+}
+body.jarvis-hud-active.thursday-creator-fullscreen .thursday-create-toolbar {
+  flex:0 0 auto;display:flex;align-items:center;gap:8px;margin:0;padding:9px 10px;
+  border:1px solid rgba(95,194,226,.14);background:rgba(3,15,27,.67);
+}
+body.jarvis-hud-active.thursday-creator-fullscreen .thursday-create-toolbar span {
+  color:#91c9dd;font-size:8px;letter-spacing:1px;
+}
+body.jarvis-hud-active.thursday-creator-fullscreen .thursday-create-toolbar button {
+  padding:9px 12px;font-size:8px;letter-spacing:.9px;
+}
+body.jarvis-hud-active.thursday-creator-fullscreen .thursday-component-drawer {
+  position:absolute;z-index:30;top:72px;right:18px;bottom:78px;
+  width:min(360px,38vw);display:flex;flex-direction:column;gap:10px;overflow:hidden;
+  padding:13px;border:1px solid rgba(91,208,239,.30);border-radius:4px 15px 4px 15px;
+  background:linear-gradient(150deg,rgba(3,22,38,.97),rgba(1,8,18,.985));
+  box-shadow:0 18px 60px rgba(0,0,0,.48),0 0 24px rgba(29,151,198,.11);
+  backdrop-filter:blur(20px);
+}
+body.jarvis-hud-active.thursday-creator-fullscreen .thursday-component-drawer[hidden] {display:none!important}
+.thursday-component-drawer-head {display:flex;align-items:center;justify-content:space-between;gap:10px;flex:0 0 auto}
+.thursday-component-drawer-head strong {color:#95e8ff;font:700 9px "Space Grotesk",sans-serif;letter-spacing:1.6px}
+.thursday-component-drawer-head button {width:30px;height:30px;border:1px solid rgba(116,209,235,.24);border-radius:50%;background:rgba(255,255,255,.025);color:#d5f7ff;cursor:pointer}
+body.jarvis-hud-active.thursday-creator-fullscreen .thursday-create-palette {
+  flex:0 0 auto;max-height:125px;overflow:auto;margin:0;padding:2px 0 8px;
+  border-bottom:1px solid rgba(104,193,222,.12);
+}
+body.jarvis-hud-active.thursday-creator-fullscreen .thursday-component-catalog {
+  flex:1;min-height:0;overflow:auto;margin:0;padding:9px;border-radius:8px;
+}
+body.jarvis-hud-active.thursday-creator-fullscreen .thursday-component-results {
+  max-height:none;flex:1;overflow:auto;align-content:flex-start;
+}
+body.jarvis-hud-active.thursday-creator-fullscreen .thursday-create-palette button,
+body.jarvis-hud-active.thursday-creator-fullscreen .thursday-component-results button {
+  font-size:8px;padding:8px 9px;
+}
+body.jarvis-hud-active.thursday-creator-fullscreen .thursday-creator-guide {display:none!important}
+body.jarvis-hud-active.thursday-creator-fullscreen .thursday-project-list {
+  position:absolute;z-index:31;right:18px;bottom:75px;width:min(340px,36vw);
+  max-height:34vh;padding:10px;border:1px solid rgba(98,198,226,.20);
+  background:rgba(2,13,24,.97);
+}
+body.jarvis-hud-active.thursday-creator-fullscreen .thursday-hand-footer {flex:0 0 auto}
+body.jarvis-hud-active.thursday-creator-fullscreen .thursday-create-pane .thursday-hand-note {margin:0;font-size:8px}
+body.jarvis-hud-active.thursday-creator-fullscreen .thursday-create-pane > #thursdayProjectStatus {flex:0 0 auto}
+@media(max-width:900px) {
+  body.jarvis-hud-active.thursday-creator-fullscreen .thursday-create-pane {padding:9px}
+  body.jarvis-hud-active.thursday-creator-fullscreen .thursday-component-drawer {right:8px;top:64px;bottom:68px;width:min(340px,62vw)}
+}
+@media(max-width:640px) {
+  body.jarvis-hud-active .thursday-standby-topline {top:14px;left:15px;right:15px}
+  body.jarvis-hud-active .thursday-centre-orb {width:178px!important;height:178px!important}
+  body.jarvis-hud-active .thursday-standby-state {top:calc(50% + 108px)}
+  body.jarvis-hud-active .thursday-standby-hint {bottom:15px;width:94vw;white-space:normal;line-height:1.6}
+  body.jarvis-hud-active .thursday-hand-panel {top:4vh!important;right:3vw!important;bottom:4vh!important;width:94vw!important}
+  body.jarvis-hud-active.thursday-creator-fullscreen .thursday-hand-titlebar {min-height:44px;flex-basis:44px}
+  body.jarvis-hud-active.thursday-creator-fullscreen .thursday-create-head input {width:145px}
+  body.jarvis-hud-active.thursday-creator-fullscreen .thursday-create-toolbar {gap:5px;flex-wrap:wrap}
+  body.jarvis-hud-active.thursday-creator-fullscreen .thursday-create-toolbar button {padding:7px 8px;font-size:7px}
+  body.jarvis-hud-active.thursday-creator-fullscreen .thursday-component-drawer {top:60px;bottom:66px;width:calc(100vw - 28px);right:8px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .jarvis-orbit-arc,.thursday-orb-aura,.thursday-orb-ring {animation:none!important}
 }
