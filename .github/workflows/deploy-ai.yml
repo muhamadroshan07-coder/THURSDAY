@@ -91,3 +91,7 @@ jobs:
         run: supabase db push --project-ref "$SUPABASE_PROJECT_REF" --yes
       - name: Deploy JWT-protected AI function
         run: supabase functions deploy thursday-ai --project-ref "$SUPABASE_PROJECT_REF" --use-api --yes
+      - name: Deploy authenticated asset search function
+        run: supabase functions deploy asset-search --project-ref "$SUPABASE_PROJECT_REF" --use-api --yes
+      - name: Deploy authenticated asset proxy function
+        run: supabase functions deploy asset-proxy --project-ref "$SUPABASE_PROJECT_REF" --use-api --yes
