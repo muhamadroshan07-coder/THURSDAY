@@ -20,10 +20,8 @@ const { chromium } = require("playwright");
   await page.route("https://fonts.gstatic.com/**", route => route.abort());
   try {
     await page.goto("http://127.0.0.1:4173/static/technical-studio.html", { waitUntil: "domcontentloaded" });
-    await page.waitForSelector("#mlResearchLab");
-    await page.waitForSelector("#dlResearchLab");
-    await page.waitForSelector("#reverseDeepAudit");
-    assert.equal(await page.locator(".research-lab").count(), 3, "All three advanced research panels should be installed.");
+    await page.waitForFunction(() => document.querySelectorAll(".research-lab").length === 3);
+    assert.equal(await page.locator(".research-lab").count(), 3, "All three advanced research panels should be installed, including those inside inactive tabs.");
 
     const rows = ["hours,practice,attendance,score"];
     for (let i = 0; i < 80; i++) {
