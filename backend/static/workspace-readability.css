@@ -764,7 +764,7 @@ body.thursday-native-fullscreen #thursdayHandPanel.thursday-fullscreen-workspace
 #thursdayHandPanel.thursday-fullscreen-workspace[data-active-workspace="creator"] [data-hand-pane="creator"]>.thursday-create-toolbar span{flex:0 0 auto!important;min-width:max-content!important}
 #thursdayHandPanel.thursday-fullscreen-workspace[data-active-workspace="creator"] [data-hand-pane="creator"]>.thursday-creator-guide{display:none!important}
 #thursdayHandPanel.thursday-fullscreen-workspace[data-active-workspace="creator"] [data-hand-pane="creator"]>#thursdayMechanicalLab{
- display:none!important;position:absolute!important;z-index:90!important;top:48px!important;right:12px!important;bottom:64px!important;
+ display:none!important;position:fixed!important;z-index:2147483001!important;top:116px!important;right:22px!important;bottom:62px!important;
  width:min(540px,44vw)!important;max-width:calc(100% - 24px)!important;height:auto!important;max-height:none!important;
  margin:0!important;overflow:hidden!important;box-shadow:0 28px 90px rgba(0,0,0,.72),0 0 38px rgba(55,201,239,.18)!important
 }
