@@ -1068,7 +1068,7 @@ function createLabel(THREE,text){
  const sprite=new THREE.Sprite(material);sprite.scale.set(1.7,.42,1);return sprite;
 }
 function createPortraitProjection(T){
- const root=new T.Group();root.name="THURSDAY PORTRAIT HOLOGRAM PROJECTION";root.position.set(-3.05,0,0);
+ const root=new T.Group();root.name="THURSDAY PORTRAIT HOLOGRAM PROJECTION";root.position.set(-2.15,0,0);root.scale.setScalar(1.1);
  const width=2.55,height=4.5,centerY=2.82;
  const board=document.createElement("canvas");board.width=900;board.height=1588;
  const ctx=board.getContext("2d",{alpha:true});
@@ -1098,7 +1098,7 @@ function createPortraitProjection(T){
  }
  function draw(){
   const bg=ctx.createLinearGradient(0,0,900,1588);bg.addColorStop(0,"rgba(8,24,65,.96)");bg.addColorStop(.48,"rgba(6,24,60,.91)");bg.addColorStop(1,"rgba(43,25,72,.88)");
-  ctx.clearRect(0,0,900,1588);ctx.fillStyle=bg;ctx.fillRect(0,0,900,1588);
+  ctx.clearRect(0,0,900,1588);ctx.save();ctx.beginPath();ctx.moveTo(42,0);ctx.arcTo(900,0,900,42,42);ctx.arcTo(900,1588,858,1588,42);ctx.arcTo(0,1588,0,1546,42);ctx.arcTo(0,0,42,0,42);ctx.closePath();ctx.clip();ctx.fillStyle=bg;ctx.fillRect(0,0,900,1588);
   const glow=ctx.createRadialGradient(700,160,10,620,600,1000);glow.addColorStop(0,"rgba(68,104,195,.22)");glow.addColorStop(1,"rgba(84,76,150,0)");ctx.fillStyle=glow;ctx.fillRect(0,0,900,1588);
   stars.forEach(s=>{ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fillStyle="rgba(196,231,255,"+s.a+")";ctx.fill();});
   ctx.fillStyle="rgba(178,232,255,.62)";ctx.font="600 22px Arial";ctx.textAlign="left";ctx.fillText("THURSDAY  /  HOLOGRAPHIC INTERFACE",58,74);
@@ -1115,6 +1115,7 @@ function createPortraitProjection(T){
   ctx.fillStyle="#f3fbff";ctx.textAlign="center";ctx.font="italic 700 66px Arial";ctx.shadowColor="rgba(184,230,255,.65)";ctx.shadowBlur=14;ctx.fillText("THURSDAY",cx,cy+23);ctx.shadowBlur=0;
   ctx.fillStyle="rgba(189,236,255,.86)";ctx.font="600 26px Arial";ctx.fillText(status.detail,cx,1158);
   ctx.fillStyle="rgba(135,201,229,.72)";ctx.font="500 20px Arial";ctx.fillText("PERSONAL INTELLIGENCE  ·  LIVE PROJECTION",cx,1514);
+  ctx.restore();ctx.strokeStyle="rgba(90,218,255,.58)";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(42,0);ctx.arcTo(900,0,900,42,42);ctx.arcTo(900,1588,858,1588,42);ctx.arcTo(0,1588,0,1546,42);ctx.arcTo(0,0,42,0,42);ctx.closePath();ctx.stroke();
   texture.needsUpdate=true;
  }
  draw();
@@ -1145,12 +1146,12 @@ async function initSpace(){
    const rimLight=new THREE.PointLight(0x5feeff,8,18);rimLight.position.set(0,1,-5);scene.add(rimLight);
    const hologramVolume=new THREE.Group();hologramVolume.name="THURSDAY HOLOGRAM DISPLAY VOLUME";scene.add(hologramVolume);
    const cageGeometry=new THREE.EdgesGeometry(new THREE.BoxGeometry(10,6.2,8));
-   const cageMaterial=new THREE.LineBasicMaterial({color:0x40dff8,transparent:true,opacity:.14,depthWrite:false});
+   const cageMaterial=new THREE.LineBasicMaterial({color:0x40dff8,transparent:true,opacity:.035,depthWrite:false});
    const cage=new THREE.LineSegments(cageGeometry,cageMaterial);cage.position.set(0,1.35,0);hologramVolume.add(cage);
    const rings=new THREE.Group();rings.name="FLOATING HOLOGRAM FIELD RINGS";rings.position.set(0,1.35,0);scene.add(rings);
    for(let i=0;i<3;i++){
     const geometry=new THREE.TorusGeometry(3.05+i*.34,.009,4,180);
-    const material=new THREE.MeshBasicMaterial({color:i===1?0x9a8dff:0x35e8ff,transparent:true,opacity:.17-i*.025,depthWrite:false});
+    const material=new THREE.MeshBasicMaterial({color:i===1?0x9a8dff:0x35e8ff,transparent:true,opacity:.055-i*.008,depthWrite:false});
     const ring=new THREE.Mesh(geometry,material);ring.rotation.set(i*.22,(Math.PI/3)*i,i*.38);rings.add(ring);
    }
    const projection=createPortraitProjection(THREE);scene.add(projection.group);
