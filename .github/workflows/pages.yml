@@ -76,7 +76,7 @@ jobs:
           SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
           SPOTIFY_CLIENT_ID: ${{ vars.SPOTIFY_CLIENT_ID }}
         run: |
-          mkdir -p _site/static _site/browser-extension
+          mkdir -p _site/static _site/static/assets _site/browser-extension
           cp browser-extension/manifest.json browser-extension/thursday-helper.js browser-extension/thursday-orb-icon.svg browser-extension/README.md _site/browser-extension/
           (cd browser-extension && zip -q -r ../_site/thursday-browser-helper.zip manifest.json thursday-helper.js thursday-orb-icon.svg README.md)
           cp backend/static/index.html _site/index.html
@@ -85,6 +85,17 @@ jobs:
           cp backend/static/calendar-view.html _site/calendar-view.html
           cp backend/static/data-lab.html _site/data-lab.html
           cp backend/static/style.css backend/static/thursday-interface.css backend/static/thursday-premium.css backend/static/premium-controls.css backend/static/premium-controls.js backend/static/signature-experience.css backend/static/script.js backend/static/calendar.js backend/static/calendar.css backend/static/sonar-interface.css backend/static/sonar-interface.js backend/static/auth-gate.js backend/static/auth-gate.css backend/static/hand-controls.js backend/static/hand-controls.css backend/static/workspace-refine.css backend/static/workspace-readability.css backend/static/creator-mechanical-lab.js backend/static/embedded-panel.css backend/static/desktop-shell.css backend/static/jarvis-interface.css backend/static/jarvis-interface.js backend/static/engineering-studio.js backend/static/csv-analysis.js backend/static/csv-analysis-worker.js backend/static/thursday-icon.svg backend/static/thursday-brand.webp backend/static/technical-studio.html backend/static/technical-studio.css backend/static/technical-studio.js backend/static/technical-studio-ai.js backend/static/technical-studio-ml.js backend/static/technical-studio-scenarios.js backend/static/technical-studio-reverse.js backend/static/technical-studio-advanced.js backend/static/technical-studio-advanced.css backend/static/cyber-operations.js backend/static/cyber-operations.css _site/static/
+          cp backend/static/assets/v8-engine.part*.b64 _site/static/assets/
+          for part in 1 2 3 4; do test -s "_site/static/assets/v8-engine.part${part}.b64"; done
+          python - <<'PY'
+          import base64
+          from pathlib import Path
+          encoded = b"".join(Path(f"_site/static/assets/v8-engine.part{i}.b64").read_bytes().strip() for i in range(1, 5))
+          model = base64.b64decode(encoded, validate=True)
+          if model[:4] != b"glTF" or len(model) != 2119332:
+              raise SystemExit("Bundled V8 GLB failed its header/size check")
+          print("Bundled detailed V8 GLB verified:", len(model), "bytes")
+          PY
           test -s _site/static/jarvis-interface.css
           test -s _site/static/jarvis-interface.js
           test -s _site/static/engineering-studio.js
