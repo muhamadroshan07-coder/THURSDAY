@@ -1817,15 +1817,17 @@ function setParticleHologramPart(root,enabled){
   root.userData.__thursdayParticlePoints=cloud;root.userData.__thursdayParticleGlow=glow;particleBudgetRemaining=Math.max(0,particleBudgetRemaining-cursor);
   root.traverse(node=>{
    if(!node.isMesh||node.userData.__thursdayParticleOriginal!==undefined)return;
-   const original=node.material;node.userData.__thursdayParticleOriginal=original;
-   const soften=source=>{const copy=source.clone();copy.wireframe=true;copy.transparent=true;copy.opacity=Math.min(Number.isFinite(copy.opacity)?copy.opacity:1,.13);copy.depthWrite=false;if(copy.color)copy.color.set(0xbbefff);if(copy.emissive)copy.emissive.set(0x164f68);if("emissiveIntensity" in copy)copy.emissiveIntensity=.32;return copy;};
-   node.material=Array.isArray(original)?original.map(soften):soften(original);
+   node.userData.__thursdayParticleOriginal=node.material;
+   node.userData.__thursdayParticleVisible=node.visible;
+   // Render the surface only through the unified point cloud. Drawing every
+   // imported CAD sub-mesh as well can create hundreds of redundant draw calls.
+   node.visible=false;
   });
   cloud.visible=!root.userData.__thursdayExploded;glow.visible=cloud.visible;
  }else{
   const cloud=root.userData.__thursdayParticlePoints,glow=root.userData.__thursdayParticleGlow;
   if(cloud||glow){root.remove(cloud,glow);(cloud?.geometry||glow?.geometry)?.dispose?.();cloud?.material?.dispose?.();glow?.material?.dispose?.();delete root.userData.__thursdayParticlePoints;delete root.userData.__thursdayParticleGlow;}
-  root.traverse(node=>{if(!node.isMesh||node.userData.__thursdayParticleOriginal===undefined)return;const active=node.material;if(Array.isArray(active))active.forEach(material=>material?.dispose?.());else active?.dispose?.();node.material=node.userData.__thursdayParticleOriginal;delete node.userData.__thursdayParticleOriginal;});
+  root.traverse(node=>{if(!node.isMesh||node.userData.__thursdayParticleOriginal===undefined)return;node.material=node.userData.__thursdayParticleOriginal;node.visible=node.userData.__thursdayParticleVisible!==false;delete node.userData.__thursdayParticleOriginal;delete node.userData.__thursdayParticleVisible;});
  }
 }
 function setParticleHologramMode(enabled){
