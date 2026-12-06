@@ -21,7 +21,7 @@ let voiceActive=false,voiceStarting=false,cameraStream=null,cameraVideo=null,lan
 let activeTab="assistant",handPinching=false,handGesture=null,smoothedHand=null;
 let wireMode=false,wireStartPart=null,selectedStudyContext=null,studyRows=[],studyProfile={classLevel:"Class 9",board:"CBSE",transitionMonth:"January 2027",dailyTargetMinutes:60};
 let space=null,spaceReady=false,spaceParts=[],spaceSelected=null,spacePointer=null,spaceDrag=false,spaceLoadPromise=null,twoHandGesture=null,spaceOrbit=null;
-let lastSpaceHit=null,inspectionPanel=null,inspectionPreview=null,particleHologramEnabled=false,particleBudgetRemaining=85000;
+let lastSpaceHit=null,inspectionPanel=null,inspectionPreview=null,particleHologramEnabled=false,particleBudgetRemaining=65000;
 const assemblyGesture={sinceFists:0,armed:false,openSince:0,lastSeen:0,consumeUntil:0};
 let strokes=[],currentStroke=null,stickyNotes=[],activeStickyNoteKey=null;
 const PROJECT_PREFIX="create-space:";
@@ -1783,40 +1783,29 @@ function setParticleHologramPart(root,enabled){
  if(!root?.traverse||!space?.THREE)return;const T=space.THREE;
  if(enabled){
   if(root.userData.__thursdayParticlePoints)return;
-  root.updateMatrixWorld(true);const inverseRoot=root.matrixWorld.clone().invert(),records=[];let totalArea=0;
-  const triangleArea=(a,b,c)=>b.clone().sub(a).cross(c.clone().sub(a)).length()*.5;
+  root.updateMatrixWorld(true);const inverseRoot=root.matrixWorld.clone().invert(),records=[];let totalVertices=0;
   root.traverse(mesh=>{
    if(!mesh.isMesh||!mesh.geometry?.attributes?.position)return;
-   const position=mesh.geometry.attributes.position,index=mesh.geometry.index,count=Math.floor((index?index.count:position.count)/3);
-   if(!count)return;
-   const relative=inverseRoot.clone().multiply(mesh.matrixWorld),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3();let area=0;
-   for(let tri=0;tri<count;tri++){
-    const offset=tri*3,ia=index?index.getX(offset):offset,ib=index?index.getX(offset+1):offset+1,ic=index?index.getX(offset+2):offset+2;
-    a.fromBufferAttribute(position,ia).applyMatrix4(relative);b.fromBufferAttribute(position,ib).applyMatrix4(relative);c.fromBufferAttribute(position,ic).applyMatrix4(relative);area+=triangleArea(a,b,c);
-   }
-   if(area>0){records.push({position,index,count,relative,area});totalArea+=area;}
+   const position=mesh.geometry.attributes.position,count=position.count;if(!count)return;
+   records.push({position,count,relative:inverseRoot.clone().multiply(mesh.matrixWorld)});totalVertices+=count;
   });
-  if(!records.length||totalArea<=0)return;
-  const pointBudget=Math.min(particleBudgetRemaining,85000),points=[];let remainingBudget=pointBudget,remainingArea=totalArea;
-  const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3();
+  if(!records.length||!totalVertices)return;
+  const pointBudget=Math.min(particleBudgetRemaining,65000),points=new Float32Array(pointBudget*3);
+  let remainingBudget=pointBudget,remainingVertices=totalVertices,cursor=0;const vertex=new T.Vector3();
   records.forEach((record,recordIndex)=>{
    if(remainingBudget<=0)return;
-   const allocation=recordIndex===records.length-1?remainingBudget:Math.min(remainingBudget,Math.max(1,Math.round(remainingBudget*record.area/remainingArea)));
-   const step=record.area/allocation;let target=Math.random()*step,cumulative=0,placed=0;
-   for(let tri=0;tri<record.count&&placed<allocation;tri++){
-    const offset=tri*3,ia=record.index?record.index.getX(offset):offset,ib=record.index?record.index.getX(offset+1):offset+1,ic=record.index?record.index.getX(offset+2):offset+2;
-    a.fromBufferAttribute(record.position,ia).applyMatrix4(record.relative);b.fromBufferAttribute(record.position,ib).applyMatrix4(record.relative);c.fromBufferAttribute(record.position,ic).applyMatrix4(record.relative);
-    const area=triangleArea(a,b,c);if(area<=0)continue;cumulative+=area;
-    while(placed<allocation&&cumulative>=target){
-     const u=Math.sqrt(Math.random()),v=Math.random(),wa=1-u,wb=u*(1-v),wc=u*v;
-     points.push(a.x*wa+b.x*wb+c.x*wc,a.y*wa+b.y*wb+c.y*wc,a.z*wa+b.z*wb+c.z*wc);placed++;target+=step;
-    }
+   const allocation=recordIndex===records.length-1?remainingBudget:Math.min(remainingBudget,Math.max(1,Math.round(remainingBudget*record.count/remainingVertices)));
+   const stride=record.count/allocation;
+   for(let i=0;i<allocation&&cursor<pointBudget;i++){
+    const vertexIndex=Math.min(record.count-1,Math.floor((i+Math.random())*stride));
+    vertex.fromBufferAttribute(record.position,vertexIndex).applyMatrix4(record.relative);
+    const offset=cursor*3;points[offset]=vertex.x;points[offset+1]=vertex.y;points[offset+2]=vertex.z;cursor++;
    }
-   remainingBudget-=placed;remainingArea-=record.area;
+   remainingBudget-=allocation;remainingVertices-=record.count;
   });
-  if(points.length<9)return;
-  const geometry=new T.BufferGeometry();geometry.setAttribute("position",new T.Float32BufferAttribute(points,3));
-  const seeds=new Float32Array(points.length/3);for(let i=0;i<seeds.length;i++)seeds[i]=Math.random();geometry.setAttribute("aSeed",new T.BufferAttribute(seeds,1));
+  if(cursor<3)return;
+  const geometry=new T.BufferGeometry();geometry.setAttribute("position",new T.Float32BufferAttribute(points.slice(0,cursor*3),3));
+  const seeds=new Float32Array(cursor);for(let i=0;i<seeds.length;i++)seeds[i]=Math.random();geometry.setAttribute("aSeed",new T.BufferAttribute(seeds,1));
   const glowMaterial=new T.PointsMaterial({color:0x27bfff,size:.052,sizeAttenuation:true,transparent:true,opacity:.2,depthWrite:false,blending:T.AdditiveBlending});
   const glow=new T.Points(geometry,glowMaterial);glow.name="THURSDAY HOLOGRAM DIFFUSION GLOW";glow.frustumCulled=false;glow.renderOrder=7;root.add(glow);
   const material=new T.ShaderMaterial({
@@ -1825,7 +1814,7 @@ function setParticleHologramPart(root,enabled){
    fragmentShader:"varying float vAlpha; void main(){vec2 p=gl_PointCoord-vec2(0.5);float d=length(p);float core=exp(-d*d*58.0);float halo=exp(-d*d*12.0);float alpha=(core*0.96+halo*0.2)*vAlpha;if(alpha<0.025)discard;vec3 cyan=mix(vec3(0.23,0.78,1.0),vec3(0.94,1.0,1.0),core);gl_FragColor=vec4(cyan,alpha);}"
   });
   const cloud=new T.Points(geometry,material);cloud.name="THURSDAY DENSE V8 HOLOGRAM POINT CLOUD";cloud.frustumCulled=false;cloud.renderOrder=8;root.add(cloud);
-  root.userData.__thursdayParticlePoints=cloud;root.userData.__thursdayParticleGlow=glow;particleBudgetRemaining=Math.max(0,particleBudgetRemaining-points.length/3);
+  root.userData.__thursdayParticlePoints=cloud;root.userData.__thursdayParticleGlow=glow;particleBudgetRemaining=Math.max(0,particleBudgetRemaining-cursor);
   root.traverse(node=>{
    if(!node.isMesh||node.userData.__thursdayParticleOriginal!==undefined)return;
    const original=node.material;node.userData.__thursdayParticleOriginal=original;
@@ -1840,7 +1829,7 @@ function setParticleHologramPart(root,enabled){
  }
 }
 function setParticleHologramMode(enabled){
- particleHologramEnabled=Boolean(enabled);particleBudgetRemaining=85000;
+ particleHologramEnabled=Boolean(enabled);particleBudgetRemaining=65000;
  if(space?.parts)space.parts.forEach(part=>{if(part.userData.kind!=="wire")setParticleHologramPart(part,particleHologramEnabled);});
  const button=$("thursdayParticleHologram");
  if(button){button.textContent="HOLOGRAM MODE: "+(particleHologramEnabled?"ON":"OFF");button.setAttribute("aria-pressed",String(particleHologramEnabled));button.classList.toggle("active",particleHologramEnabled);}
