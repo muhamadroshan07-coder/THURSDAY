@@ -1129,7 +1129,7 @@ async function initSpace(){
       if(!response.ok)throw new Error("V8 model asset part "+part+" returned HTTP "+response.status);
       return response.text();
      }));
-     const binary=atob(encodedParts.join("").replace(/\\s/g,""));
+     const binary=atob(encodedParts.join("").);
      const bytes=new Uint8Array(binary.length);
      for(let offset=0;offset<binary.length;offset++)bytes[offset]=binary.charCodeAt(offset);
      const engine=await loadGlbBytes(bytes.buffer,"DETAILED V8 ENGINE ASSEMBLY","https://github.com/Berkay2002/ignition-lab","https://github.com/Berkay2002/ignition-lab/releases/latest/download/v8-engine.glb");
@@ -1783,17 +1783,36 @@ function setParticleHologramPart(root,enabled){
  if(!root?.traverse||!space?.THREE)return;const T=space.THREE;
  if(enabled){
   if(root.userData.__thursdayParticlePoints)return;
-  root.updateMatrixWorld(true);const inverseRoot=root.matrixWorld.clone().invert(),points=[];
+  root.updateMatrixWorld(true);const inverseRoot=root.matrixWorld.clone().invert(),records=[];let totalArea=0;
+  const triangleArea=(a,b,c)=>b.clone().sub(a).cross(c.clone().sub(a)).length()*.5;
   root.traverse(mesh=>{
-   if(!mesh.isMesh||!mesh.geometry?.attributes?.position||points.length/3>=particleBudgetRemaining)return;
-   const position=mesh.geometry.attributes.position,index=mesh.geometry.index,count=index?index.count:position.count,relative=inverseRoot.clone().multiply(mesh.matrixWorld);
-   const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),cross=new T.Vector3(),edge=new T.Vector3();
-   for(let i=0;i+2<count&&points.length/3<particleBudgetRemaining;i+=3){
-    const ia=index?index.getX(i):i,ib=index?index.getX(i+1):i+1,ic=index?index.getX(i+2):i+2;
-    a.fromBufferAttribute(position,ia).applyMatrix4(relative);b.fromBufferAttribute(position,ib).applyMatrix4(relative);c.fromBufferAttribute(position,ic).applyMatrix4(relative);
-    edge.subVectors(c,a);const area=cross.subVectors(b,a).cross(edge).length()*.5,samples=Math.min(40,Math.max(2,Math.round(area*260)));
-    for(let n=0;n<samples&&points.length/3<particleBudgetRemaining;n++){const u=Math.sqrt(Math.random()),v=Math.random(),wa=1-u,wb=u*(1-v),wc=u*v;points.push(a.x*wa+b.x*wb+c.x*wc,a.y*wa+b.y*wb+c.y*wc,a.z*wa+b.z*wb+c.z*wc);}
+   if(!mesh.isMesh||!mesh.geometry?.attributes?.position)return;
+   const position=mesh.geometry.attributes.position,index=mesh.geometry.index,count=Math.floor((index?index.count:position.count)/3);
+   if(!count)return;
+   const relative=inverseRoot.clone().multiply(mesh.matrixWorld),a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3();let area=0;
+   for(let tri=0;tri<count;tri++){
+    const offset=tri*3,ia=index?index.getX(offset):offset,ib=index?index.getX(offset+1):offset+1,ic=index?index.getX(offset+2):offset+2;
+    a.fromBufferAttribute(position,ia).applyMatrix4(relative);b.fromBufferAttribute(position,ib).applyMatrix4(relative);c.fromBufferAttribute(position,ic).applyMatrix4(relative);area+=triangleArea(a,b,c);
    }
+   if(area>0){records.push({position,index,count,relative,area});totalArea+=area;}
+  });
+  if(!records.length||totalArea<=0)return;
+  const pointBudget=Math.min(particleBudgetRemaining,85000),points=[];let remainingBudget=pointBudget,remainingArea=totalArea;
+  const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3();
+  records.forEach((record,recordIndex)=>{
+   if(remainingBudget<=0)return;
+   const allocation=recordIndex===records.length-1?remainingBudget:Math.min(remainingBudget,Math.max(1,Math.round(remainingBudget*record.area/remainingArea)));
+   const step=record.area/allocation;let target=Math.random()*step,cumulative=0,placed=0;
+   for(let tri=0;tri<record.count&&placed<allocation;tri++){
+    const offset=tri*3,ia=record.index?record.index.getX(offset):offset,ib=record.index?record.index.getX(offset+1):offset+1,ic=record.index?record.index.getX(offset+2):offset+2;
+    a.fromBufferAttribute(record.position,ia).applyMatrix4(record.relative);b.fromBufferAttribute(record.position,ib).applyMatrix4(record.relative);c.fromBufferAttribute(record.position,ic).applyMatrix4(record.relative);
+    const area=triangleArea(a,b,c);if(area<=0)continue;cumulative+=area;
+    while(placed<allocation&&cumulative>=target){
+     const u=Math.sqrt(Math.random()),v=Math.random(),wa=1-u,wb=u*(1-v),wc=u*v;
+     points.push(a.x*wa+b.x*wb+c.x*wc,a.y*wa+b.y*wb+c.y*wc,a.z*wa+b.z*wb+c.z*wc);placed++;target+=step;
+    }
+   }
+   remainingBudget-=placed;remainingArea-=record.area;
   });
   if(points.length<9)return;
   const geometry=new T.BufferGeometry();geometry.setAttribute("position",new T.Float32BufferAttribute(points,3));
