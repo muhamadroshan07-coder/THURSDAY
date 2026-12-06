@@ -1129,7 +1129,7 @@ async function initSpace(){
       if(!response.ok)throw new Error("V8 model asset part "+part+" returned HTTP "+response.status);
       return response.text();
      }));
-     const binary=atob(encodedParts.join("").);
+     const binary=atob(encodedParts.join(""));
      const bytes=new Uint8Array(binary.length);
      for(let offset=0;offset<binary.length;offset++)bytes[offset]=binary.charCodeAt(offset);
      const engine=await loadGlbBytes(bytes.buffer,"DETAILED V8 ENGINE ASSEMBLY","https://github.com/Berkay2002/ignition-lab","https://github.com/Berkay2002/ignition-lab/releases/latest/download/v8-engine.glb");
