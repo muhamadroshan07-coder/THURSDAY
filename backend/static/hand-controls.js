@@ -637,6 +637,7 @@ async function startCamera(){
    if(!isCurrent()){abandon();return;}
    await cameraVideo.play();
    if(!isCurrent()){abandon();return;}
+   $("thursdayHandPreview")?.classList.add("camera-active");
    if(!cameraVideo.videoWidth||!cameraVideo.videoHeight)throw new Error("Chrome opened the camera but no frames are arriving. Check site permissions and close apps using the camera.");
    $("thursdayHandPlaceholder").hidden=true;lastHandVideoTs=-1;
    setHandStatus("LOADING TWO-HAND MODEL…","loading");
@@ -653,7 +654,7 @@ async function startCamera(){
    landmarker=nextLandmarker;
    cameraStream.getVideoTracks().forEach(track=>track.addEventListener("ended",()=>{if(cameraStream)stopCamera();},{once:true}));
    $("thursdayHandStart").disabled=true;$("thursdayHandStop").disabled=false;
-   setHandStatus("CAMERA ON · SHOW BOTH HANDS","live");handRaf=requestAnimationFrame(detectHands);
+   setHandStatus("LIVE PROJECTION · SHOW BOTH HANDS","live");handRaf=requestAnimationFrame(detectHands);
   }catch(e){
    if(startGeneration!==cameraStartGeneration)return;
    const message=e?.name==="NotAllowedError"||e?.name==="SecurityError"?"CAMERA BLOCKED · CLICK THE LOCK ICON IN CHROME AND ALLOW CAMERA.":
@@ -777,7 +778,7 @@ function detectHands(now){
   if(handleAssemblyGesture(hands,now)){twoHandGesture=null;if(handGesture)finishHandGesture();handPinching=false;smoothedHand=null;$("thursdayHandCursor").classList.remove("visible","pinched");handRaf=requestAnimationFrame(detectHands);return;}
   if(activeTab==="creator"&&hands.length>=2&&updateTwoHandControls(hands)){
    $("thursdayHandCursor").classList.remove("visible","pinched");
-   setHandStatus(twoHandGesture?.mode==="scale"?"TWO-HAND PINCH · MOVE / SCALE / ROTATE MODEL":"TWO OPEN HANDS · SPREAD TO ZOOM · MOVE TO PAN","live");
+   setHandStatus(twoHandGesture?.mode==="scale"?"TWO-HAND PINCH · MOVE / SCALE / ROTATE HOLOGRAM":"TWO OPEN HANDS · SPREAD TO ZOOM · MOVE TO PAN","live");
    handRaf=requestAnimationFrame(detectHands);return;
   }
   twoHandGesture=null;
@@ -1067,70 +1068,6 @@ function createLabel(THREE,text){
  const texture=new THREE.CanvasTexture(canvas),material=new THREE.SpriteMaterial({map:texture,transparent:true,depthWrite:false});
  const sprite=new THREE.Sprite(material);sprite.scale.set(1.7,.42,1);return sprite;
 }
-function createPortraitProjection(T){
- const root=new T.Group();root.name="THURSDAY PORTRAIT HOLOGRAM PROJECTION";root.position.set(-2.15,0,0);root.scale.setScalar(1.1);
- const width=2.55,height=4.5,centerY=2.82;
- const board=document.createElement("canvas");board.width=900;board.height=1588;
- const ctx=board.getContext("2d",{alpha:true});
- const texture=new T.CanvasTexture(board);texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=4;
- const screenMaterial=new T.MeshBasicMaterial({map:texture,transparent:true,opacity:.94,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending});
- const screen=new T.Mesh(new T.PlaneGeometry(width,height),screenMaterial);screen.position.set(0,centerY,0);root.add(screen);
- const ringGroup=new T.Group();ringGroup.position.set(0,centerY,0.035);root.add(ringGroup);
- const aura=new T.Mesh(new T.TorusGeometry(.75,.105,12,160),new T.MeshBasicMaterial({color:0x00aaff,transparent:true,opacity:.17,depthWrite:false,blending:T.AdditiveBlending}));ringGroup.add(aura);
- const outer=new T.Mesh(new T.TorusGeometry(.75,.022,8,180),new T.MeshBasicMaterial({color:0x00cfff,transparent:true,opacity:.98,depthWrite:false,blending:T.AdditiveBlending}));ringGroup.add(outer);
- const outerFine=new T.Mesh(new T.TorusGeometry(.81,.006,6,180),new T.MeshBasicMaterial({color:0x70eaff,transparent:true,opacity:.58,depthWrite:false}));ringGroup.add(outerFine);
- const inner=new T.Mesh(new T.TorusGeometry(.62,.009,8,180),new T.MeshBasicMaterial({color:0xe9fcff,transparent:true,opacity:.96,depthWrite:false,blending:T.AdditiveBlending}));ringGroup.add(inner);
- const innerGlow=new T.Mesh(new T.TorusGeometry(.62,.038,8,180),new T.MeshBasicMaterial({color:0x9cefff,transparent:true,opacity:.12,depthWrite:false,blending:T.AdditiveBlending}));ringGroup.add(innerGlow);
- const emitter=new T.Group();emitter.position.set(0,0,0.02);root.add(emitter);
- const baseMat=new T.MeshStandardMaterial({color:0x071b35,metalness:.82,roughness:.22,emissive:0x063d61,emissiveIntensity:.75});
- const base=new T.Mesh(new T.CylinderGeometry(.66,.77,.2,64),baseMat);base.position.y=.13;emitter.add(base);
- const baseRing=new T.Mesh(new T.TorusGeometry(.63,.025,8,100),new T.MeshBasicMaterial({color:0x21dfff,transparent:true,opacity:.88,blending:T.AdditiveBlending}));baseRing.rotation.x=Math.PI/2;baseRing.position.y=.245;emitter.add(baseRing);
- const lens=new T.Mesh(new T.CylinderGeometry(.26,.33,.075,48),new T.MeshBasicMaterial({color:0x0b749d,transparent:true,opacity:.94,blending:T.AdditiveBlending}));lens.position.y=.275;emitter.add(lens);
- const beamMaterial=new T.MeshBasicMaterial({color:0x16cfff,transparent:true,opacity:.075,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending});
- const beam=new T.Mesh(new T.CylinderGeometry(.73,.12,2.25,48,1,true),beamMaterial);beam.position.y=1.48;emitter.add(beam);
- const beamLine=new T.Mesh(new T.CylinderGeometry(.014,.014,2.25,12),new T.MeshBasicMaterial({color:0x2deaff,transparent:true,opacity:.22,depthWrite:false,blending:T.AdditiveBlending}));beamLine.position.y=1.48;emitter.add(beamLine);
- const topHalo=new T.Mesh(new T.TorusGeometry(.76,.012,6,100),new T.MeshBasicMaterial({color:0x43eaff,transparent:true,opacity:.4,depthWrite:false,blending:T.AdditiveBlending}));topHalo.position.y=2.66;emitter.add(topHalo);
- const status={label:"SYSTEM READY",detail:"VOICE CHANNEL / STANDBY"};
- const stars=Array.from({length:155},(_,i)=>({x:(i*137.508)%900,y:(i*83.173+41)%1588,r:.7+(i%5)*.32,a:.18+(i%7)*.055}));
- function rounded(x,y,w,h,r,fill,stroke){
-  ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
-  if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2;ctx.stroke();}
- }
- function draw(){
-  const bg=ctx.createLinearGradient(0,0,900,1588);bg.addColorStop(0,"rgba(8,24,65,.96)");bg.addColorStop(.48,"rgba(6,24,60,.91)");bg.addColorStop(1,"rgba(43,25,72,.88)");
-  ctx.clearRect(0,0,900,1588);ctx.save();ctx.beginPath();ctx.moveTo(42,0);ctx.arcTo(900,0,900,42,42);ctx.arcTo(900,1588,858,1588,42);ctx.arcTo(0,1588,0,1546,42);ctx.arcTo(0,0,42,0,42);ctx.closePath();ctx.clip();ctx.fillStyle=bg;ctx.fillRect(0,0,900,1588);
-  const glow=ctx.createRadialGradient(700,160,10,620,600,1000);glow.addColorStop(0,"rgba(68,104,195,.22)");glow.addColorStop(1,"rgba(84,76,150,0)");ctx.fillStyle=glow;ctx.fillRect(0,0,900,1588);
-  stars.forEach(s=>{ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fillStyle="rgba(196,231,255,"+s.a+")";ctx.fill();});
-  ctx.fillStyle="rgba(178,232,255,.62)";ctx.font="600 22px Arial";ctx.textAlign="left";ctx.fillText("THURSDAY  /  HOLOGRAPHIC INTERFACE",58,74);
-  ctx.textAlign="right";ctx.fillStyle="rgba(91,237,255,.9)";ctx.fillText("● ONLINE",842,74);
-  rounded(60,124,350,124,15,"rgba(8,76,128,.42)","rgba(91,203,255,.56)");
-  ctx.fillStyle="#62ddff";ctx.font="700 25px Arial";ctx.textAlign="left";ctx.fillText("LOCAL TIME",88,164);
-  ctx.fillStyle="#effaff";ctx.font="600 50px Arial";ctx.fillText(new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}),88,220);
-  rounded(472,278,368,124,15,"rgba(8,76,128,.34)","rgba(91,203,255,.43)");
-  ctx.fillStyle="#62ddff";ctx.font="700 24px Arial";ctx.textAlign="left";ctx.fillText("SYSTEM STATUS",500,318);
-  ctx.fillStyle="#eafaff";ctx.font="600 35px Arial";ctx.fillText(status.label,500,372);
-  const cx=450,cy=790;
-  ctx.save();ctx.shadowColor="#00cfff";ctx.shadowBlur=34;ctx.strokeStyle="rgba(0,204,255,.9)";ctx.lineWidth=12;ctx.beginPath();ctx.arc(cx,cy,263,0,Math.PI*2);ctx.stroke();ctx.restore();
-  ctx.strokeStyle="rgba(231,251,255,.96)";ctx.lineWidth=7;ctx.beginPath();ctx.arc(cx,cy,218,0,Math.PI*2);ctx.stroke();
-  ctx.fillStyle="#f3fbff";ctx.textAlign="center";ctx.font="italic 700 66px Arial";ctx.shadowColor="rgba(184,230,255,.65)";ctx.shadowBlur=14;ctx.fillText("THURSDAY",cx,cy+23);ctx.shadowBlur=0;
-  ctx.fillStyle="rgba(189,236,255,.86)";ctx.font="600 26px Arial";ctx.fillText(status.detail,cx,1158);
-  ctx.fillStyle="rgba(135,201,229,.72)";ctx.font="500 20px Arial";ctx.fillText("PERSONAL INTELLIGENCE  ·  LIVE PROJECTION",cx,1514);
-  ctx.restore();ctx.strokeStyle="rgba(90,218,255,.58)";ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(42,0);ctx.arcTo(900,0,900,42,42);ctx.arcTo(900,1588,858,1588,42);ctx.arcTo(0,1588,0,1546,42);ctx.arcTo(0,0,42,0,42);ctx.closePath();ctx.stroke();
-  texture.needsUpdate=true;
- }
- draw();
- function setStatus(label,detail){
-  status.label=String(label||"SYSTEM READY").toUpperCase().slice(0,26);
-  status.detail=String(detail||"VOICE CHANNEL / STANDBY").toUpperCase().slice(0,42);
- }
- return {group:root,setStatus,update(now){
-  ringGroup.rotation.z=Math.sin(now*.00028)*.025;
-  outer.rotation.z+=.0014;inner.rotation.z-=.0009;
-  const pulse=1+Math.sin(now*.0021)*.022;outer.scale.setScalar(pulse);aura.scale.setScalar(1+Math.sin(now*.0021)*.035);
-  beamMaterial.opacity=.055+(.02*(.5+.5*Math.sin(now*.0018)));
-  if(now-(root.userData.lastDraw||0)>900){root.userData.lastDraw=now;draw();}
- }};
-}
 async function initSpace(){
   if(spaceReady)return;if(spaceLoadPromise)return spaceLoadPromise;
   spaceLoadPromise=(async()=>{
@@ -1154,13 +1091,12 @@ async function initSpace(){
     const material=new THREE.MeshBasicMaterial({color:i===1?0x9a8dff:0x35e8ff,transparent:true,opacity:.055-i*.008,depthWrite:false});
     const ring=new THREE.Mesh(geometry,material);ring.rotation.set(i*.22,(Math.PI/3)*i,i*.38);rings.add(ring);
    }
-   const projection=createPortraitProjection(THREE);scene.add(projection.group);
    const starGeo=new THREE.BufferGeometry(),starPos=[];
    for(let i=0;i<520;i++)starPos.push((Math.random()-.5)*28,Math.random()*11-3,(Math.random()-.5)*24);
    starGeo.setAttribute("position",new THREE.Float32BufferAttribute(starPos,3));
    scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0x9aeaff,size:.016,transparent:true,opacity:.54,depthWrite:false})));
    const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),-.3),intersection=new THREE.Vector3(),target=new THREE.Vector3(0,1.35,0);
-   space={THREE,renderer,scene,camera,raycaster,pointer,plane,intersection,target,parts:[],selected:null,raf:0,rings,hologramVolume,holoNetwork:null,projection};
+   space={THREE,renderer,scene,camera,raycaster,pointer,plane,intersection,target,parts:[],selected:null,raf:0,rings,hologramVolume,holoNetwork:null};
    function resize(){const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();}
    const ro=new ResizeObserver(resize);ro.observe(canvas);resize();
    canvas.addEventListener("pointerdown",e=>{
@@ -1178,12 +1114,16 @@ async function initSpace(){
    const render=(now=0)=>{
     if(!space)return;if(activeTab!=="creator"||panel?.hidden){space.raf=0;return;}
     space.raf=requestAnimationFrame(render);if(now-lastRenderAt<33)return;lastRenderAt=now;
-    rings.rotation.y+=.00042;rings.rotation.z+=.00012;space.projection?.update(now);
+    rings.rotation.y+=.00042;rings.rotation.z+=.00012;
     space.parts.forEach(part=>{const cloud=part.userData.__thursdayParticlePoints;if(cloud?.material)cloud.material.opacity=.76+.14*Math.sin(now*.0024);});
     updateHologramNetwork(now);renderer.render(scene,camera);
    };
    space.render=render;render();spaceReady=true;setCreateStatus("HOLOGRAM DISPLAY READY · ALL MODELS SHARE ONE 3D SPACE");
    await loadProjects();
+   if(!space.parts.length){
+    const demo=makePart("v8-engine");
+    if(demo){demo.scale.setScalar(.92);setParticleHologramMode(true);setCreateStatus("V8 HOLOGRAM READY · ENABLE HAND PROJECTION TO CONTROL IT");}
+   }
   })().catch(e=>{spaceLoadPromise=null;throw e;});
   return spaceLoadPromise;
 }
@@ -1845,7 +1785,7 @@ function setParticleHologramPart(root,enabled){
   root.traverse(node=>{
    if(!node.isMesh||node.userData.__thursdayParticleOriginal!==undefined)return;
    const original=node.material;node.userData.__thursdayParticleOriginal=original;
-   const soften=source=>{const copy=source.clone();copy.transparent=true;copy.opacity=Math.min(Number.isFinite(copy.opacity)?copy.opacity:1,.17);copy.depthWrite=false;if(copy.emissive)copy.emissive.set(0x073346);if("emissiveIntensity" in copy)copy.emissiveIntensity=.22;return copy;};
+   const soften=source=>{const copy=source.clone();copy.wireframe=true;copy.transparent=true;copy.opacity=Math.min(Number.isFinite(copy.opacity)?copy.opacity:1,.28);copy.depthWrite=false;if(copy.color)copy.color.set(0xc8f7ff);if(copy.emissive)copy.emissive.set(0x1c8ead);if("emissiveIntensity" in copy)copy.emissiveIntensity=.72;return copy;};
    node.material=Array.isArray(original)?original.map(soften):soften(original);
   });
   cloud.visible=!root.userData.__thursdayExploded;
@@ -1859,8 +1799,8 @@ function setParticleHologramMode(enabled){
  particleHologramEnabled=Boolean(enabled);particleBudgetRemaining=26000;
  if(space?.parts)space.parts.forEach(part=>{if(part.userData.kind!=="wire")setParticleHologramPart(part,particleHologramEnabled);});
  const button=$("thursdayParticleHologram");
- if(button){button.textContent="PARTICLE HOLOGRAM: "+(particleHologramEnabled?"ON":"OFF");button.setAttribute("aria-pressed",String(particleHologramEnabled));button.classList.toggle("active",particleHologramEnabled);}
- setCreateStatus(particleHologramEnabled?"PARTICLE HOLOGRAM ACTIVE · GPU-FRIENDLY SURFACE POINTS":"STANDARD MATERIAL VIEW RESTORED");
+ if(button){button.textContent="HOLOGRAM MODE: "+(particleHologramEnabled?"ON":"OFF");button.setAttribute("aria-pressed",String(particleHologramEnabled));button.classList.toggle("active",particleHologramEnabled);}
+ setCreateStatus(particleHologramEnabled?"LIVE HOLOGRAM ACTIVE · POINT CLOUD + WIREFRAME":"STANDARD 3D MATERIAL VIEW RESTORED");
  return particleHologramEnabled;
 }
 function describeInspectedPart(part,node){
@@ -1962,7 +1902,7 @@ function setHologramMode(enabled){
  space?.parts?.forEach(part=>setPartHologram(part,creatorHologramEnabled));
  return creatorHologramEnabled;
 }
-function setHologramStatus(status,detail){space?.projection?.setStatus(status,detail);}
+function setHologramStatus(status,detail){if(activeTab==="creator"&&status)setCreateStatus(String(status).toUpperCase()+(detail?" · "+String(detail).toUpperCase():""));}
 function getSceneInventory(){
  return (space?.parts||[]).map(part=>({
   id:part.userData.id||"",type:part.userData.kind||"unknown",
