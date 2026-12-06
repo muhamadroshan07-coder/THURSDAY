@@ -57,6 +57,11 @@ assert.match(handsSource, /makePart\("v8-engine"\)/, "A fresh Creator scene shou
 
 
 assert.match(handsSource, /setParticleHologramMode\(true\)/, "The default V8 starter model should begin in particle hologram mode");
+assert.match(handsSource, /v8-engine\.part"\+part\+"\.b64/, "The default V8 model should load from the bundled project assets");
+assert.match(handsSource, /loadGlbBytes\(bytes\.buffer,"DETAILED V8 ENGINE ASSEMBLY"/, "Creator should parse the detailed assembled GLB model before projection");
+assert.match(handsSource, /DENSE V8 HOLOGRAM POINT CLOUD/, "The hologram should render a dense point-cloud surface");
+assert.match(handsSource, /new T\.ShaderMaterial/, "Hologram points should have a custom luminous shader");
+assert.match(handsSource, /particleBudgetRemaining=65000/, "The detailed hologram should have a higher point budget than the placeholder");
 assert.ok(!handsSource.includes("new THREE.GridHelper(14,42"), "The display must not render a tabletop grid");
 assert.ok(!handsSource.includes("new THREE.BoxGeometry(6.6,.18,3.8)"), "The display must not create a tabletop platform");
 assert.ok(!handsSource.includes("new T.CylinderGeometry(.75,.9,.06,48)"), "Imported models must not receive pedestals");
@@ -168,6 +173,9 @@ let browser;
  await page.evaluate(()=>window.THURSDAY_HANDS.showTab("creator"));
  await page.waitForSelector('[data-hand-pane="creator"]:not([hidden])',{timeout:15000});
  await page.waitForFunction(()=>window.THURSDAY_HANDS&&document.querySelector("#thursdayCreateStatus"));
+ await page.waitForFunction(()=>document.querySelector("#thursdayCreateStatus")?.textContent.includes("DETAILED V8 HOLOGRAM READY"),{timeout:60000});
+ const defaultEngine=await page.evaluate(()=>window.THURSDAY_HANDS.getSceneInventory().find(part=>part.type==="imported-glb"));
+ assert.ok(defaultEngine&&defaultEngine.name==="DETAILED V8 ENGINE ASSEMBLY","Fresh Creator sessions must load the detailed assembled GLB, not the procedural fallback");
  await page.waitForSelector("#thursdayMechanicalLab",{state:"attached",timeout:15000});
  const creatorFullscreen=await page.evaluate(()=>{const p=document.querySelector("#thursdayHandPanel"),r=p.getBoundingClientRect(),pane=document.querySelector('[data-hand-pane="creator"]'),pr=pane.getBoundingClientRect(),stage=document.querySelector(".thursday-create-stage").getBoundingClientRect(),lab=document.querySelector("#thursdayMechanicalLab").getBoundingClientRect();return {panel:{left:r.left,top:r.top,width:r.width,height:r.height,position:getComputedStyle(p).position},pane:{width:pr.width,height:pr.height,display:getComputedStyle(pane).display},stage:{width:stage.width,height:stage.height},lab:{width:lab.width,height:lab.height},panelClass:p.classList.contains("thursday-fullscreen-workspace"),categoryTabs:document.querySelectorAll("[data-mech-category]").length};});
  console.log("THURSDAY Creator full-screen diagnostics "+JSON.stringify(creatorFullscreen));

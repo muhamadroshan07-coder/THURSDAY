@@ -21,7 +21,7 @@ let voiceActive=false,voiceStarting=false,cameraStream=null,cameraVideo=null,lan
 let activeTab="assistant",handPinching=false,handGesture=null,smoothedHand=null;
 let wireMode=false,wireStartPart=null,selectedStudyContext=null,studyRows=[],studyProfile={classLevel:"Class 9",board:"CBSE",transitionMonth:"January 2027",dailyTargetMinutes:60};
 let space=null,spaceReady=false,spaceParts=[],spaceSelected=null,spacePointer=null,spaceDrag=false,spaceLoadPromise=null,twoHandGesture=null,spaceOrbit=null;
-let lastSpaceHit=null,inspectionPanel=null,inspectionPreview=null,particleHologramEnabled=false,particleBudgetRemaining=26000;
+let lastSpaceHit=null,inspectionPanel=null,inspectionPreview=null,particleHologramEnabled=false,particleBudgetRemaining=65000;
 const assemblyGesture={sinceFists:0,armed:false,openSince:0,lastSeen:0,consumeUntil:0};
 let strokes=[],currentStroke=null,stickyNotes=[],activeStickyNoteKey=null;
 const PROJECT_PREFIX="create-space:";
@@ -1113,15 +1113,34 @@ async function initSpace(){
     if(!space)return;if(activeTab!=="creator"||panel?.hidden){space.raf=0;return;}
     space.raf=requestAnimationFrame(render);if(now-lastRenderAt<33)return;lastRenderAt=now;
     space.holoField.rotation.y+=.00018;space.holoField.rotation.x=Math.sin(now*.00012)*.025;
-    space.parts.forEach(part=>{const cloud=part.userData.__thursdayParticlePoints;if(cloud?.material)cloud.material.opacity=.76+.14*Math.sin(now*.0024);});
+    space.parts.forEach(part=>{const cloud=part.userData.__thursdayParticlePoints,glow=part.userData.__thursdayParticleGlow;if(cloud?.material?.uniforms?.uTime)cloud.material.uniforms.uTime.value=now*.001;if(glow?.material)glow.material.opacity=.16+.045*Math.sin(now*.0021);});
     updateHologramNetwork(now);renderer.render(scene,camera);
    };
    space.render=render;render();spaceReady=true;setCreateStatus("HOLOGRAM DISPLAY READY · ALL MODELS SHARE ONE 3D SPACE");
    await loadProjects();
    const projectList=$("thursdayProjectList");if(projectList)projectList.hidden=true;
    if(!space.parts.length){
-    const demo=makePart("v8-engine");
-    if(demo){demo.scale.setScalar(.92);setParticleHologramMode(true);setCreateStatus("V8 HOLOGRAM READY · ENABLE HAND PROJECTION TO CONTROL IT");}
+    try{
+     const handScript=[...document.scripts].find(script=>script.src.includes("hand-controls.js"));
+     const assetBase=new URL("assets/",handScript?.src||new URL("static/hand-controls.js",location.href).href);
+     setCreateStatus("LOADING DETAILED V8 ENGINE ASSEMBLY…");
+     const encodedParts=await Promise.all([1,2,3,4].map(async part=>{
+      const response=await fetch(new URL("v8-engine.part"+part+".b64",assetBase),{cache:"force-cache"});
+      if(!response.ok)throw new Error("V8 model asset part "+part+" returned HTTP "+response.status);
+      return response.text();
+     }));
+     const binary=atob(encodedParts.join(""));
+     const bytes=new Uint8Array(binary.length);
+     for(let offset=0;offset<binary.length;offset++)bytes[offset]=binary.charCodeAt(offset);
+     const engine=await loadGlbBytes(bytes.buffer,"DETAILED V8 ENGINE ASSEMBLY","https://github.com/Berkay2002/ignition-lab","https://github.com/Berkay2002/ignition-lab/releases/latest/download/v8-engine.glb");
+     engine.children.filter(child=>child.isSprite).forEach(sprite=>{engine.remove(sprite);sprite.material?.map?.dispose?.();sprite.material?.dispose?.();});
+     engine.scale.setScalar(.92);engine.userData.label="DETAILED V8 ENGINE ASSEMBLY";
+     setParticleHologramMode(true);
+     setCreateStatus("DETAILED V8 HOLOGRAM READY · ENABLE HAND PROJECTION TO CONTROL IT");
+    }catch(error){
+     const fallback=makePart("v8-engine");if(fallback){fallback.scale.setScalar(.92);setParticleHologramMode(true);}
+     setCreateStatus("DETAILED V8 ASSET UNAVAILABLE · "+(error.message||"CHECK MODEL FILES")+" · USING BASIC FALLBACK");
+    }
    }
   })().catch(e=>{spaceLoadPromise=null;throw e;});
   return spaceLoadPromise;
@@ -1764,42 +1783,59 @@ function setParticleHologramPart(root,enabled){
  if(!root?.traverse||!space?.THREE)return;const T=space.THREE;
  if(enabled){
   if(root.userData.__thursdayParticlePoints)return;
-  root.updateMatrixWorld(true);const inverseRoot=root.matrixWorld.clone().invert(),points=[];
+  root.updateMatrixWorld(true);const inverseRoot=root.matrixWorld.clone().invert(),records=[];let totalVertices=0;
   root.traverse(mesh=>{
-   if(!mesh.isMesh||!mesh.geometry?.attributes?.position||points.length/3>=particleBudgetRemaining)return;
-   const position=mesh.geometry.attributes.position,index=mesh.geometry.index,count=index?index.count:position.count,relative=inverseRoot.clone().multiply(mesh.matrixWorld);
-   const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),cross=new T.Vector3(),edge=new T.Vector3();
-   for(let i=0;i+2<count&&points.length/3<particleBudgetRemaining;i+=3){
-    const ia=index?index.getX(i):i,ib=index?index.getX(i+1):i+1,ic=index?index.getX(i+2):i+2;
-    a.fromBufferAttribute(position,ia).applyMatrix4(relative);b.fromBufferAttribute(position,ib).applyMatrix4(relative);c.fromBufferAttribute(position,ic).applyMatrix4(relative);
-    edge.subVectors(c,a);const area=cross.subVectors(b,a).cross(edge).length()*.5,samples=Math.min(28,Math.max(1,Math.round(area*85)));
-    for(let n=0;n<samples&&points.length/3<particleBudgetRemaining;n++){const u=Math.sqrt(Math.random()),v=Math.random(),wa=1-u,wb=u*(1-v),wc=u*v;points.push(a.x*wa+b.x*wb+c.x*wc,a.y*wa+b.y*wb+c.y*wc,a.z*wa+b.z*wb+c.z*wc);}
-   }
+   if(!mesh.isMesh||!mesh.geometry?.attributes?.position)return;
+   const position=mesh.geometry.attributes.position,count=position.count;if(!count)return;
+   records.push({position,count,relative:inverseRoot.clone().multiply(mesh.matrixWorld)});totalVertices+=count;
   });
-  if(points.length<9)return;
-  const geometry=new T.BufferGeometry();geometry.setAttribute("position",new T.Float32BufferAttribute(points,3));
-  const material=new T.PointsMaterial({color:0x8ceeff,size:.026,sizeAttenuation:true,transparent:true,opacity:.9,depthWrite:false,blending:T.AdditiveBlending});
-  const cloud=new T.Points(geometry,material);cloud.name="THURSDAY PARTICLE HOLOGRAM";cloud.frustumCulled=false;cloud.renderOrder=8;root.add(cloud);
-  root.userData.__thursdayParticlePoints=cloud;particleBudgetRemaining=Math.max(0,particleBudgetRemaining-points.length/3);
+  if(!records.length||!totalVertices)return;
+  const pointBudget=Math.min(particleBudgetRemaining,65000),points=new Float32Array(pointBudget*3);
+  let remainingBudget=pointBudget,remainingVertices=totalVertices,cursor=0;const vertex=new T.Vector3();
+  records.forEach((record,recordIndex)=>{
+   if(remainingBudget<=0)return;
+   const allocation=recordIndex===records.length-1?remainingBudget:Math.min(remainingBudget,Math.max(1,Math.round(remainingBudget*record.count/remainingVertices)));
+   const stride=record.count/allocation;
+   for(let i=0;i<allocation&&cursor<pointBudget;i++){
+    const vertexIndex=Math.min(record.count-1,Math.floor((i+Math.random())*stride));
+    vertex.fromBufferAttribute(record.position,vertexIndex).applyMatrix4(record.relative);
+    const offset=cursor*3;points[offset]=vertex.x;points[offset+1]=vertex.y;points[offset+2]=vertex.z;cursor++;
+   }
+   remainingBudget-=allocation;remainingVertices-=record.count;
+  });
+  if(cursor<3)return;
+  const geometry=new T.BufferGeometry();geometry.setAttribute("position",new T.Float32BufferAttribute(points.slice(0,cursor*3),3));
+  const seeds=new Float32Array(cursor);for(let i=0;i<seeds.length;i++)seeds[i]=Math.random();geometry.setAttribute("aSeed",new T.BufferAttribute(seeds,1));
+  const glowMaterial=new T.PointsMaterial({color:0x27bfff,size:.052,sizeAttenuation:true,transparent:true,opacity:.2,depthWrite:false,blending:T.AdditiveBlending});
+  const glow=new T.Points(geometry,glowMaterial);glow.name="THURSDAY HOLOGRAM DIFFUSION GLOW";glow.frustumCulled=false;glow.renderOrder=7;root.add(glow);
+  const material=new T.ShaderMaterial({
+   transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{uTime:{value:0}},
+   vertexShader:"attribute float aSeed; uniform float uTime; varying float vAlpha; void main(){vec4 mvPosition=modelViewMatrix*vec4(position,1.0);float pulse=0.82+0.18*sin(uTime*1.7+aSeed*36.0);gl_PointSize=clamp((1.7+aSeed*1.2)*pulse*(9.0/max(1.0,-mvPosition.z)),1.0,5.2);gl_Position=projectionMatrix*mvPosition;vAlpha=0.72+0.28*aSeed;}",
+   fragmentShader:"varying float vAlpha; void main(){vec2 p=gl_PointCoord-vec2(0.5);float d=length(p);float core=exp(-d*d*58.0);float halo=exp(-d*d*12.0);float alpha=(core*0.96+halo*0.2)*vAlpha;if(alpha<0.025)discard;vec3 cyan=mix(vec3(0.23,0.78,1.0),vec3(0.94,1.0,1.0),core);gl_FragColor=vec4(cyan,alpha);}"
+  });
+  const cloud=new T.Points(geometry,material);cloud.name="THURSDAY DENSE V8 HOLOGRAM POINT CLOUD";cloud.frustumCulled=false;cloud.renderOrder=8;root.add(cloud);
+  root.userData.__thursdayParticlePoints=cloud;root.userData.__thursdayParticleGlow=glow;particleBudgetRemaining=Math.max(0,particleBudgetRemaining-cursor);
   root.traverse(node=>{
    if(!node.isMesh||node.userData.__thursdayParticleOriginal!==undefined)return;
-   const original=node.material;node.userData.__thursdayParticleOriginal=original;
-   const soften=source=>{const copy=source.clone();copy.wireframe=true;copy.transparent=true;copy.opacity=Math.min(Number.isFinite(copy.opacity)?copy.opacity:1,.28);copy.depthWrite=false;if(copy.color)copy.color.set(0xc8f7ff);if(copy.emissive)copy.emissive.set(0x1c8ead);if("emissiveIntensity" in copy)copy.emissiveIntensity=.72;return copy;};
-   node.material=Array.isArray(original)?original.map(soften):soften(original);
+   node.userData.__thursdayParticleOriginal=node.material;
+   node.userData.__thursdayParticleVisible=node.visible;
+   // Render the surface only through the unified point cloud. Drawing every
+   // imported CAD sub-mesh as well can create hundreds of redundant draw calls.
+   node.visible=false;
   });
-  cloud.visible=!root.userData.__thursdayExploded;
+  cloud.visible=!root.userData.__thursdayExploded;glow.visible=cloud.visible;
  }else{
-  const cloud=root.userData.__thursdayParticlePoints;
-  if(cloud){root.remove(cloud);cloud.geometry?.dispose();cloud.material?.dispose();delete root.userData.__thursdayParticlePoints;}
-  root.traverse(node=>{if(!node.isMesh||node.userData.__thursdayParticleOriginal===undefined)return;const active=node.material;if(Array.isArray(active))active.forEach(material=>material?.dispose?.());else active?.dispose?.();node.material=node.userData.__thursdayParticleOriginal;delete node.userData.__thursdayParticleOriginal;});
+  const cloud=root.userData.__thursdayParticlePoints,glow=root.userData.__thursdayParticleGlow;
+  if(cloud||glow){root.remove(cloud,glow);(cloud?.geometry||glow?.geometry)?.dispose?.();cloud?.material?.dispose?.();glow?.material?.dispose?.();delete root.userData.__thursdayParticlePoints;delete root.userData.__thursdayParticleGlow;}
+  root.traverse(node=>{if(!node.isMesh||node.userData.__thursdayParticleOriginal===undefined)return;node.material=node.userData.__thursdayParticleOriginal;node.visible=node.userData.__thursdayParticleVisible!==false;delete node.userData.__thursdayParticleOriginal;delete node.userData.__thursdayParticleVisible;});
  }
 }
 function setParticleHologramMode(enabled){
- particleHologramEnabled=Boolean(enabled);particleBudgetRemaining=26000;
+ particleHologramEnabled=Boolean(enabled);particleBudgetRemaining=65000;
  if(space?.parts)space.parts.forEach(part=>{if(part.userData.kind!=="wire")setParticleHologramPart(part,particleHologramEnabled);});
  const button=$("thursdayParticleHologram");
  if(button){button.textContent="HOLOGRAM MODE: "+(particleHologramEnabled?"ON":"OFF");button.setAttribute("aria-pressed",String(particleHologramEnabled));button.classList.toggle("active",particleHologramEnabled);}
- setCreateStatus(particleHologramEnabled?"LIVE HOLOGRAM ACTIVE · POINT CLOUD + WIREFRAME":"STANDARD 3D MATERIAL VIEW RESTORED");
+ setCreateStatus(particleHologramEnabled?"LIVE HOLOGRAM ACTIVE · DENSE POINT CLOUD + VOLUMETRIC GLOW":"STANDARD 3D MATERIAL VIEW RESTORED");
  return particleHologramEnabled;
 }
 function describeInspectedPart(part,node){

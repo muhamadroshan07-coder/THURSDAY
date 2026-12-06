@@ -61,9 +61,11 @@ jobs:
         run: python -m json.tool browser-extension/manifest.json > /dev/null
       - name: Build isolated website preview
         run: |
-          mkdir -p _site/static
+          mkdir -p _site/static _site/static/assets
           cp backend/static/index.html _site/index.html
           find backend/static -maxdepth 1 -type f ! -name 'index.html' -exec cp {} _site/static/ \;
+          cp backend/static/assets/v8-engine.part*.b64 _site/static/assets/
+          for part in 1 2 3 4; do test -s "_site/static/assets/v8-engine.part${part}.b64"; done
           printf '%s\n' 'window.THURSDAY_CONFIG = {supabaseUrl:"https://uvggaaxpqispqfcwukmr.supabase.co",supabasePublishableKey:"test-publishable-key"};' > _site/static/config.js
           test -f _site/static/desktop-shell.css
           test -f _site/static/jarvis-interface.css
