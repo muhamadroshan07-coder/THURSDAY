@@ -351,7 +351,17 @@
     }
   }
 
-  ensurePanel();
+  const mechanicalPanelObserver = new MutationObserver(() => {
+    if (!document.querySelector('[data-hand-pane="creator"]')) return;
+    ensurePanel();
+    if (document.getElementById("thursdayMechanicalLab")) mechanicalPanelObserver.disconnect();
+  });
+  if (document.querySelector('[data-hand-pane="creator"]')) {
+    ensurePanel();
+    if (!document.getElementById("thursdayMechanicalLab")) mechanicalPanelObserver.observe(document.documentElement, { childList: true, subtree: true });
+  } else {
+    mechanicalPanelObserver.observe(document.documentElement, { childList: true, subtree: true });
+  }
   window.THURSDAY_MECHANICAL_LAB = {
     setCategory,
     selectSystem: id => {
