@@ -51,12 +51,12 @@ assert.match(handsSource, /function placePartInHologram/, "Models should float i
 assert.match(handsSource, /function rebuildHologramNetwork/, "All added models should be joined by visual links");
 assert.match(handsSource, /function updateHologramNetwork/, "Hologram links should follow moved models");
 assert.match(handsSource, /AUTOMATIC HOLOGRAM CONNECTION NETWORK/, "Creator should maintain one shared visual connection network");
-assert.match(handsSource, /BLUEPRINT PROJECTION FRAME/, "Creator should use one restrained blueprint projection frame");
-assert.doesNotMatch(handsSource, /FLOATING HOLOGRAM FIELD RINGS|THURSDAY HOLOGRAM DISPLAY VOLUME|new THREE\.BoxGeometry\(10,6\.2,8\)/, "The hologram should not add orbital rings or a 3D cage");
+assert.match(handsSource, /camera-active/, "Creator should fill the stage with the live camera image during projection");
+assert.doesNotMatch(handsSource, /BLUEPRINT PROJECTION FRAME|FLOATING HOLOGRAM FIELD RINGS|THURSDAY HOLOGRAM DISPLAY VOLUME|new THREE\.BoxGeometry\(10,6\.2,8\)/, "The live hologram should not add a portrait frame, orbital rings or a wide 3D cage");
 assert.match(handsSource, /makePart\("v8-engine"\)/, "A fresh Creator scene should include a V8 engine starter model");
-assert.match(handsSource, /makePart\("breadboard"\)/, "A fresh Creator scene should include a breadboard starter model");
-assert.match(handsSource, /makePart\("esp32"\)/, "A fresh Creator scene should include a controller starter model");
-assert.match(handsSource, /let creatorHologramEnabled=true/, "New components should use the clean cyan hologram treatment by default");
+
+
+assert.match(handsSource, /setParticleHologramMode\(true\)/, "The default V8 starter model should begin in particle hologram mode");
 assert.ok(!handsSource.includes("new THREE.GridHelper(14,42"), "The display must not render a tabletop grid");
 assert.ok(!handsSource.includes("new THREE.BoxGeometry(6.6,.18,3.8)"), "The display must not create a tabletop platform");
 assert.ok(!handsSource.includes("new T.CylinderGeometry(.75,.9,.06,48)"), "Imported models must not receive pedestals");
@@ -65,7 +65,7 @@ assert.match(handsSource, /SELECTED IN MAIN HOLOGRAM/, "Part details should leav
 assert.doesNotMatch(handsSource, /new T\.WebGLRenderer\(\{canvas,alpha:false,antialias:true\}\)/, "Inspection must not create a second 3D renderer");
 assert.match(handsSource, /function openComponentInspection/, "A quick pinch should open a dedicated component inspection view");
 assert.match(handsSource, /function handIsFist/, "The camera loop should classify a closed-hand gesture");
-assert.match(handsSource, /TWO-HAND PINCH · MOVE \/ SCALE \/ ROTATE MODEL/, "Two-hand pinch mode should translate, scale and rotate the selected model");
+assert.match(handsSource, /TWO-HAND PINCH · MOVE \/ SCALE \/ ROTATE HOLOGRAM/, "Two-hand pinch mode should translate, scale and rotate the selected hologram");
 assert.match(handsSource, /cameraStartGeneration/, "Stopping or hiding the page should invalidate any pending camera startup");
 assert.match(handsSource, /document\.addEventListener\("visibilitychange"/, "The camera should stop when the browser tab becomes hidden");
 assert.match(handsSource, /preview\.model\?\.traverse/, "Closing an inspection preview should release its cloned mesh materials");
