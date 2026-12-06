@@ -1118,6 +1118,7 @@ async function initSpace(){
    };
    space.render=render;render();spaceReady=true;setCreateStatus("HOLOGRAM DISPLAY READY · ALL MODELS SHARE ONE 3D SPACE");
    await loadProjects();
+   const projectList=$("thursdayProjectList");if(projectList)projectList.hidden=true;
    if(!space.parts.length){
     const demo=makePart("v8-engine");
     if(demo){demo.scale.setScalar(.92);setParticleHologramMode(true);setCreateStatus("V8 HOLOGRAM READY · ENABLE HAND PROJECTION TO CONTROL IT");}
