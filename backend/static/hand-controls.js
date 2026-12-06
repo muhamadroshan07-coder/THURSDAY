@@ -1081,22 +1081,20 @@ async function initSpace(){
    const key=new THREE.PointLight(0x2cecff,19,28);key.position.set(2,4.5,4);scene.add(key);
    const fill=new THREE.PointLight(0x3e7cff,12,24);fill.position.set(-4,2.5,-3);scene.add(fill);
    const rimLight=new THREE.PointLight(0x5feeff,8,18);rimLight.position.set(0,1,-5);scene.add(rimLight);
-   const hologramVolume=new THREE.Group();hologramVolume.name="THURSDAY HOLOGRAM DISPLAY VOLUME";scene.add(hologramVolume);
-   const cageGeometry=new THREE.EdgesGeometry(new THREE.BoxGeometry(10,6.2,8));
-   const cageMaterial=new THREE.LineBasicMaterial({color:0x40dff8,transparent:true,opacity:.035,depthWrite:false});
-   const cage=new THREE.LineSegments(cageGeometry,cageMaterial);cage.position.set(0,1.35,0);hologramVolume.add(cage);
-   const rings=new THREE.Group();rings.name="FLOATING HOLOGRAM FIELD RINGS";rings.position.set(0,1.35,0);scene.add(rings);
-   for(let i=0;i<3;i++){
-    const geometry=new THREE.TorusGeometry(3.05+i*.34,.009,4,180);
-    const material=new THREE.MeshBasicMaterial({color:i===1?0x9a8dff:0x35e8ff,transparent:true,opacity:.055-i*.008,depthWrite:false});
-    const ring=new THREE.Mesh(geometry,material);ring.rotation.set(i*.22,(Math.PI/3)*i,i*.38);rings.add(ring);
+   const fieldGeometry=new THREE.BufferGeometry(),fieldPositions=[];
+   for(let i=0;i<260;i++){
+    const angle=Math.random()*Math.PI*2,radius=1.6+Math.random()*2.15;
+    fieldPositions.push(Math.cos(angle)*radius,.18+Math.random()*3.05,(Math.random()-.5)*2.4);
    }
+   fieldGeometry.setAttribute("position",new THREE.Float32BufferAttribute(fieldPositions,3));
+   const fieldMaterial=new THREE.PointsMaterial({color:0x86eaff,size:.021,sizeAttenuation:true,transparent:true,opacity:.3,depthWrite:false,blending:THREE.AdditiveBlending});
+   const holoField=new THREE.Points(fieldGeometry,fieldMaterial);holoField.name="THURSDAY FLOATING HOLOGRAM MOTES";scene.add(holoField);
    const starGeo=new THREE.BufferGeometry(),starPos=[];
    for(let i=0;i<520;i++)starPos.push((Math.random()-.5)*28,Math.random()*11-3,(Math.random()-.5)*24);
    starGeo.setAttribute("position",new THREE.Float32BufferAttribute(starPos,3));
    scene.add(new THREE.Points(starGeo,new THREE.PointsMaterial({color:0x9aeaff,size:.016,transparent:true,opacity:.54,depthWrite:false})));
    const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),-.3),intersection=new THREE.Vector3(),target=new THREE.Vector3(0,1.35,0);
-   space={THREE,renderer,scene,camera,raycaster,pointer,plane,intersection,target,parts:[],selected:null,raf:0,rings,hologramVolume,holoNetwork:null};
+   space={THREE,renderer,scene,camera,raycaster,pointer,plane,intersection,target,parts:[],selected:null,raf:0,holoField,holoNetwork:null};
    function resize(){const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;renderer.setSize(r.width,r.height,false);camera.aspect=r.width/r.height;camera.updateProjectionMatrix();}
    const ro=new ResizeObserver(resize);ro.observe(canvas);resize();
    canvas.addEventListener("pointerdown",e=>{
@@ -1114,7 +1112,7 @@ async function initSpace(){
    const render=(now=0)=>{
     if(!space)return;if(activeTab!=="creator"||panel?.hidden){space.raf=0;return;}
     space.raf=requestAnimationFrame(render);if(now-lastRenderAt<33)return;lastRenderAt=now;
-    rings.rotation.y+=.00042;rings.rotation.z+=.00012;
+    space.holoField.rotation.y+=.00018;space.holoField.rotation.x=Math.sin(now*.00012)*.025;
     space.parts.forEach(part=>{const cloud=part.userData.__thursdayParticlePoints;if(cloud?.material)cloud.material.opacity=.76+.14*Math.sin(now*.0024);});
     updateHologramNetwork(now);renderer.render(scene,camera);
    };
