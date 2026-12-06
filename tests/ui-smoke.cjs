@@ -61,7 +61,7 @@ assert.match(handsSource, /v8-engine\.part"\+part\+"\.b64/, "The default V8 mode
 assert.match(handsSource, /loadGlbBytes\(bytes\.buffer,"DETAILED V8 ENGINE ASSEMBLY"/, "Creator should parse the detailed assembled GLB model before projection");
 assert.match(handsSource, /DENSE V8 HOLOGRAM POINT CLOUD/, "The hologram should render a dense point-cloud surface");
 assert.match(handsSource, /new T\.ShaderMaterial/, "Hologram points should have a custom luminous shader");
-assert.match(handsSource, /particleBudgetRemaining=85000/, "The detailed hologram should have a higher point budget than the placeholder");
+assert.match(handsSource, /particleBudgetRemaining=65000/, "The detailed hologram should have a higher point budget than the placeholder");
 assert.ok(!handsSource.includes("new THREE.GridHelper(14,42"), "The display must not render a tabletop grid");
 assert.ok(!handsSource.includes("new THREE.BoxGeometry(6.6,.18,3.8)"), "The display must not create a tabletop platform");
 assert.ok(!handsSource.includes("new T.CylinderGeometry(.75,.9,.06,48)"), "Imported models must not receive pedestals");
