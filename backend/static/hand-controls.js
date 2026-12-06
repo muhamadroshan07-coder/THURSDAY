@@ -654,7 +654,7 @@ async function startCamera(){
    landmarker=nextLandmarker;
    cameraStream.getVideoTracks().forEach(track=>track.addEventListener("ended",()=>{if(cameraStream)stopCamera();},{once:true}));
    $("thursdayHandStart").disabled=true;$("thursdayHandStop").disabled=false;
-   setHandStatus("LIVE PROJECTION · SHOW BOTH HANDS","live");handRaf=requestAnimationFrame(detectHands);
+   setHandStatus("LIVE PROJECTION · SHOW BOTH HANDS","live");setCreateStatus("LIVE HOLOGRAM · ONE HAND ROTATES · TWO HANDS MOVE / SCALE");handRaf=requestAnimationFrame(detectHands);
   }catch(e){
    if(startGeneration!==cameraStartGeneration)return;
    const message=e?.name==="NotAllowedError"||e?.name==="SecurityError"?"CAMERA BLOCKED · CLICK THE LOCK ICON IN CHROME AND ALLOW CAMERA.":
