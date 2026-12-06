@@ -39,6 +39,7 @@ function updateVoiceTranscript(text, label = "LISTENING") {
   panel.hidden = false;panel.dataset.state = String(label || "LISTENING").toLowerCase();
   const state=String(label||"").toUpperCase();
   const orbStatus=/LISTEN|HEARING/.test(state)?"LISTENING":/SPEAK|TALK/.test(state)?"SPEAKING":/READ/.test(state)?"READING":/THINK|SEND|PROCESS/.test(state)?"THINKING":/START|CONNECT|REQUEST|MICROPHONE/.test(state)?"CONNECTING":"READY";
+  window.THURSDAY_HANDS?.setHologramStatus?.(orbStatus,"VOICE CHANNEL / "+orbStatus);
   try{window.postMessage({source:"THURSDAY_PAGE",type:"VOICE_STATUS",status:orbStatus},location.origin);}catch(_){}
 }
 const REPLY_STYLE_KEY="thursday.reply-style.v1";
@@ -769,7 +770,8 @@ let voiceAccent=(()=>{
   }catch(_){return "en-GB";}
 })();
 function effectiveVoiceLocale(style){
-  if(style==="tamil"||style==="tanglish")return "ta-IN";
+  if(style==="tamil")return "ta-IN";
+  if(style==="tanglish")return "en-IN";
   return voiceAccent==="auto"?"en-GB":voiceAccent;
 }
 function voiceQualityScore(voice,style){
@@ -806,7 +808,7 @@ function refreshVoiceOptions(){
   });
   select.value=[...select.options].some(o=>o.value===current)?current:"auto";
   const accent=$("voiceAccentSelect");
-  if(accent){accent.value=style==="tamil"||style==="tanglish"?"ta-IN":voiceAccent;accent.disabled=style==="tamil"||style==="tanglish";accent.title=accent.disabled?"Tamil voice is selected automatically for Tamil and Tanglish.":"British English is the default THURSDAY butler voice. Select another accent only when needed.";}
+  if(accent){accent.value=style==="tamil"?"ta-IN":style==="tanglish"?"en-IN":voiceAccent;accent.disabled=style==="tamil"||style==="tanglish";accent.title=style==="tamil"?"Tamil speech is selected automatically.":style==="tanglish"?"Tanglish uses an Indian-English voice because its words are written in Latin letters.":"British English is the default THURSDAY voice. Select another accent when needed.";}
 }
 function chooseFriendlyVoice(voices,style){
   const select=$("voiceSelect");
@@ -1337,12 +1339,33 @@ async function getWeatherLocationForRequest(command){
  });
 }
 
+function navigateLocalScreenCommand(command){
+ const raw=String(command||"").trim().replace(/[.!?]+$/,"");
+ const match=raw.match(/^(?:please\s+)?(?:open|show|display|bring up|switch to|go to|navigate to)\s+(?:the\s+)?(.+?)(?:\s+(?:screen|page|tab|workspace))?$/i);
+ if(!match)return null;
+ const key=match[1].toLowerCase().replace(/\s+/g," ").trim();
+ const primary={home:"home",overview:"home",dashboard:"home","main screen":"home",assistant:"conversation",chat:"conversation",conversation:"conversation",systems:"systems",connections:"systems","system connections":"systems","provider settings":"systems"};
+ if(primary[key]){setPrimaryView(primary[key]);return primary[key]==="home"?"Opening the overview screen.":primary[key]==="conversation"?"Opening your assistant conversation.":"Opening system connections and provider status.";}
+ const tabs={
+  creator:"creator","3d creator":"creator","create space":"creator",hologram:"creator","hologram projector":"creator",projector:"creator","3d workspace":"creator",
+  calendar:"calendar","my calendar":"calendar",study:"study","study mode":"study",disk:"disk","disk explorer":"disk","holographic disk":"disk",
+  cyber:"cyber","cyber defence":"cyber","cyber defense":"cyber",history:"history","chat history":"history",
+  whiteboard:"write",handwriting:"write","handwriting canvas":"write",sketch:"write",hands:"hands","hand tracking":"hands"
+ };
+ const tab=tabs[key];if(!tab)return null;
+ window.THURSDAY_HANDS?.showTab?.(tab);
+ const labels={creator:"the hologram Creator workspace",calendar:"your full Calendar",study:"Study Mode",disk:"Holographic Disk",cyber:"Cyber Defence",history:"chat history",write:"the handwriting canvas",hands:"hand-tracking controls"};
+ return "Opening "+(labels[tab]||tab)+".";
+}
+
 async function sendMessage(content){
   if(!content||busy)return;
   const command=content.trim();
   if (voiceSessionActive) updateVoiceTranscript(command,"SENDING");
   const handCommandReply = await window.THURSDAY_HANDS?.handleVoiceCommand?.(command);
   if (handCommandReply) { addMessage("assistant", handCommandReply); if (speakingEnabled) speakText(handCommandReply); return; }
+  const screenReply=navigateLocalScreenCommand(command);
+  if(screenReply){addMessage("assistant",screenReply);if(speakingEnabled)speakText(screenReply);return;}
   const requestedStyle=detectReplyStyleCommand(command);
   if(requestedStyle){
     const isTaskRequest=/\b(?:read|summari[sz]e|review|explain|describe|open|search|find|show|tell|what|identify|compare|translate|write|create|check)\b/i.test(command);
