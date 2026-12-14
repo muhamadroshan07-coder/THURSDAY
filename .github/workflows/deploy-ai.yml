@@ -89,11 +89,61 @@ jobs:
           test_provider "OpenRouter" "https://openrouter.ai/api/v1/chat/completions" "$OPENROUTER_API_KEY" "openai/gpt-4o-mini"
           test_provider "Requesty" "https://router.requesty.ai/v1/chat/completions" "$REQUESTY_API_KEY" "openai/gpt-4.1-mini"
           test_provider "Vercel AI Gateway" "https://ai-gateway.vercel.sh/v1/chat/completions" "$VERCEL_AI_GATEWAY_API_KEY" "openai/gpt-4o-mini"
+      - name: Verify OpenRouter free router
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$OPENROUTER_API_KEY" || (echo "Missing OPENROUTER_API_KEY repository secret." && exit 1)
+          body="$(mktemp)"
+          trap 'rm -f "$body"' EXIT
+          code="$(curl -sS --max-time 35 -o "$body" -w '%{http_code}' \
+            "https://openrouter.ai/api/v1/chat/completions" \
+            -H "Authorization: Bearer $OPENROUTER_API_KEY" \
+            -H "Content-Type: application/json" \
+            -H "HTTP-Referer: https://muhamadroshan07-coder.github.io/C.A.L.V.I.S/" \
+            -H "X-Title: C.A.L.V.I.S." \
+            -d '{"model":"openrouter/free","messages":[{"role":"user","content":"Reply only with OK."}],"max_tokens":8}')"
+          if [[ "$code" != "200" ]] || ! grep -q '"choices"' "$body"; then
+            echo "OpenRouter free-model route did not pass its live check (HTTP $code)."
+            head -c 400 "$body" | sed -E 's/(sk-[A-Za-z0-9_-]{12,}|[A-Za-z0-9_-]{30,})/[redacted]/g'
+            echo
+            exit 1
+          fi
+          echo "OpenRouter free-model route: PASS."
       - name: Apply database migrations
         run: supabase db push --project-ref "$SUPABASE_PROJECT_REF" --yes
+      - name: Checkout C.A.L.V.I.S. function source
+        uses: actions/checkout@v6
+        with:
+          repository: muhamadroshan07-coder/C.A.L.V.I.S
+          ref: main
+          path: calvis-source
+      - name: Copy C.A.L.V.I.S. Edge Function source
+        run: |
+          test -s calvis-source/supabase/functions/calvis-ai/index.ts
+          mkdir -p supabase/functions/calvis-ai
+          cp calvis-source/supabase/functions/calvis-ai/index.ts supabase/functions/calvis-ai/index.ts
       - name: Deploy JWT-protected AI function
         run: supabase functions deploy thursday-ai --project-ref "$SUPABASE_PROJECT_REF" --use-api --yes
       - name: Deploy authenticated asset search function
         run: supabase functions deploy asset-search --project-ref "$SUPABASE_PROJECT_REF" --use-api --yes
       - name: Deploy authenticated asset proxy function
         run: supabase functions deploy asset-proxy --project-ref "$SUPABASE_PROJECT_REF" --use-api --yes
+      - name: Deploy public C.A.L.V.I.S. AI function
+        run: supabase functions deploy calvis-ai --project-ref "$SUPABASE_PROJECT_REF" --use-api --yes
+      - name: Verify public C.A.L.V.I.S. function health
+        shell: bash
+        run: |
+          set -euo pipefail
+          body="$(mktemp)"
+          trap 'rm -f "$body"' EXIT
+          code="$(curl -sS --max-time 20 -o "$body" -w '%{http_code}' \
+            "https://$SUPABASE_PROJECT_REF.supabase.co/functions/v1/calvis-ai" \
+            -H "Origin: https://muhamadroshan07-coder.github.io")"
+          if [[ "$code" != "200" ]] || ! grep -q '"loginRequired":false' "$body" || ! grep -q '"providerConfigured":true' "$body"; then
+            echo "C.A.L.V.I.S. Edge Function health check failed (HTTP $code)."
+            head -c 500 "$body"
+            echo
+            exit 1
+          fi
+          echo "C.A.L.V.I.S. public Edge Function is deployed and has its provider secret."
