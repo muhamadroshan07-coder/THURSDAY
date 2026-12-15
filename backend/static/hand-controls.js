@@ -407,14 +407,16 @@ async function toggleWebsiteFullscreen(){
 }
 function toggleCreatorFullscreen(){toggleWebsiteFullscreen();}
 function syncWorkspaceNavGrid(){
- const nav=panel?.querySelector(".thursday-hand-tabs");if(!nav)return;
- const columns=window.innerWidth<=480?3:window.innerWidth<=760?4:window.innerWidth<=1100?5:12;
- nav.style.setProperty("display","grid","important");
- nav.style.setProperty("grid-template-columns","repeat("+columns+",minmax(0,1fr))","important");
- nav.style.setProperty("justify-content","center","important");
- nav.style.setProperty("overflow","visible","important");
+ if(document.getElementById("thursdayWorkspaceNavResponsive"))return;
+ const style=document.createElement("style");
+ style.id="thursdayWorkspaceNavResponsive";
+ style.textContent="#thursdayHandPanel.thursday-fullscreen-workspace>.thursday-hand-tabs{display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr))!important;justify-content:center!important;overflow:visible!important}"+
+ "@media(max-width:1100px){#thursdayHandPanel.thursday-fullscreen-workspace>.thursday-hand-tabs{grid-template-columns:repeat(5,minmax(0,1fr))!important}}"+
+ "@media(max-width:760px){#thursdayHandPanel.thursday-fullscreen-workspace>.thursday-hand-tabs{grid-template-columns:repeat(4,minmax(0,1fr))!important}}"+
+ "@media(max-width:480px){#thursdayHandPanel.thursday-fullscreen-workspace>.thursday-hand-tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}}"+
+ "@media(max-width:480px){#thursdayHandPanel.thursday-fullscreen-workspace[data-active-workspace=creator]>.thursday-hand-tabs,#thursdayHandPanel.thursday-fullscreen-workspace[data-active-workspace=disk]>.thursday-hand-tabs{grid-template-rows:none!important;height:auto!important;min-height:0!important;max-height:none!important;padding:8px 10px!important;overflow:visible!important}}";
+ document.head.append(style);
 }
-window.addEventListener("resize",()=>{if(activeTab!=="assistant")syncWorkspaceNavGrid();});
 function showTab(name){const next=["assistant","hands","write","creator","study","calendar","history","disk","cyber","notes","canvas"].includes(name)?name:"assistant";
 if(next==="calendar"){closePanel();window.THURSDAY_CALENDAR?.openFullScreen?.();return;}if(panel?.hidden)openPanel();activeTab=next;if(next!=="creator")closeComponentInspection();panel.classList.toggle("thursday-fullscreen-workspace",next!=="assistant");panel.dataset.activeWorkspace=next;document.body.classList.toggle("thursday-workspace-fullscreen",next!=="assistant");if(next!=="assistant")syncWorkspaceNavGrid();else{const nav=panel.querySelector(".thursday-hand-tabs");["display","grid-template-columns","justify-content","overflow"].forEach(prop=>nav?.style.removeProperty(prop));}panel.querySelectorAll("[data-hand-tab]").forEach(b=>{const yes=b.dataset.handTab===next;b.classList.toggle("active",yes);b.setAttribute("aria-pressed",String(yes));});panel.querySelectorAll("[data-hand-pane]").forEach(p=>p.hidden=p.dataset.handPane!==next);setCreatorFullscreen(next==="creator");if(next==="creator"){placeHandPreview("creator");initSpace().then(()=>{if(space?.render&&!space.raf)space.raf=requestAnimationFrame(space.render);}).catch(e=>setCreateStatus("3D ENGINE UNAVAILABLE · "+(e.message||"TRY AGAIN")));}else if(next==="hands"){placeHandPreview("hands");}else{placeHandPreview("hands");if(cameraStream)stopCamera();}if(next==="write")drawSavedStrokes();if(next==="study")loadStudy();if(next==="history")loadHistory();if(next==="notes")loadStickyNotes();}
 
