@@ -23,6 +23,7 @@ jobs:
           node --check backend/static/script.js
           node --check backend/static/hand-controls.js
           node --check backend/static/canvas-studio.js
+          node --check backend/static/canvas-360-viewer.js
           node --check backend/static/jarvis-interface.js
           node --check backend/static/engineering-studio.js
           node --check backend/static/creator-mechanical-lab.js
