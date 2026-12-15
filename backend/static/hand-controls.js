@@ -529,6 +529,7 @@ async function handleVoiceCommand(value){
  if(/^(?:open|show|bring up)\s+(?:the\s+)?(?:side|hand)\s+panel$/.test(clean)||/^(?:open|show)\s+(?:thursday\s+)?side$/.test(clean)){openPanel();showTab("assistant");return "Opening the THURSDAY side panel.";}
  if(/^(?:close|hide)\s+(?:the\s+)?(?:side|hand)\s+panel$/.test(clean)||/^(?:close|hide)\s+side$/.test(clean)){closePanel();return "Closing the THURSDAY side panel.";}
  if(/^(?:open|show|create)\s+(?:the\s+)?(?:creator|creator\s+tab|create\s+space|3d\s+space|electronics\s+lab|builder)$/.test(clean)||/^(?:open|show|create)\s+(?:the\s+)?creator$/.test(t)){openPanel();showTab("creator");return "Opening Creator. Add an ESP32, microcontroller, sensor or other component to your holographic workbench.";}
+ if(/^(?:open|show|go to)\s+(?:the\s+)?(?:canvas|canvas studio)$/.test(clean)){openPanel();showTab("canvas");return "Opening Canvas Studio. Create a document, code draft, diagram or safe 3D concept.";}
  if(/^(?:close|hide)\s+(?:the\s+)?create\s+space$/.test(clean)){showTab("assistant");return "Create Space is closed. Your side panel is still open.";}
  if(/^(?:open|show)\s+(?:the\s+)?(?:handwriting|whiteboard|sketch)(?:\s+canvas)?$/.test(clean)){openPanel();showTab("write");return "Opening your handwriting canvas.";}
  if(/^(?:open|show)\s+(?:the\s+)?hands?$/.test(clean)||/^(?:start|enable)\s+hand\s+tracking$/.test(clean)){openPanel();showTab("hands");return "Opening hand controls. Press Enable Hand Tracking to allow camera access.";}
