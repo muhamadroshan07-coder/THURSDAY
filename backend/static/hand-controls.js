@@ -1984,7 +1984,7 @@ function arrangeVehicleConcept(){
  if(creatorHologramEnabled)parts.forEach(part=>setPartHologram(part,true));
  return {ok:true,arranged,message:"Placed "+arranged+" selected visual models in a conceptual vehicle layout. This is not a measured physical-fit result."};
 }
-build();installHotkeys();window.THURSDAY_HANDS={handleVoiceCommand,appendAssistantReply,open:openPanel,close:closePanel,showTab,stopCamera,stopVoice,saveProject,syncVoiceUi,showVisualSearchResults,getStudyContext,showEngineeringPlan,toggleComponentDrawer,addEngineeringPlanToWorkbench,addPart,addGeneratedModel,toggleWebsiteFullscreen,getSceneInventory,setHologramMode,setHologramStatus,setParticleHologramMode,toggleExplodedView,openComponentInspection,arrangeVehicleConcept,rebuildHologramNetwork,resetSpaceView};syncVoiceUi();
+build();installHotkeys();window.THURSDAY_HANDS={handleVoiceCommand,appendAssistantReply,open:openPanel,close:closePanel,showTab,stopCamera,stopVoice,saveProject,syncVoiceUi,showVisualSearchResults,getStudyContext,showEngineeringPlan,toggleComponentDrawer,addEngineeringPlanToWorkbench,addPart,addGeneratedModel,toggleWebsiteFullscreen,getSceneInventory,setHologramMode,setHologramStatus,setParticleHologramMode,toggleExplodedView,openComponentInspection,arrangeVehicleConcept,rebuildHologramNetwork,resetSpaceView,importLocalGlb};syncVoiceUi();
 // Try to start the microphone on page entry. Browsers that require a manual gesture keep a fallback button.
 // Voice starts only after the user activates the floating globe or microphone.
 window.addEventListener("thursday:unlocked",()=>loadWriting());
