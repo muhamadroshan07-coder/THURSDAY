@@ -1380,17 +1380,23 @@ async function sendMessage(content){
   if(await handleMediaCommand(content))return;
   if(handleTimeQuery(content))return;
   if(!supabaseClient||!apiOnline){
-    addMessage("assistant","THURSDAY's cloud AI gateway is not connected yet. Check the System connections panel.",true);
+    const message="THURSDAY's cloud AI gateway is not connected yet. Check the System connections panel.";
+    addMessage("assistant",message,true);
+    window.dispatchEvent(new CustomEvent("thursday:assistant-reply",{detail:{reply:message,error:true}}));
     return;
   }
   const provider=$("providerSelect").value;
   if(!providerStatus[provider]?.configured){
-    addMessage("assistant",provider==="ollama"?"Ollama is a local-only model and has not been bridged to this hosted website.":"This provider's private API key is not configured in the THURSDAY Supabase function.",true);
+    const message=provider==="ollama"?"Ollama is a local-only model and has not been bridged to this hosted website.":"This provider's private API key is not configured in the THURSDAY Supabase function.";
+    addMessage("assistant",message,true);
+    window.dispatchEvent(new CustomEvent("thursday:assistant-reply",{detail:{reply:message,error:true}}));
     return;
   }
   const model=($("modelSelect")?.value||"").trim()||providerStatus[provider]?.model||"";
   if(model && !/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,159}$/.test(model)){
-    addMessage("assistant","That model ID contains unsupported characters. Use the model ID shown by your selected provider, Boss.",true);
+    const message="That model ID contains unsupported characters. Use the model ID shown by your selected provider, Boss.";
+    addMessage("assistant",message,true);
+    window.dispatchEvent(new CustomEvent("thursday:assistant-reply",{detail:{reply:message,error:true}}));
     return;
   }
   saveModelPreference();
@@ -1453,6 +1459,7 @@ async function sendMessage(content){
       }
     }
     messages.push({role:"assistant",content:reply});const assistantRow=addMessage("assistant",reply);refreshCount();
+    window.dispatchEvent(new CustomEvent("thursday:assistant-reply",{detail:{reply}}));
     const engineeringPlan=renderEngineeringPlanMarker(reply);if(engineeringPlan.rendered){window.THURSDAY_HANDS?.showEngineeringPlan?.(engineeringPlan.plan);window.THURSDAY_HANDS?.addEngineeringPlanToWorkbench?.(engineeringPlan.plan);}
     if(inspectionAction)renderInspectionAction(assistantRow,inspectionAction);
     if(activeTabInspectionAction)renderActiveTabInspectionAction(assistantRow);
@@ -1468,7 +1475,7 @@ async function sendMessage(content){
     if(data.provider&&providerNames[data.provider]&&data.provider!==provider&&$("micHint"))$("micHint").textContent="RESPONSE ROUTED THROUGH "+providerNames[data.provider];
     if(speakingEnabled)speakText(reply);else setState("idle","READY");
   }catch(error){
-    waiting.remove();messages.pop();addMessage("assistant","I couldn't complete that request: "+error.message,true);refreshCount();setState("idle","READY");updateVoiceTranscript(error.message||"THURSDAY could not complete that request.","ERROR");
+    waiting.remove();messages.pop();const message="I couldn't complete that request: "+error.message;addMessage("assistant",message,true);refreshCount();setState("idle","READY");updateVoiceTranscript(error.message||"THURSDAY could not complete that request.","ERROR");window.dispatchEvent(new CustomEvent("thursday:assistant-reply",{detail:{reply:message,error:true}}));
   }finally{
     busy=false;$("sendButton").disabled=false;
     if(voiceSessionActive&&!window.speechSynthesis?.speaking)window.setTimeout(resumeVoice,400);
