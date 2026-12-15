@@ -432,6 +432,7 @@
   }
 
   tab.addEventListener("click", () => window.THURSDAY_HANDS.showTab("canvas"));
+  document.querySelector('[data-desktop-view="canvas"]')?.addEventListener("click", () => window.THURSDAY_HANDS.showTab("canvas"));
   pane.querySelectorAll("[data-canvas-action]").forEach(button => {
     button.addEventListener("click", () => askAI(button.dataset.canvasAction));
   });
