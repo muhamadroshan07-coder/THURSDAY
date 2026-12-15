@@ -1,7 +1,7 @@
 name: Validate THURSDAY feature branches
 on:
   push:
-    branches: [fix/thursday-voice-vision-components, feature/engineering-copilot, fix/thursday-video-reference-match, feature/advanced-research-cyber-defence-v2]
+    branches: [main, fix/thursday-voice-vision-components, feature/engineering-copilot, fix/thursday-video-reference-match, feature/advanced-research-cyber-defence-v2]
   pull_request:
     branches: [main]
   workflow_dispatch:
