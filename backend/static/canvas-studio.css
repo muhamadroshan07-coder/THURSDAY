@@ -73,3 +73,11 @@ body.thursday-canvas-360-open{overflow:hidden!important}
  .thursday-canvas-360-stage{min-height:220px}
  .thursday-canvas-360-foot{font-size:8px}
 }
+
+
+/* Keep the complete workspace navigation on its responsive grid in every full-screen pane. */
+body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-tabs,
+.thursday-hand-panel.thursday-fullscreen-workspace .thursday-hand-tabs{display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr))!important;justify-content:center!important;align-items:center!important;overflow:visible!important}
+@media(max-width:1100px){body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-tabs,.thursday-hand-panel.thursday-fullscreen-workspace .thursday-hand-tabs{grid-template-columns:repeat(5,minmax(0,1fr))!important}}
+@media(max-width:760px){body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-tabs,.thursday-hand-panel.thursday-fullscreen-workspace .thursday-hand-tabs{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+@media(max-width:480px){body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-tabs,.thursday-hand-panel.thursday-fullscreen-workspace .thursday-hand-tabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
