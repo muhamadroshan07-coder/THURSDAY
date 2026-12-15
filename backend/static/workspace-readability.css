@@ -690,7 +690,7 @@ body.jarvis-hud-active.thursday-workspace-fullscreen .thursday-hand-pane.thursda
 }
 #thursdayHandPanel.thursday-fullscreen-workspace[data-active-workspace="creator"]>.thursday-hand-tabs,
 #thursdayHandPanel.thursday-fullscreen-workspace[data-active-workspace="disk"]>.thursday-hand-tabs{
- grid-column:1!important;grid-row:2!important;display:grid!important;grid-template-columns:repeat(10,minmax(0,1fr))!important;
+ grid-column:1!important;grid-row:2!important;display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr))!important;
  grid-template-rows:44px!important;align-items:center!important;justify-items:stretch!important;
  width:100%!important;max-width:1440px!important;height:60px!important;min-height:60px!important;max-height:60px!important;
  margin:0 auto!important;padding:7px 20px!important;gap:7px!important;overflow:hidden!important
