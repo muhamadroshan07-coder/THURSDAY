@@ -39,3 +39,37 @@
 .thursday-canvas-hidden-input{display:none!important}
 @media(max-width:820px){.thursday-canvas-meta{grid-template-columns:minmax(0,1fr) minmax(120px,.7fr)}.thursday-canvas-meta .thursday-canvas-field:first-child{grid-column:1/-1}.thursday-canvas-workbench{grid-template-columns:1fr}.thursday-canvas-workbench .thursday-canvas-output{min-height:170px;max-height:270px}}
 @media(max-width:520px){.thursday-canvas-meta{grid-template-columns:1fr}.thursday-canvas-meta .thursday-canvas-field:first-child{grid-column:auto}.thursday-canvas-brief-wrap{grid-template-columns:1fr}.thursday-canvas-brief-wrap>button{width:100%}.thursday-canvas-editor{min-height:270px}}
+
+
+/* Integrated 360-degree immersive viewer */
+.thursday-canvas-360-launch{border-color:rgba(112,226,249,.55)!important;background:linear-gradient(120deg,rgba(15,117,148,.55),rgba(36,83,137,.5))!important;color:#ecfbff!important}
+.thursday-canvas-360-modal[hidden]{display:none!important}
+.thursday-canvas-360-modal{position:fixed;inset:12px;z-index:100900;display:flex;flex-direction:column;gap:12px;padding:clamp(12px,2vw,22px);overflow:hidden;border:1px solid rgba(125,219,244,.32);border-radius:18px;background:radial-gradient(ellipse at 50% 0%,rgba(25,108,143,.25),transparent 42%),linear-gradient(145deg,rgba(4,12,24,.985),rgba(2,7,15,.99));color:#eaf8ff;box-shadow:0 28px 100px rgba(0,0,0,.72),inset 0 1px rgba(255,255,255,.08);font-family:"DM Sans",sans-serif}
+.thursday-canvas-360-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex:0 0 auto}
+.thursday-canvas-360-head h2{margin:4px 0 5px;font:600 clamp(22px,3vw,32px)/1.1 "Space Grotesk",sans-serif;letter-spacing:-.035em}
+.thursday-canvas-360-head p{margin:0;color:#9fb9ca;font-size:12px;line-height:1.5}
+#thursdayCanvas360Close{width:40px;height:40px;flex:0 0 40px;border:1px solid rgba(145,209,229,.22);border-radius:10px;background:rgba(12,30,45,.82);color:#dff6ff;font-size:25px;cursor:pointer}
+.thursday-canvas-360-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;flex:0 0 auto}
+.thursday-canvas-360-toolbar button,.thursday-canvas-360-upload{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:36px;padding:8px 12px;border:1px solid rgba(133,192,218,.25);border-radius:8px;background:rgba(17,37,54,.82);color:#d8f4ff;font:600 9px/1.2 "DM Sans",sans-serif;letter-spacing:.055em;cursor:pointer}
+.thursday-canvas-360-toolbar button:hover,.thursday-canvas-360-upload:hover{border-color:rgba(108,220,243,.62);background:rgba(33,76,96,.76)}
+.thursday-canvas-360-toolbar button[aria-pressed="true"]{border-color:rgba(93,231,190,.55);color:#aef8dc}
+.thursday-canvas-360-upload input{display:none}
+.thursday-canvas-360-stage{position:relative;flex:1 1 auto;min-height:240px;overflow:hidden;border:1px solid rgba(111,203,231,.2);border-radius:13px;background:radial-gradient(ellipse at center,rgba(12,43,66,.54),rgba(2,8,17,.98) 75%);box-shadow:inset 0 0 55px rgba(41,143,180,.09)}
+#thursdayCanvas360Canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+.thursday-canvas-360-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:11px;padding:24px;text-align:center;pointer-events:none;background:radial-gradient(circle at center,rgba(29,91,119,.14),transparent 48%)}
+.thursday-canvas-360-empty[hidden]{display:none!important}
+.thursday-canvas-360-empty>span{font-size:9px;letter-spacing:.22em;color:#76d8ef;font-weight:700}
+.thursday-canvas-360-empty>strong{font:600 clamp(21px,3.3vw,34px) "Space Grotesk",sans-serif;letter-spacing:.06em;color:#e0f8ff;text-shadow:0 0 28px rgba(81,216,247,.24)}
+.thursday-canvas-360-empty p{max-width:540px;margin:0;color:#a2bacb;font-size:13px;line-height:1.6}
+.thursday-canvas-360-empty small{color:#7197ac;font-size:10px}
+.thursday-canvas-360-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;flex:0 0 auto;color:#84b5c9;font-size:9px;letter-spacing:.06em}
+.thursday-canvas-360-foot span:last-child{color:#627e91}
+.thursday-canvas-360-foot [data-state="error"]{color:#ffad9f}
+body.thursday-canvas-360-open{overflow:hidden!important}
+@media(max-width:650px){
+ .thursday-canvas-360-modal{inset:5px;padding:10px;gap:9px;border-radius:12px}
+ .thursday-canvas-360-toolbar{gap:6px}
+ .thursday-canvas-360-toolbar button,.thursday-canvas-360-upload{flex:1 1 calc(50% - 6px);min-width:0;padding:8px 5px;font-size:8px}
+ .thursday-canvas-360-stage{min-height:220px}
+ .thursday-canvas-360-foot{font-size:8px}
+}
