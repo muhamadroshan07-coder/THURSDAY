@@ -419,6 +419,7 @@ let browser;
  assert.equal(await page.locator("#thursdayCanvas360Title").innerText(),"360° Viewer","The 360 viewer should open inside Canvas");
  assert.equal(await page.locator("#thursdayCanvas360Photo").getAttribute("accept"),"image/jpeg,image/png,image/webp","360 viewer should accept panoramic image files");
  assert.equal(await page.locator("#thursdayCanvas360Model").getAttribute("accept"),".glb,model/gltf-binary","360 viewer should accept GLB 3D model files");
+ assert.equal(await page.locator("#thursdayCanvas360AddHologram").isDisabled(),true,"Creator handoff should wait until a GLB model is loaded");
  await page.locator("#thursdayCanvas360Close").click();
  await page.waitForSelector("#thursdayCanvas360Modal[hidden]",{timeout:5000});
  await page.locator("#thursdayCanvasTitle").fill("Canvas smoke test");
