@@ -406,8 +406,17 @@ async function toggleWebsiteFullscreen(){
  syncWorkspaceFullscreenButtons();
 }
 function toggleCreatorFullscreen(){toggleWebsiteFullscreen();}
+function syncWorkspaceNavGrid(){
+ const nav=panel?.querySelector(".thursday-hand-tabs");if(!nav)return;
+ const columns=window.innerWidth<=480?3:window.innerWidth<=760?4:window.innerWidth<=1100?5:12;
+ nav.style.setProperty("display","grid","important");
+ nav.style.setProperty("grid-template-columns","repeat("+columns+",minmax(0,1fr))","important");
+ nav.style.setProperty("justify-content","center","important");
+ nav.style.setProperty("overflow","visible","important");
+}
+window.addEventListener("resize",()=>{if(activeTab!=="assistant")syncWorkspaceNavGrid();});
 function showTab(name){const next=["assistant","hands","write","creator","study","calendar","history","disk","cyber","notes","canvas"].includes(name)?name:"assistant";
-if(next==="calendar"){closePanel();window.THURSDAY_CALENDAR?.openFullScreen?.();return;}if(panel?.hidden)openPanel();activeTab=next;if(next!=="creator")closeComponentInspection();panel.classList.toggle("thursday-fullscreen-workspace",next!=="assistant");panel.dataset.activeWorkspace=next;document.body.classList.toggle("thursday-workspace-fullscreen",next!=="assistant");panel.querySelectorAll("[data-hand-tab]").forEach(b=>{const yes=b.dataset.handTab===next;b.classList.toggle("active",yes);b.setAttribute("aria-pressed",String(yes));});panel.querySelectorAll("[data-hand-pane]").forEach(p=>p.hidden=p.dataset.handPane!==next);setCreatorFullscreen(next==="creator");if(next==="creator"){placeHandPreview("creator");initSpace().then(()=>{if(space?.render&&!space.raf)space.raf=requestAnimationFrame(space.render);}).catch(e=>setCreateStatus("3D ENGINE UNAVAILABLE · "+(e.message||"TRY AGAIN")));}else if(next==="hands"){placeHandPreview("hands");}else{placeHandPreview("hands");if(cameraStream)stopCamera();}if(next==="write")drawSavedStrokes();if(next==="study")loadStudy();if(next==="history")loadHistory();if(next==="notes")loadStickyNotes();}
+if(next==="calendar"){closePanel();window.THURSDAY_CALENDAR?.openFullScreen?.();return;}if(panel?.hidden)openPanel();activeTab=next;if(next!=="creator")closeComponentInspection();panel.classList.toggle("thursday-fullscreen-workspace",next!=="assistant");panel.dataset.activeWorkspace=next;document.body.classList.toggle("thursday-workspace-fullscreen",next!=="assistant");if(next!=="assistant")syncWorkspaceNavGrid();else{const nav=panel.querySelector(".thursday-hand-tabs");["display","grid-template-columns","justify-content","overflow"].forEach(prop=>nav?.style.removeProperty(prop));}panel.querySelectorAll("[data-hand-tab]").forEach(b=>{const yes=b.dataset.handTab===next;b.classList.toggle("active",yes);b.setAttribute("aria-pressed",String(yes));});panel.querySelectorAll("[data-hand-pane]").forEach(p=>p.hidden=p.dataset.handPane!==next);setCreatorFullscreen(next==="creator");if(next==="creator"){placeHandPreview("creator");initSpace().then(()=>{if(space?.render&&!space.raf)space.raf=requestAnimationFrame(space.render);}).catch(e=>setCreateStatus("3D ENGINE UNAVAILABLE · "+(e.message||"TRY AGAIN")));}else if(next==="hands"){placeHandPreview("hands");}else{placeHandPreview("hands");if(cameraStream)stopCamera();}if(next==="write")drawSavedStrokes();if(next==="study")loadStudy();if(next==="history")loadHistory();if(next==="notes")loadStickyNotes();}
 
 const thursdayCyberRules=[
  {id:"private-key",severity:"critical",title:"Private key material in source",pattern:/-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/i,why:"Private key material should never be committed to application source.",fix:"Remove the key from the repository, revoke or rotate it, and keep replacement credentials in a protected secret store."},
