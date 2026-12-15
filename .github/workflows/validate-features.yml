@@ -22,6 +22,7 @@ jobs:
           node --check backend/static/auth-gate.js
           node --check backend/static/script.js
           node --check backend/static/hand-controls.js
+          node --check backend/static/canvas-studio.js
           node --check backend/static/jarvis-interface.js
           node --check backend/static/engineering-studio.js
           node --check backend/static/creator-mechanical-lab.js
