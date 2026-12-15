@@ -64,6 +64,10 @@ The workflow securely transfers the provider keys from GitHub Actions into the T
 
 The THURSDAY floating workspace includes a Creator workbench with interactive Three.js components and shapes, Study Mode lesson tracking, a mini calendar view, and a private chat-history panel. Creator projects and study lessons use the per-user `thursday_workspace` table. Chat history uses dedicated `thursday_chat_sessions` and `thursday_chat_messages` tables and is read through the password-verified Edge Function. Apply `supabase/migrations/20261204190000_thursday_chat_history.sql` to the dedicated THURSDAY project before enabling cloud history. The laptop view is an interactive 3D display, not a physical hologram projector.
 
+### Canvas Studio
+
+The floating workspace now includes a unified Canvas for editable documents, code, Mermaid diagrams and project briefs. Canvas can draft content through the existing THURSDAY AI gateway, polish/shorten/expand text, review or fix code, explain selected text, and create a safe educational 3D concept plan for the existing Creator. Drafts autosave locally; manual snapshots support version restore; files can be imported/exported; private cloud documents use the existing per-user `thursday_workspace` table under `canvas-doc:` keys. Cloud sync is user-triggered. Canvas does not execute code automatically: it can transfer code to Data Laboratory for a separate review/run step. AI quality depends on the provider and model configured for the user's THURSDAY session.
+
 ## Cloud calendar
 
 The calendar uses the existing `calendar_events` table directly through Supabase Data API. Each record is owned by the current Supabase user and is protected by row-level security. Local browser storage remains an offline fallback.
