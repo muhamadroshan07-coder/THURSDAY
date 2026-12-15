@@ -28,7 +28,7 @@
     '<div class="thursday-canvas-360-toolbar">' +
       '<label class="thursday-canvas-360-upload">LOAD 360° PHOTO<input id="thursdayCanvas360Photo" type="file" accept="image/jpeg,image/png,image/webp"></label>' +
       '<label class="thursday-canvas-360-upload">LOAD 3D MODEL (.GLB)<input id="thursdayCanvas360Model" type="file" accept=".glb,model/gltf-binary"></label>' +
-      '<button type="button" id="thursdayCanvas360Auto" aria-pressed="false">AUTO ROTATE: OFF</button>' +
+      '<button type="button" id="thursdayCanvas360Auto" aria-pressed="false">AUTO ROTATE: OFF</button><button type="button" id="thursdayCanvas360AddHologram" disabled>ADD MODEL TO HOLOGRAM</button>' +
       '<button type="button" id="thursdayCanvas360Reset">RESET VIEW</button>' +
       '<button type="button" id="thursdayCanvas360Fullscreen">FULL SCREEN</button>' +
       '<button type="button" id="thursdayCanvas360Creator">OPEN HOLOGRAM CREATOR</button>' +
@@ -200,6 +200,7 @@
     scene.add(sphere);
     currentObject = sphere;
     activeMode = "panorama";
+    $("thursdayCanvas360AddHologram").disabled = true;
     resetCamera();
     $("thursdayCanvas360Empty").hidden = true;
     setAutoRotate(false);
@@ -225,6 +226,8 @@
     scene.add(model);
     currentObject = model;
     activeMode = "model";
+    $("thursdayCanvas360AddHologram").disabled = file.size > 24 * 1024 * 1024;
+    $("thursdayCanvas360AddHologram").title = file.size > 24 * 1024 * 1024 ? "Creator import limit is 24 MB" : "Add this GLB directly to the hologram Creator";
     resetCamera();
     $("thursdayCanvas360Empty").hidden = true;
     setAutoRotate(false);
@@ -259,6 +262,22 @@
     event.target.value = "";
   });
   $("thursdayCanvas360Auto").addEventListener("click", () => setAutoRotate(!autoRotate));
+  $("thursdayCanvas360AddHologram").addEventListener("click", async () => {
+    const file = activeFile;
+    if (activeMode !== "model" || !file) { setStatus("LOAD A GLB MODEL FIRST."); return; }
+    if (file.size > 24 * 1024 * 1024) { setStatus("CREATOR IMPORT LIMIT IS 24 MB · THE MODEL CAN STILL BE VIEWED HERE.", true); return; }
+    close();
+    window.THURSDAY_HANDS?.showTab?.("creator");
+    try {
+      if (!window.THURSDAY_HANDS?.importLocalGlb) throw new Error("Creator import is not available in this version.");
+      await window.THURSDAY_HANDS.importLocalGlb(file);
+      setStatus("MODEL ADDED TO THE CREATOR HOLOGRAM · SAVE YOUR PROJECT THERE.");
+    } catch (error) {
+      const message = error.message || "Could not add this model to Creator.";
+      window.THURSDAY_HANDS?.setHologramStatus?.("MODEL IMPORT FAILED", message);
+      setStatus(message, true);
+    }
+  });
   $("thursdayCanvas360Reset").addEventListener("click", resetCamera);
   $("thursdayCanvas360Fullscreen").addEventListener("click", async () => {
     const stage = $("thursdayCanvas360Stage");
