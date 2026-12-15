@@ -1350,11 +1350,11 @@ function navigateLocalScreenCommand(command){
   creator:"creator","3d creator":"creator","create space":"creator",hologram:"creator","hologram projector":"creator",projector:"creator","3d workspace":"creator",
   calendar:"calendar","my calendar":"calendar",study:"study","study mode":"study",disk:"disk","disk explorer":"disk","holographic disk":"disk",
   cyber:"cyber","cyber defence":"cyber","cyber defense":"cyber",history:"history","chat history":"history",
-  whiteboard:"write",handwriting:"write","handwriting canvas":"write",sketch:"write",hands:"hands","hand tracking":"hands"
+  whiteboard:"write",handwriting:"write","handwriting canvas":"write",sketch:"write",canvas:"canvas","canvas studio":"canvas",hands:"hands","hand tracking":"hands"
  };
  const tab=tabs[key];if(!tab)return null;
  window.THURSDAY_HANDS?.showTab?.(tab);
- const labels={creator:"the hologram Creator workspace",calendar:"your full Calendar",study:"Study Mode",disk:"Holographic Disk",cyber:"Cyber Defence",history:"chat history",write:"the handwriting canvas",hands:"hand-tracking controls"};
+ const labels={creator:"the hologram Creator workspace",canvas:"Canvas Studio",calendar:"your full Calendar",study:"Study Mode",disk:"Holographic Disk",cyber:"Cyber Defence",history:"chat history",write:"the handwriting canvas",hands:"hand-tracking controls"};
  return "Opening "+(labels[tab]||tab)+".";
 }
 
