@@ -365,7 +365,7 @@ let browser;
  const centeredNav=await page.evaluate(()=>{const nav=document.querySelector(".thursday-hand-tabs"),rect=nav.getBoundingClientRect(),buttons=[...nav.querySelectorAll("button")],buttonRects=buttons.map(b=>b.getBoundingClientRect());return {left:rect.left,right:rect.right,width:rect.width,center:rect.left+rect.width/2,viewport:innerWidth,display:getComputedStyle(nav).display,columns:getComputedStyle(nav).gridTemplateColumns.split(" ").length,scrollWidth:nav.scrollWidth,clientWidth:nav.clientWidth,buttons:buttonRects.map(r=>({left:r.left,right:r.right,width:r.width,height:r.height}))};});
  assert.ok(Math.abs(centeredNav.center-centeredNav.viewport/2)<3,"Workspace tab bar must be horizontally centred: "+JSON.stringify(centeredNav));
  assert.equal(centeredNav.display,"grid","Workspace tabs should use the responsive navigation grid");
- assert.equal(centeredNav.columns,11,"Wide screens should show all ten tabs in one centred row: "+JSON.stringify(centeredNav));
+ assert.equal(centeredNav.columns,12,"Wide screens should show all workspace entries in one centred row: "+JSON.stringify(centeredNav));
  assert.ok(centeredNav.scrollWidth<=centeredNav.clientWidth+1,"Workspace tabs must not require horizontal scrolling: "+JSON.stringify(centeredNav));
  assert.ok(centeredNav.buttons.length===11&&centeredNav.buttons.every(b=>b.left>=centeredNav.left-1&&b.right<=centeredNav.right+1&&b.height>=40),"Every desktop workspace tab must be visible and comfortably clickable: "+JSON.stringify(centeredNav));
  await page.setViewportSize({width:390,height:844});
